@@ -39,6 +39,14 @@ for c in clips[1:]:
 
 print("拼接 %.2f 秒，尝试后处理…" % (len(acc) / sr), flush=True)
 
+# 2026-11-29 加的安全闸：Cache 里混着多轮渲染的 ds 片段，按 mtime 取会拼出杂版
+# （实测拼成过 240.47 秒）。跟 ustx 期望时长差超过 2 秒就停，不覆盖成品。
+_expect = 段落电平.total_seconds(USTX)
+if _expect and abs(len(acc) / float(sr) - _expect) > 2.0:
+    print("拼接 %.2f 秒，但 ustx 期望 %.2f 秒 —— 片段来源不对，已停止（不覆盖成品）"
+          % (len(acc) / float(sr), _expect))
+    sys.exit(2)
+
 spans = 段落电平.intro_tail_spans(USTX)
 if spans:
     acc, gdb = 段落电平.attenuate(acc, sr, spans, db=INTRO_DB)

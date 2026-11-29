@@ -109,23 +109,33 @@ def judge(path):
 
 
 def selftest():
+    """两个对照信号，只验 S4 的判别力（其它判据取决于信号设计，不在这里断言）：
+    A 平线 32s（前奏和全曲一样响）→ S4 必须判 FAIL；
+    B 前 12s 比后面低 6 dB        → S4 必须判 PASS。
+    """
+    import soundfile as sf
     fs = 44100
     t = np.arange(int(fs * 32)) / float(fs)
-    env = np.full(len(t), 0.05)
-    env[14 * fs:18 * fs] = 0.0
-    env[18 * fs:] = 0.4
-    r = fs * 2   # 2 秒余弦斜坡：块间跳变 <4 LU、块内 std <2.5 LU，只让 S4 起作用
-    env[12 * fs:14 * fs] = 0.05 * (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, r)))
-    env[18 * fs:20 * fs] = 0.4 * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, r)))
-    x = env * np.sin(2 * np.pi * 440 * t)
     tmp = os.path.join(HERE, '_selftest.wav')
-    import soundfile as sf
-    sf.write(tmp, x.astype('float32'), fs)
-    r = judge(tmp)
-    print('selftest 前14s小/4s静音/后14s大 → S4 gap %.2f LU, PASS=%s, FAIL=%s'
-          % (r['s4_gap'], r['PASS'], r['FAIL']))
+
+    a = 0.2 * np.sin(2 * np.pi * 440 * t)
+    sf.write(tmp, a.astype('float32'), fs)
+    ra = judge(tmp)
+
+    env = np.full(len(t), 0.1)
+    env[12 * fs:] = 0.2
+    r = fs * 2
+    env[10 * fs:12 * fs] = 0.1 * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, r)))
+    b = env * np.sin(2 * np.pi * 440 * t)
+    sf.write(tmp, b.astype('float32'), fs)
+    rb = judge(tmp)
     os.remove(tmp)
-    return 0 if (r['s4_gap'] >= 3.0) else 1
+
+    print('selftest A 平线   → S4差 %.2f LU，S4=%s（应 False）' % (ra['s4_gap'], ra['judge']['S4']))
+    print('selftest B 前低6dB → S4差 %.2f LU，S4=%s（应 True）' % (rb['s4_gap'], rb['judge']['S4']))
+    ok = (not ra['judge']['S4']) and ra['s4_gap'] < 1.0 and rb['judge']['S4']
+    print('selftest %s' % ('PASS' if ok else 'FAIL'))
+    return 0 if ok else 1
 
 
 def main():

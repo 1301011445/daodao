@@ -49,6 +49,19 @@ def intro_tail_spans(ustx_path, hum='啦'):
     return spans
 
 
+def total_seconds(ustx_path, hum='啦'):
+    """ustx 里所有音符的总时长（秒）。用来校验拼接结果是否对得上（防拼错歌）。"""
+    d = _load_ustx(ustx_path)
+    bpm = float(d['bpm'])
+    tick_s = 60.0 / (bpm * TICK_PER_BEAT)
+    ns = []
+    for vp in d.get('voice_parts', []):
+        ns += vp.get('notes', [])
+    if not ns:
+        return 0.0
+    return (max(n['position'] + n['duration'] for n in ns)) * tick_s
+
+
 def attenuate(x, sr, spans, db=-4.5, ramp=0.35):
     """把 spans 内的段落整体压低 db，边界用 ramp 秒余弦过渡。返回 (新数组, 实际压低 dB)。"""
     import numpy as np

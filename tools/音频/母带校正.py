@@ -8,6 +8,8 @@
   1) 目标 -16.0 LUFS；若当前偏响，按差值整体降增益；
   2) 降完峰值必须仍 <= -1.0 dBFS（本来只会更低，不会更高）；
   3) 不往响里推（宁可略低，不靠削峰换响度），避免破坏峰均比与动态。
+  4) 2026-11-29 第37类判据：校正后必须过「段间电平阶梯」（S1-S6，见 段间电平阶梯.py），
+     尤其 S4 前奏不得比最响段高 3 LU 以内；不过就不算可交付。
 
 用法：
   python 母带校正.py <wav> [<wav> ...]      # 原地校正
@@ -48,7 +50,7 @@ def write_wav(path, fs, data, loud):
 def correct(path, loud, check_only=False):
     m = measure(path, loud)
     if m['lufs'] is None:
-        return dict(file=os.path.basename(path), error='静音/测不出 LUFS')
+        return dict(path=path, file=os.path.basename(path), error='静音/测不出 LUFS')
     need = TARGET_LUFS - m['lufs']                       # 负值=要降
     head = PEAK_LIMIT - m['spdb']                        # 峰值还剩多少余量
     gain = min(need, head) if need < 0 else min(0.0, head)   # 只降不升
@@ -60,9 +62,21 @@ def correct(path, loud, check_only=False):
                      crest=round(m2['spdb'] - m2['lufs'], 2))
     else:
         after = before
-    return dict(file=os.path.basename(path), gain_db=round(gain, 2),
+    return dict(path=path, file=os.path.basename(path), gain_db=round(gain, 2),
                 before=before, after=after,
                 ok=(abs(after['lufs'] - TARGET_LUFS) <= 1.0) and after['dbtp'] <= PEAK_LIMIT)
+
+
+def st_gate(p, check_only):
+    """段间电平阶梯闸门：返回 (ok, 摘要)；脚本缺失时明确报 SKIP 而不是当通过"""
+    try:
+        st = _load('stoneladder', '段间电平阶梯.py')
+        r = st.check(p)
+        bad = [k for k, v in r['ok'].items() if not v]
+        return (len(bad) == 0), ('S1-S6 %s 跳变%.2fLU maxST%.2f' %
+                                 ('PASS' if not bad else 'FAIL:' + ','.join(bad), r['jumps'], r['max_st']))
+    except Exception as e:
+        return False, 'SKIP(段间阶梯跑不了: %s)' % str(e)[:40]
 
 
 def main():
@@ -80,9 +94,13 @@ def main():
     for r in rows:
         if 'error' in r:
             print('%-26s ERROR %s' % (r['file'][:26], r['error'])); continue
-        print('%-26s 增益 %+5.2f dB | %s -> %s | %s'
+        sg_ok, sg_txt = st_gate(r['path'], check_only)
+        r['seg_ok'] = sg_ok
+        r['seg'] = sg_txt
+        print('%-26s 增益 %+5.2f dB | %s -> %s | %s | 段间 %s'
               % (r['file'][:26], r['gain_db'], r['before'], r['after'],
-                 'PASS' if r['ok'] else 'FAIL'))
+                 'PASS' if r['ok'] else 'FAIL', sg_txt))
+        r['ok'] = bool(r['ok'] and sg_ok)
     out = os.path.join(HERE, '母带校正.json')
     io.open(out, 'w', encoding='utf-8').write(json.dumps(
         dict(target_lufs=TARGET_LUFS, peak_limit=PEAK_LIMIT, rows=rows), ensure_ascii=False, indent=2))

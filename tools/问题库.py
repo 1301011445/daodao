@@ -21,7 +21,9 @@
 """
 import json, os, re, sys, datetime, difflib
 
-ROOT = r'F:\Daodao'
+# 2026-11-29：电脑上仍是 F:\Daodao；云主机镜像里没有 F 盘，按脚本位置回落到仓库根，
+# 这样同一个入口在两端都能跑（此前云主机一调 register 就报 No such file）
+ROOT = r'F:\Daodao' if os.path.isdir(r'F:\Daodao') else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ISSUES = os.path.join(ROOT, '自我状态', '问题库.json')
 DESC = '没解决的问题先登记在这里，之后分步解决；解决完把状态改成 solved 并填 解决时间，愉悦值检查会自动加分。'
 

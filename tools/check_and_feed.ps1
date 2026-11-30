@@ -1,4 +1,4 @@
-﻿# 程序版本：v0.5 | 2026-11-23 | versionName 按 100 进制换算（1.13→113）再比，修假报两端不一致
+﻿# 程序版本：v0.6 | 2026-12-01 | 崩溃日志只算当天行，旧记录不再报新内容
 # check_and_feed.ps1 — 定期检查「道」的状态，并把一行结论写进 F:\Daodao\反馈.txt
 # 2026-11-16 新增（用户要求：要有定期检查更新的程序，要及时反馈）
 # 用法：powershell -ExecutionPolicy Bypass -File check_and_feed.ps1
@@ -96,12 +96,19 @@ if (Test-Path -LiteralPath $cf) {
     [void]$issues.Add('体检脚本不见了')
 }
 
-# 五、崩溃日志
+# 五、崩溃日志（2026-12-01 修误报：只看当天的行，旧记录不算「新内容」）
 $cl = Join-Path $root '崩溃日志.txt'
 $crash = '无'
 if (Test-Path -LiteralPath $cl) {
-    $crash = "有 $((Get-Content -LiteralPath $cl).Count) 行"
-    [void]$issues.Add('崩溃日志里有新内容')
+    $all = @(Get-Content -LiteralPath $cl)
+    $todayTag = $now.ToString('yyyy-MM-dd')
+    $todayLines = @($all | Where-Object { $_ -match [regex]::Escape($todayTag) })
+    if ($todayLines.Count -gt 0) {
+        $crash = "今日 $($todayLines.Count) 行（总 $($all.Count) 行）"
+        [void]$issues.Add('崩溃日志里有今天的新内容')
+    } else {
+        $crash = "今日 0（总 $($all.Count) 行均为旧记录）"
+    }
 }
 
 # 六、待装更新

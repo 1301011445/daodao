@@ -4589,6 +4589,44 @@ public class DesktopPet : Form
         return "python";
     }
 
+    // 2026-12-01 第38类落地：/tts 加本地短句快路。edge_tts 首包实测 7–12 秒（RTF 11.9），
+    // 手机端短句只能干等。本机 SAPI 热起来后一句 46–164 ms，所以 ≤12 字先在本机出声（wav），
+    // 长句仍走 edge 保住自然音色。想关掉就在 exe 同目录放 语音_本地短句.txt 写 off。
+    static System.Speech.Synthesis.SpeechSynthesizer sapiWavSp;
+    static object sapiWavLock = new object();
+
+    public static string TtsWavFast(string text, string voice)
+    {
+        try
+        {
+            string t2 = text == null ? "" : text.Replace("\r", " ").Replace("\n", " ").Trim();
+            if (t2.Length == 0 || t2.Length > 12) return "";
+            if (!SapiOn()) return "";
+            string dir = Path.Combine(Path.GetTempPath(), "daovoice");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice)).GetHashCode()).ToString() + ".wav");
+            if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
+            lock (sapiWavLock)
+            {
+                if (sapiWavSp == null)
+                {
+                    sapiWavSp = new System.Speech.Synthesis.SpeechSynthesizer();
+                    try { sapiWavSp.SelectVoice("Microsoft Yaoyao"); } catch { }
+                    sapiWavSp.Rate = 0;
+                    sapiWavSp.SetOutputToNull();
+                    sapiWavSp.Speak("嗯");
+                }
+                string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
+                try { sapiWavSp.SelectVoice(want); } catch { }
+                sapiWavSp.SetOutputToWaveFile(wav);
+                sapiWavSp.Speak(t2);
+                sapiWavSp.SetOutputToNull();
+            }
+            return File.Exists(wav) && new FileInfo(wav).Length > 2048 ? wav : "";
+        }
+        catch { return ""; }
+    }
+
     // 给手机端用的：只合成不播，返回 mp3 文件路径。手机拿这条路放电脑的声音，
     // 音色比手机自带 TTS 自然得多。缓存键跟播放用同一套 text|voice，念过就直接复用
     public static string TtsFile(string text, string voice)
@@ -4669,6 +4707,8 @@ public class DesktopPet : Form
             }
         }
         catch { sapiSp = null; }
+        // 2026-12-01：手机端短句走的是 wav 引擎，这里连它一起预热，免得当天第一句还要等 500ms
+        try { TtsWavFast("嗯", ""); } catch { }
     }
 
     bool SapiSay(string text, string voice)
@@ -11817,7 +11857,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 165;
+    public const int APP_VER = 166;
 
     public static void Start()
     {
@@ -12023,12 +12063,21 @@ static class SyncServer
                         }
                         catch { v4 = ""; }
                     }
+                    string wf4 = DesktopPet.TtsWavFast(t4, v4);
+                    if (wf4.Length > 0)
+                    {
+                        byte[] wb4 = File.ReadAllBytes(wf4);
+                        SendRaw(ns, "audio/wav", wb4);
+                    }
+                    else
+                    {
                     string f4 = DesktopPet.TtsFile(t4, v4);
                     if (f4.Length == 0) SendText(ns, "TTSFAIL");
                     else
                     {
                         byte[] ab4 = File.ReadAllBytes(f4);
                         SendRaw(ns, "audio/mpeg", ab4);
+                    }
                     }
                 }
                 else if (path.StartsWith("/chat"))

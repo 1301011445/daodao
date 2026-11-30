@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.1 | 2026-11-22 | 基线建档（此前无版本头）
+# 程序版本：v0.2 | 2026-12-01 | 电脑真用字段是int时崩、版本使用项是list时崩，两处加类型判断
 """道 · 版本 100 进制机制体检（只读，不自动改分）
 versionCode 十进制整数单调递增；versionName 用 100 进制（62 -> "0.62"，100 -> "1.00"）。
 用法：python 版本机制.py [--json]
@@ -26,6 +26,8 @@ led, use = load(LEDGER), load(USE)
 det = led.get('检测', {})
 cur = int(det.get('电脑') or 0)
 real_pc = led.get('真用', {}).get('电脑', {})
+if not isinstance(real_pc, dict):          # 账本里电脑真用只记了个版本号（int），别让脚本崩在这
+    real_pc = {'版本': real_pc, '最后': '账本只记版本号'}
 real_ph = led.get('真用', {}).get('手机', {})
 
 next_m, next_name = TARGET, '对外首版'
@@ -48,7 +50,7 @@ gates = [
     ('6 可回滚', os.path.isdir(os.path.join(F, '_bak')), '_bak 目录在' if os.path.isdir(os.path.join(F, '_bak')) else '缺 _bak'),
 ]
 
-debts = [v for v, b in sorted(use.get('版本', {}).items(), key=lambda x: int(x[0])) if not b.get('项')]
+debts = [v for v, b in sorted(use.get('版本', {}).items(), key=lambda x: int(x[0])) if not (isinstance(b, dict) and b.get('项'))]
 advice = []
 if str(cur) not in use.get('版本', {}):
     advice.append('v%d（%s）没在 版本使用.json 立项，先补目标项' % (cur, v100(cur)))

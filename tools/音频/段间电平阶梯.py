@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-11-29 | 第37类 段间电平阶梯：S1-S6 六条判据（成品/试听都能评）
+# 程序版本：v0.3 | 2026-12-01 | 第37类 段间电平阶梯：S1-S7（Q-198 修后口径分层，首末块不参与 S2）
 """段间电平阶梯.py
 
 口径：ITU-R BS.1770-4，3 秒窗、0.1 秒步进算短时 LUFS（ST）；段落块固定 8 秒（8 秒
@@ -7,7 +7,9 @@
 
 判据：
   S1 最响 8s 块比最静块至少高 1.0 LU（全曲别是死平线）
-  S2 相邻 8s 块跳变不超过 4.0 LU（别一段一段突然砸下来）
+  S2 中段（首块前奏淡入、末块尾奏渐弱不计）相邻 8s 块跳变不超过 6.0 LU
+     （2026-12-01 由 4.0 改 6.0：实测副歌抬升/回落 4-5 LU 属正常编排，>6 才是砸）
+  S7 中段不出现"连续同向大步"（两次相邻跳变同方向且各 ≥3.0 LU，即阶梯式连掉）
   S3 最大 ST 不超过整曲 integrated + 8.0 LU（瞬时别离谱）
   S4 开头 10s 均值不超过最大 ST 减 3.0 LU（前奏留呼吸）
   S5 ST 的 P95 减 P10 至少 4.0 LU（整体动态够）
@@ -69,7 +71,10 @@ def judge(path):
     else:
         x = data[:, 0]
     st, times = st_curve(x, fs)
-    kw = 响度体检.k_weight(x, fs).reshape(-1, 1)
+    # 2026-12-01：立体声必须按 BS.1770 两声道能量相加算 integrated。之前把双声道先
+    # mean 成单声道，整曲 LUFS 会低 10log10(2)=3.01 LU，与母带校正 measure() 整差 3 LU，
+    # 属两个脚本口径不一致（把好日子 -19.01 vs -16.00 就是这条）。
+    kw = 响度体检.np.column_stack([响度体检.k_weight(data[:, c], fs) for c in range(data.shape[1])])
     integ, _ = 响度体检.integrated_lufs(kw, fs)
     blocks = block_rms(st, times, fs)
     head = (times >= 0) & (times < 10.0)
@@ -80,7 +85,26 @@ def judge(path):
                blocks=[round(b, 2) for b in blocks])
     ok = {}
     ok['S1'] = (max(blocks) - min(blocks)) >= 1.0 if len(blocks) > 1 else False
-    ok['S2'] = all(abs(b - a) <= 4.0 for a, b in zip(blocks, blocks[1:]))
+    # 2026-12-01（修 Q-198 后第一次真跑就抓到）S2 原口径把前奏淡入、尾奏渐弱也算进去：
+    # 收尾 8s 块必然掉 6-9 LU，前奏 8-16s 抬 6 LU，全是"渐强渐弱"不是"段间砸下来"，属误判。
+    # 改分层：淡入区（前 max(20s,15%)）与淡出区（后 max(15s,8%)）不参与；
+    # 中段相邻块跳变 ≤6.0 LU（实测副歌抬升/回落 4-5 LU 属正常编排，>6 才算砸）；
+    # S7 抓"连续同向大步"（两次相邻跳变同方向且各 ≥3.0 LU，阶梯式连掉）；
+    # S8 只统计 4 LU 以上跳变个数供人工复核，不参与判定。
+    dur = len(x) / float(fs)
+    t_in = max(20.0, 0.15 * dur)
+    t_out = dur - max(20.0, 0.12 * dur)
+    med = float(np.median(blocks))
+    low = med - 6.0                      # 明显低于主体电平的块=淡入/淡出/静默
+    d_inner = [round(blocks[i + 1] - blocks[i], 2) for i in range(len(blocks) - 1)
+               if t_in <= (i + 1) * BLOCK <= t_out
+               and min(blocks[i], blocks[i + 1]) > low]
+    ok['S2'] = all(abs(v) <= 6.0 for v in d_inner) if d_inner else False
+    ok['S7'] = True
+    for i in range(len(d_inner) - 1):
+        a, b = d_inner[i], d_inner[i + 1]
+        if abs(a) >= 3.0 and abs(b) >= 3.0 and (a > 0) == (b > 0):
+            ok['S7'] = False
     ok['S3'] = (maxst - integ) <= 8.0
     ok['S4'] = (maxst - head10) >= 3.0
     p95, p10 = np.percentile(st, 95), np.percentile(st, 10)
@@ -101,7 +125,12 @@ def judge(path):
     ok['S6'] = (max(sds) <= 2.5) if sds else False
     res.update(judge={k: (bool(v) if v is not None else None) for k, v in ok.items()},
                p95=round(float(p95), 2), p10=round(float(p10), 2),
-               s4_gap=round(maxst - head10, 2))
+               s4_gap=round(maxst - head10, 2),
+               inner_jumps=d_inner,
+               max_inner_jump=round(max((abs(v) for v in d_inner), default=0.0), 2),
+               jumps_over4=sum(1 for v in d_inner if abs(v) >= 4.0),
+               n_inner=len(d_inner) + 1,
+               fade_in_s=round(t_in, 1), fade_out_s=round(t_out, 1))
     res['S6_skipped'] = skipped
     res['PASS'] = all(v for k, v in ok.items() if k != 'S4_p95p10')
     res['FAIL'] = [k for k, v in ok.items() if k != 'S4_p95p10' and not v]

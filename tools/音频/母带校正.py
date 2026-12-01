@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# 程序版本：v0.2 | 2026-12-01 | Q-198：段间闸门改调 judge()，并把阶梯口径升到 S1-S7
 """母带校正（2026-11-20 建）
 
 为什么要有它：编配层次.render 只按峰值归一（PEAK_DBFS=-1.0），曲子内部电平一变，
@@ -68,10 +69,26 @@ def correct(path, loud, check_only=False):
 
 
 def st_gate(p, check_only):
-    """段间电平阶梯闸门：返回 (ok, 摘要)；脚本缺失时明确报 SKIP 而不是当通过"""
+    """段间电平阶梯闸门：返回 (ok, 摘要)；脚本缺失/接口不符时明确报 SKIP 而不是当通过"""
     try:
         st = _load('stoneladder', '段间电平阶梯.py')
-        r = st.check(p)
+        # 2026-12-01 修 Q-198：本脚本此前只认 st.check()，而阶梯脚本对外入口是 judge()，
+        # 于是 AttributeError 被下面 except 吞成 SKIP，段间判据长年没真跑过。
+        fn = getattr(st, 'judge', None) or getattr(st, 'check', None)
+        if fn is None:
+            raise AttributeError('段间电平阶梯.py 无 judge/check 入口')
+        r = fn(p)
+        if isinstance(r, dict) and ('PASS' in r or 'FAIL' in r):
+            fails = [str(k) for k in (r.get('FAIL') or [])]
+            ok = bool(r.get('PASS', not fails))
+            bits = ['S1-S7 ' + ('PASS' if ok else 'FAIL:' + ','.join(fails))]
+            if r.get('sec') is not None:
+                bits.append('%.1fs' % float(r['sec']))
+            if r.get('max_st') is not None:
+                bits.append('maxST %.1f' % float(r['max_st']))
+            if r.get('s4_gap') is not None:
+                bits.append('前奏差 %.1f' % float(r['s4_gap']))
+            return ok, ' '.join(bits)
         bad = [k for k, v in r['ok'].items() if not v]
         return (len(bad) == 0), ('S1-S6 %s 跳变%.2fLU maxST%.2f' %
                                  ('PASS' if not bad else 'FAIL:' + ','.join(bad), r['jumps'], r['max_st']))

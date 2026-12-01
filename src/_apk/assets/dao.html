@@ -36,6 +36,11 @@
     pointer-events: none; box-shadow: 0 8px 28px rgba(0,0,0,.4);
   }
   #bubble.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 2026-12-01：人头顶太高时，气泡会压到左上角三枚名牌（v1.68 截图里「数学题难不倒你」被盖掉半行）。
+     这种情况改成贴右侧、收窄，尾巴偏左指回人；resize() 里按气泡实际位置自动切换。 */
+  #bubble.rs { left: auto; right: 10px; max-width: 62%; transform: translate(0, 6px); }
+  #bubble.rs.show { transform: translate(0, 0); }
+  #bubble.rs::after { left: 26%; }
   /* 打字对话框：轻点「跟它说话」弹出；长按仍是录音发送 */
   #sayBar { position: fixed; left: 10px; right: 10px; bottom: 88px; display: none; align-items: center; gap: 8px; z-index: 40; }
   #sayBar.show { display: flex; }
@@ -608,6 +613,16 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     var stageH = document.getElementById('stage').clientHeight;
     var headTop = stageH - (cv.offsetTop || 0);
     bubble.style.bottom = Math.max(64, headTop + 10) + 'px';
+    // 2026-12-01：气泡顶到名牌带上（左上 版本/形象/愉悦/音乐 四枚到 ~126px）就改成右侧窄气泡，
+    // 不再让文字钻到名牌底下；正常位置仍然居中、80% 宽。
+    try {
+      var st = document.getElementById('stage').getBoundingClientRect();
+      var bt = bubble.getBoundingClientRect();
+      var clash = (bt.top - st.top) < 128;
+      if (clash !== bubble.classList.contains('rs')) {
+        bubble.classList.toggle('rs', clash);
+      }
+    } catch (e) { }
     redraw();
   }
 
@@ -1405,7 +1420,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '168';
+  var HTML_VER = '169';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;
@@ -1582,7 +1597,7 @@ setInterval(daoSyncJoy, 60000);
 
   function tip(msg) {
     var t = el('div',
-      'position:fixed;left:50%;transform:translateX(-50%);bottom:140px;z-index:10060;' +
+      'position:fixed;left:50%;transform:translateX(-50%);bottom:214px;z-index:10060;' +
       'max-width:80vw;padding:9px 14px;border-radius:12px;background:rgba(0,0,0,.78);color:#fff;' +
       'font-size:15px;line-height:1.45;font-family:system-ui,sans-serif;pointer-events:none;');
     t.textContent = msg;

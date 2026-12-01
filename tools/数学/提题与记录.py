@@ -87,7 +87,80 @@ def gen_fraction(rng):
                 q=q, ans='x = {x}'.format(x=x), steps=steps, chk=chk, ok=ok)
 
 
-GENS = [gen_travel, gen_parallel, gen_percent, gen_fraction]
+def gen_system(rng):
+    y = rng.choice([6, 8, 10, 12, 14, 15])
+    x = rng.choice([10, 12, 15, 18, 20, 22])
+    h, l = x + y, 2 * x + 4 * y
+    q = ('笼里关着鸡和兔，共 {h} 个头、{l} 只脚。鸡和兔各几只？').format(h=h, l=l)
+    steps = ['设鸡 x 只、兔 y 只：x + y = {h}'.format(h=h),
+             '脚数：2x + 4y = {l}'.format(l=l),
+             '下式减上式×2：2y = {d} → y = {y}，x = {x}'.format(d=l - 2 * h, y=y, x=x)]
+    chk = '头数 {x}+{y}={h}；脚数 2×{x}+4×{y}={a}+{b}={l}'.format(
+        x=x, y=y, h=h, a=2 * x, b=4 * y, l=l)
+    ok = (x + y == h and 2 * x + 4 * y == l)
+    return dict(kind='二元一次方程组', params=dict(h=h, l=l, x=x, y=y),
+                q=q, ans='鸡 {x} 只，兔 {y} 只'.format(x=x, y=y), steps=steps, chk=chk, ok=ok)
+
+
+def gen_linear_fn(rng):
+    k = rng.choice([2, 3, -2, 4, 5, -3])
+    b = rng.choice([1, 2, 3, -1, -2, 5])
+    p, q2 = k * 1 + b, k * 3 + b
+    qt = ('一次函数 y = kx + b 的图象经过点 (1, {p}) 和 (3, {q})，求 k 的值。').format(p=p, q=q2)
+    steps = ['两点代入：k + b = {p}；3k + b = {q}'.format(p=p, q=q2),
+             '两式相减消去 b：2k = {d}'.format(d=q2 - p),
+             'k = {d} ÷ 2 = {k}'.format(d=q2 - p, k=k)]
+    chk = '(q − p) ÷ (3 − 1) = ({q} − {p}) ÷ 2 = {k}'.format(q=q2, p=p, k=round((q2 - p) / 2.0, 3))
+    ok = (abs((q2 - p) / 2.0 - k) < 1e-9 and p == k + b)
+    return dict(kind='一次函数求k', params=dict(k=k, b=b, p=p, q=q2),
+                q=qt, ans='k = {k}'.format(k=k), steps=steps, chk=chk, ok=ok)
+
+
+def gen_prob(rng):
+    a = rng.choice([2, 3, 4, 5, 6])
+    b = rng.choice([3, 4, 5, 6, 7])
+    val = round(a / float(a + b), 4)
+    q = ('不透明袋里有 {a} 个红球、{b} 个白球，除颜色外都相同。随机摸出一个，'
+         '摸到红球的概率是多少？（用小数表示，保留 3 位）').format(a=a, b=b)
+    steps = ['所有等可能结果数 = {a} + {b} = {n}'.format(a=a, b=b, n=a + b),
+             '红球结果数 = {a}'.format(a=a),
+             'P(红) = {a}/{n} = {val}'.format(a=a, n=a + b, val=val)]
+    chk = '概率 = {a} ÷ {n} = {val}（且 0 ≤ P ≤ 1、P + P(白) = 1）'.format(a=a, n=a + b, val=val)
+    ok = (abs(a / float(a + b) - val) < 1e-9 and 0 <= val <= 1 and abs(val + b / float(a + b) - 1) < 1e-9)
+    return dict(kind='简单概率', params=dict(a=a, b=b, val=val),
+                q=q, ans='P = {val}'.format(val=val), steps=steps, chk=chk, ok=ok)
+
+
+def gen_pyth(rng):
+    m, n, c = rng.choice([(3, 4, 5), (5, 12, 13), (8, 15, 17), (7, 24, 25), (9, 12, 15)])
+    q = ('直角三角形两条直角边分别为 {m} 和 {n}，斜边长是多少？').format(m=m, n=n)
+    steps = ['勾股定理：c² = a² + b² = {m}² + {n}² = {s1} + {s2} = {c2}'.format(
+        m=m, n=n, s1=m * m, s2=n * n, c2=c * c),
+             'c = √{c2} = {c}'.format(c2=c * c, c=c)]
+    chk = '{m}² + {n}² = {s1} + {s2} = {c2} = {c}²'.format(m=m, n=n, s1=m * m, s2=n * n, c2=c * c, c=c)
+    ok = (c * c == m * m + n * n)
+    return dict(kind='勾股定理求斜边', params=dict(m=m, n=n, c=c),
+                q=q, ans='{c}'.format(c=c), steps=steps, chk=chk, ok=ok)
+
+
+GENS = [gen_travel, gen_parallel, gen_percent, gen_fraction,
+        gen_system, gen_linear_fn, gen_prob, gen_pyth]
+
+# 类型 →（领域，考点，易错点）
+META = {
+    '行程相遇': ('数与代数', '一元一次方程建模：路程和 = 全程', '速度相加漏一项、时间单位不统一'),
+    '平行线同旁内角': ('图形与几何', '平行线性质：同旁内角互补', '把同旁内角当成内错角、忘了乘系数'),
+    '增长率百分数': ('数与代数', '百分数应用：单位“1”是去年产量', '把增长后的量当单位 1、忘记保留位数'),
+    '分数一元一次': ('数与代数', '含分数系数的一元一次方程', '通分时分子漏乘、系数算反'),
+    '二元一次方程组': ('数与代数', '二元一次方程组：消元（加减法）', '脚数方程写成 2x+2y、消元符号错'),
+    '一次函数求k': ('数与代数', '一次函数：两点求斜率 k', '把 b 当成 k、横坐标差写成 1'),
+    '简单概率': ('统计与概率', '等可能事件概率 = 目标数÷总数', '总数忘加白球、结果写成百分数'),
+    '勾股定理求斜边': ('图形与几何', '勾股定理：c² = a² + b²', '把斜边当直角边、忘记开方'),
+}
+
+META_KIND = {'gen_travel': '行程相遇', 'gen_parallel': '平行线同旁内角', 'gen_percent': '增长率百分数',
+             'gen_fraction': '分数一元一次', 'gen_system': '二元一次方程组', 'gen_linear_fn': '一次函数求k',
+             'gen_prob': '简单概率', 'gen_pyth': '勾股定理求斜边'}
 
 
 # ---------- 判据：按参数独立复算 ----------
@@ -103,6 +176,15 @@ def verify(rec):
             return abs(round((p['val'] - p['a']) / p['a'] * 100, 4) - p['p']) <= 0.05
         if k == '分数一元一次':
             return abs(p['x'] * p['n'] / float(p['m']) - p['x'] * p['p'] / float(p['qq']) - p['diff']) < 1e-6
+        if k == '二元一次方程组':
+            return p['x'] + p['y'] == p['h'] and 2 * p['x'] + 4 * p['y'] == p['l']
+        if k == '一次函数求k':
+            return abs((p['q'] - p['p']) / 2.0 - p['k']) < 1e-9 and p['p'] == p['k'] + p['b']
+        if k == '简单概率':
+            t = p['a'] + p['b']
+            return abs(p['a'] / float(t) - p['val']) < 1e-9 and abs(p['val'] + p['b'] / float(t) - 1) < 1e-9
+        if k == '勾股定理求斜边':
+            return p['c'] * p['c'] == p['m'] * p['m'] + p['n'] * p['n']
     except Exception:
         return False
     return False
@@ -125,10 +207,12 @@ def append_md(rec):
     if not os.path.exists(MD_PATH):
         lines += ['# 道 · 数学问题台账', '', '> 每天自拟初中数学题并记录解法；答案一律按参数独立复算，PASS 才入账。', '']
     lines += ['### {id} · {kind} · {date}'.format(id=rec['id'], kind=rec['类型'], date=rec['日期']),
+              '', '**领域**：{d}｜**考点**：{k}'.format(d=rec.get('领域', '-'), k=rec.get('考点', '-')),
               '', '**题目**：' + rec['题目'], '', '**答案**：' + rec['答案'], '', '**解法**：']
     for i, s in enumerate(rec['解法'], 1):
         lines.append('{i}. {s}'.format(i=i, s=s))
-    lines += ['', '**校验**：{v}｜{c}'.format(v=rec['校验'], c=rec['校验说明']), '']
+    lines += ['', '**易错点**：{e}'.format(e=rec.get('易错', '-')),
+              '', '**校验**：{v}｜{c}'.format(v=rec['校验'], c=rec['校验说明']), '']
     with io.open(MD_PATH, 'a', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
 
@@ -152,15 +236,17 @@ def main():
     if a.check:
         bad = [r['id'] for r in recs if not verify(r) or r.get('校验') != 'PASS']
         dup = len(recs) - len(set(r['id'] for r in recs))
+        meta_ok = len([r for r in recs if r.get('领域') and r.get('考点') and r.get('易错')])
+        dom = set(r.get('领域') for r in recs)
         # 类型轮换：最近 3 条不撞车
         last3 = recs[-3:]
         rot = len(set(r['类型'] for r in last3)) == len(last3)
         # 今日条数
         cnt = len([r for r in recs if r['日期'] == today])
         dates = sorted(set(r['日期'] for r in recs))
-        stable = (len(bad) == 0 and dup == 0)
-        print('MATH_CHECK|records={n}|复算FAIL={b}|重复ID={d}|类型轮换={rot}|今日条数={c}|日期数={dn}|{res}'.format(
-            n=len(recs), b=len(bad), d=dup, rot='ok' if rot else 'FAIL', c=cnt, dn=len(dates),
+        stable = (len(bad) == 0 and dup == 0 and meta_ok == len(recs) and len(dom) >= 2)
+        print('MATH_CHECK|records={n}|复算FAIL={b}|重复ID={d}|领域数={dom}|考点齐={m}/{n}|类型轮换={rot}|今日条数={c}|日期数={dn}|{res}'.format(
+            n=len(recs), b=len(bad), d=dup, dom=len(dom), m=meta_ok, rot='ok' if rot else 'FAIL', c=cnt, dn=len(dates),
             res='PASS' if stable else 'FAIL'))
         return
 
@@ -169,8 +255,7 @@ def main():
     for i in range(a.n):
         rng = random.Random(seed + seq + i * 7919)
         ban = set(r['类型'] for r in recs[-2:]) if recs else set()
-        kinds = {'gen_travel': '行程相遇', 'gen_parallel': '平行线同旁内角',
-                 'gen_percent': '增长率百分数', 'gen_fraction': '分数一元一次'}
+        kinds = dict((g.__name__, META_KIND[g.__name__]) for g in GENS)
         last = {}
         for i2, r in enumerate(recs):
             last[r['类型']] = i2
@@ -186,14 +271,15 @@ def main():
         if not item['ok']:
             print('SKIP|答案复算不一致，不入账|', item['kind'], item['q'][:30])
             continue
+        dom, kp, er = META[item['kind']]
         rec = {'id': 'M-{d}-{n}'.format(d=today.replace('-', ''), n=seq + i + 1),
-               '日期': today, '类型': item['kind'],
-               '难度': '基础' if item['kind'] in ('行程相遇', '分数一元一次') else '提高',
+               '日期': today, '类型': item['kind'], '领域': dom, '考点': kp, '易错': er,
+               '难度': '基础' if item['kind'] in ('行程相遇', '分数一元一次', '勾股定理求斜边') else '提高',
                '题目': item['q'], '答案': item['ans'], '解法': item['steps'],
                '参数': item['params'], '校验': 'PASS', '校验说明': item['chk']}
         recs.append(rec)
         append_md(rec)
-        print('MATH_Q|{id}|{k}|{q}'.format(id=rec['id'], k=rec['kind'] if False else rec['类型'], q=rec['题目']))
+        print('MATH_Q|{id}|{dom}|{k}|{q}'.format(id=rec['id'], dom=dom, k=rec['类型'], q=rec['题目']))
         print('  答：' + rec['答案'] + '｜' + rec['校验说明'])
     save_ledger(led)
     ok = len([r for r in recs if verify(r) and r['校验'] == 'PASS'])

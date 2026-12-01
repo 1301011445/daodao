@@ -165,6 +165,53 @@ META_KIND = {'gen_travel': '行程相遇', 'gen_parallel': '平行线同旁内�
              'gen_fraction': '分数一元一次', 'gen_system': '二元一次方程组', 'gen_linear_fn': '一次函数求k',
              'gen_prob': '简单概率', 'gen_pyth': '勾股定理求斜边'}
 
+# 人教初中数学 29 章 → 可出题的生成器类型（没有对应类型的章节先标空，出题时明确报缺口）
+CHAP = [
+    ('七上1', '有理数', []),
+    ('七上2', '整式的加减', []),
+    ('七上3', '一元一次方程', ['行程相遇', '分数一元一次', '增长率百分数']),
+    ('七上4', '几何图形初步', []),
+    ('七下5', '相交线与平行线', ['平行线同旁内角']),
+    ('七下6', '实数', []),
+    ('七下7', '平面直角坐标系', []),
+    ('七下8', '二元一次方程组', ['二元一次方程组']),
+    ('七下9', '不等式与不等式组', []),
+    ('七下10', '数据的收集整理与描述', []),
+    ('八上11', '三角形', []),
+    ('八上12', '全等三角形', []),
+    ('八上13', '轴对称', []),
+    ('八上14', '整式的乘法与因式分解', []),
+    ('八上15', '分式', []),
+    ('八下16', '二次根式', []),
+    ('八下17', '勾股定理', ['勾股定理求斜边']),
+    ('八下18', '平行四边形', []),
+    ('八下19', '一次函数', ['一次函数求k']),
+    ('八下20', '数据的分析', []),
+    ('九上21', '一元二次方程', []),
+    ('九上22', '二次函数', []),
+    ('九上23', '旋转', []),
+    ('九上24', '圆', []),
+    ('九上25', '概率初步', ['简单概率']),
+    ('九下26', '反比例函数', []),
+    ('九下27', '相似', []),
+    ('九下28', '锐角三角函数', []),
+    ('九下29', '投影与视图', []),
+]
+
+
+def find_chap(token):
+    """按章节码（七上3）或章节名（一元一次）匹配，返回 (码, 名称, 类型列表) 或 None"""
+    for code, name, types in CHAP:
+        if token == code or token in name:
+            return code, name, types
+    return None
+
+
+KIND_CHAP = {}
+for _code, _name, _types in CHAP:
+    for _t in _types:
+        KIND_CHAP[_t] = _code + ' ' + _name
+
 
 # ---------- 判据：按参数独立复算 ----------
 def verify(rec):
@@ -224,8 +271,9 @@ def append_md(rec):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--n', type=int, default=1)
-    ap.add_argument('--only', type=str, default='', help='限定类型或领域，如 数与代数 / 概率 / 勾股')
+    ap.add_argument('--only', type=str, default='', help='限定章节码/章节名/领域/类型，如 七上3 / 一元一次 / 数与代数 / 勾股')
     ap.add_argument('--variants', type=int, default=0, help='同一考点生成 N 道变式（数字不同、考点相同）')
+    ap.add_argument('--chapters', action='store_true', help='列出 29 章覆盖情况')
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--list', action='store_true')
     a = ap.parse_args()
@@ -237,6 +285,14 @@ def main():
         for r in recs[-5:]:
             print(r['id'], '|', r['类型'], '|', r['题目'][:38], '|', r['答案'], '|', r['校验'])
         print('MATH_LIST|n={n}'.format(n=len(recs)))
+        return
+
+    if a.chapters:
+        cov = [c for c in CHAP if c[2]]
+        print('CHAPTERS|total={t}|covered={c}'.format(t=len(CHAP), c=len(cov)))
+        for code, name, types in CHAP:
+            print('  {code} {name} → {t}'.format(code=code, name=name,
+                                                 t='、'.join(types) if types else '（暂无生成器）'))
         return
 
     if a.check:
@@ -259,10 +315,15 @@ def main():
     seq = len([r for r in recs if r['日期'] == today])
     seed = int(today.replace('-', ''))
     kinds = dict((g.__name__, META_KIND[g.__name__]) for g in GENS)
+    chap = find_chap(a.only) if a.only else None
     pool = [g for g in GENS
-            if (not a.only) or (a.only in kinds[g.__name__]) or (a.only in META[kinds[g.__name__]][0])]
+            if (not a.only) or (chap and kinds[g.__name__] in chap[2])
+            or (a.only in kinds[g.__name__]) or (a.only in META[kinds[g.__name__]][0])]
     if not pool:
-        print('NO_MATCH|--only 没匹配到类型或领域：{o}'.format(o=a.only))
+        if chap:
+            print('NO_GEN|{code} {name} 暂无生成器（覆盖缺口，已登记问题库）'.format(code=chap[0], name=chap[1]))
+        else:
+            print('NO_MATCH|--only 没匹配到章节/类型/领域：{o}'.format(o=a.only))
         return
     last = {}
     for i2, r in enumerate(recs):
@@ -291,6 +352,7 @@ def main():
         dom, kp, er = META[item['kind']]
         rec = {'id': 'M-{d}-{n}'.format(d=today.replace('-', ''), n=seq + i + 1),
                '日期': today, '类型': item['kind'], '领域': dom, '考点': kp, '易错': er,
+               '章节': KIND_CHAP.get(item['kind'], '-'),
                '难度': '基础' if item['kind'] in ('行程相遇', '分数一元一次', '勾股定理求斜边') else '提高',
                '题目': item['q'], '答案': item['ans'], '解法': item['steps'],
                '参数': item['params'], '校验': 'PASS', '校验说明': item['chk']}
@@ -303,7 +365,8 @@ def main():
         seen_q.add(rec['题目'])
         append_md(rec)
         print('MATH_Q|{id}|{dom}|{k}|{tag}{q}'.format(id=rec['id'], dom=dom, k=rec['类型'],
-                                                      tag=(rec.get('变式', '') + '｜') if base else '', q=rec['题目']))
+                                                      tag=(rec.get('变式', '') + '｜') if base else '',
+                                                      q=rec['题目']))
         print('  答：' + rec['答案'] + '｜' + rec['校验说明'])
     save_ledger(led)
     ok = len([r for r in recs if verify(r) and r['校验'] == 'PASS'])

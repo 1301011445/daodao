@@ -953,6 +953,44 @@ public class DesktopPet : Form
         catch { }
     }
 
+    // 2026-12-01：换表情前先量轮廓。表情整图跟当前立绘不是同一版画的时候，
+    // 换上去人会突然变宽、换角度（8 号实测轮廓宽 301→168，跳 44%），
+    // 这种一律不换，保持原画的脸 —— 跟 v157 关掉 4/9 是同一条理由。
+    // 返回 0 表示量不出来（不拦）。
+    static int BboxW(Bitmap b, out int bw, out int bh)
+    {
+        bw = 0; bh = 0;
+        if (b == null) return 0;
+        try
+        {
+            int w = b.Width, h = b.Height;
+            BitmapData bd = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            byte[] buf = new byte[w * h * 4];
+            Marshal.Copy(bd.Scan0, buf, 0, buf.Length);
+            b.UnlockBits(bd);
+            int minx = w, maxx = -1, miny = h, maxy = -1;
+            for (int y = 0; y < h; y++)
+            {
+                int ro = y * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    if (buf[ro + x * 4 + 3] > 10)
+                    {
+                        if (x < minx) minx = x;
+                        if (x > maxx) maxx = x;
+                        if (y < miny) miny = y;
+                        if (y > maxy) maxy = y;
+                    }
+                }
+            }
+            if (maxx < 0) return 0;
+            bw = maxx - minx + 1;
+            bh = maxy - miny + 1;
+            return 1;
+        }
+        catch { return 0; }
+    }
+
     // 读整套姿势图：stand / wave / walk / cheer / sit
     // 5 张都是同一只形象、同一画布尺寸、脚底对齐，所以切换时只需要整体贴上去，
     // 不会出现"脸忽大忽小"或者"人突然跳位置"
@@ -1072,6 +1110,11 @@ public class DesktopPet : Form
             for (int sp3 = 0; UseExprArt && sp3 < 12; sp3++)
             {
                 if (!exprOk[sp3]) continue;
+                // 2026-12-01：拿这只形象当前立绘的轮廓当基准，表情整图轮廓差太多就不换
+                Bitmap baseB = null;
+                for (int fb = 0; fb < faceCount; fb++) { if (faceFileIdx[fb] == sp3) { baseB = faces[fb]; break; } }
+                int baseW = 0, baseH = 0;
+                if (baseB != null) BboxW(baseB, out baseW, out baseH);
                 Bitmap[] ee = new Bitmap[exprKeys.Length];
                 bool eok = true;
                 for (int ei = 0; ei < exprKeys.Length; ei++)
@@ -1109,6 +1152,19 @@ public class DesktopPet : Form
                     }
                     catch (Exception ex) { eb = null; try { File.AppendAllText(Path.Combine(AppDir(), "_exprerr.txt"), "sp" + sp3 + "_" + exprKeys[ei] + " : " + ex.GetType().Name + " " + ex.Message + "\r\n", Encoding.UTF8); } catch { } }
                     if (eb == null) { eok = false; break; }
+                    if (baseW > 0)
+                    {
+                        int ew = 0, eh = 0;
+                        if (BboxW(eb, out ew, out eh) == 1)
+                        {
+                            if (Math.Abs((double)ew - baseW) / baseW > 0.15 || Math.Abs((double)eh - baseH) / baseH > 0.06)
+                            {
+                                // 轮廓差太多：这套表情图跟立绘不是同一版画，换上去人会跳
+                                try { File.AppendAllText(Path.Combine(AppDir(), "AI日志.txt"), "EXPRSKIP sp" + sp3 + " " + exprKeys[ei] + " 轮廓 " + ew + "x" + eh + " vs 立绘 " + baseW + "x" + baseH + "\r\n", Encoding.UTF8); } catch { }
+                                eok = false; break;
+                            }
+                        }
+                    }
                     ee[ei] = eb;
                 }
                 if (eok) exprMap[sp3] = ee;
@@ -11857,7 +11913,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 166;
+    public const int APP_VER = 167;
 
     public static void Start()
     {

@@ -211,9 +211,59 @@ def gen_sqrt(rng):
                 q=q, ans='{k}√{m}'.format(k=k, m=m), steps=steps, chk=chk, ok=ok)
 
 
+def gen_real(rng):
+    a = rng.choice([2, 3, 5, 6, 7, 8, 10, 11, 13, 17, 19, 23, 27, 33, 45, 50, 61, 78, 90])
+    m = int(a ** 0.5)
+    while (m + 1) * (m + 1) <= a:
+        m += 1
+    while m * m > a:
+        m -= 1
+    q = '√{a} 的整数部分是多少？'.format(a=a)
+    steps = ['试算：{m}² = {m2} < {a}，而 {m1}² = {m12} > {a}'.format(m=m, m2=m * m, a=a, m1=m + 1, m12=(m + 1) * (m + 1)),
+             '所以 {m} < √{a} < {m1}，整数部分是 {m}'.format(m=m, a=a, m1=m + 1)]
+    chk = '{m2} < {a} < {m12} 成立'.format(m2=m * m, a=a, m12=(m + 1) * (m + 1))
+    ok = (m * m < a and a < (m + 1) * (m + 1))
+    return dict(kind='实数估算', params=dict(a=a, m=m),
+                q=q, ans='{m}'.format(m=m), steps=steps, chk=chk, ok=ok)
+
+
+def gen_inequality(rng):
+    a = rng.choice([2, 3, 4, 5, 6])
+    b = rng.choice([1, 2, 3, 4, 5, 7])
+    t = rng.choice([2, 3, 4, 5, 6, 8])
+    c = a * t + b
+    q = '解不等式：{a}x + {b} > {c}'.format(a=a, b=b, c=c)
+    steps = ['移项：{a}x > {c} − {b} = {d}'.format(a=a, c=c, b=b, d=c - b),
+             '两边同除 {a}（{a} > 0，不等号方向不变）：x > {t}'.format(a=a, t=t)]
+    chk = 'x = {t1} 时左边 = {l1} > {c} 成立；x = {t} 时左边 = {c} 不成立（正好是临界）'.format(
+        t1=t + 1, l1=a * (t + 1) + b, c=c, t=t)
+    ok = (a * t + b == c and a * (t + 1) + b > c)
+    return dict(kind='一元一次不等式', params=dict(a=a, b=b, c=c, t=t),
+                q=q, ans='x > {t}'.format(t=t), steps=steps, chk=chk, ok=ok)
+
+
+def gen_parabola(rng):
+    b = rng.choice([2, 4, 6, 8, -2, -4, -6])
+    c = rng.choice([1, 2, 3, 5, 7, 9, 11])
+    h = -b / 2.0
+    k = c - b * b / 4.0
+    hh, kk = int(h), int(k)
+    sign = '+' if b > 0 else '−'
+    q = '求二次函数 y = x² {s} {ab}x + {c} 的对称轴和顶点坐标。'.format(s=sign, ab=abs(b), c=c)
+    steps = ['对称轴 x = −b/(2a) = −({b})/2 = {h}'.format(b=b, h=hh),
+             '顶点纵坐标 = c − b²/4a = {c} − {b2}/4 = {k}'.format(c=c, b2=b * b, k=kk),
+             '顶点 ({h}, {k})'.format(h=hh, k=kk)]
+    chk = '把 x = {h} 代回：{h}² + ({b})({h}) + {c} = {y}，与 {k} 一致'.format(
+        h=hh, b=b, c=c, y=hh * hh + b * hh + c, k=kk)
+    ok = (abs(hh * hh + b * hh + c - kk) < 1e-9 and hh == int(-b / 2.0) and kk == int(c - b * b / 4.0))
+    return dict(kind='二次函数顶点', params=dict(b=b, c=c, h=hh, k=kk),
+                q=q, ans='对称轴 x = {h}，顶点 ({h}, {k})'.format(h=hh, k=kk), steps=steps, chk=chk, ok=ok)
+
+
 GENS = [gen_travel, gen_parallel, gen_percent, gen_fraction,
         gen_system, gen_linear_fn, gen_prob, gen_pyth,
-        gen_rational, gen_monomial, gen_quadratic, gen_sqrt]
+        gen_rational, gen_monomial, gen_quadratic, gen_sqrt,
+        gen_real, gen_inequality, gen_parabola]
 
 # 类型 →（领域，考点，易错点）
 META = {
@@ -229,13 +279,17 @@ META = {
     '合并同类项': ('数与代数', '整式加减：同类项系数相加、字母部分不变', '把 x² 与 x 合并、漏掉常数项'),
     '一元二次方程求根': ('数与代数', '因式分解法：x²−Sx+P=(x−r₁)(x−r₂)', '符号弄反（S 与 P 的取值）、漏解'),
     '二次根式化简': ('数与代数', '二次根式：拆出最大平方因数', '没拆到最大平方数、根号外层系数漏写'),
+    '实数估算': ('数与代数', '平方根的整数部分夹逼', '把 m² < a 写成 ≤、忘记平方回代'),
+    '一元一次不等式': ('数与代数', '不等式两边同除正数，方向不变', '除负数忘变号、临界点写成 ≥'),
+    '二次函数顶点': ('数与代数', '顶点式：x=−b/2a，y=c−b²/4a', '符号错（负 b 处理）、顶点写成 (k, h)'),
 }
 
 META_KIND = {'gen_travel': '行程相遇', 'gen_parallel': '平行线同旁内角', 'gen_percent': '增长率百分数',
              'gen_fraction': '分数一元一次', 'gen_system': '二元一次方程组', 'gen_linear_fn': '一次函数求k',
              'gen_prob': '简单概率', 'gen_pyth': '勾股定理求斜边',
              'gen_rational': '有理数混合运算', 'gen_monomial': '合并同类项',
-             'gen_quadratic': '一元二次方程求根', 'gen_sqrt': '二次根式化简'}
+             'gen_quadratic': '一元二次方程求根', 'gen_sqrt': '二次根式化简',
+             'gen_real': '实数估算', 'gen_inequality': '一元一次不等式', 'gen_parabola': '二次函数顶点'}
 
 # 人教初中数学 29 章 → 可出题的生成器类型（没有对应类型的章节先标空，出题时明确报缺口）
 CHAP = [
@@ -244,10 +298,10 @@ CHAP = [
     ('七上3', '一元一次方程', ['行程相遇', '分数一元一次', '增长率百分数']),
     ('七上4', '几何图形初步', []),
     ('七下5', '相交线与平行线', ['平行线同旁内角']),
-    ('七下6', '实数', []),
+    ('七下6', '实数', ['实数估算']),
     ('七下7', '平面直角坐标系', []),
     ('七下8', '二元一次方程组', ['二元一次方程组']),
-    ('七下9', '不等式与不等式组', []),
+    ('七下9', '不等式与不等式组', ['一元一次不等式']),
     ('七下10', '数据的收集整理与描述', []),
     ('八上11', '三角形', []),
     ('八上12', '全等三角形', []),
@@ -260,7 +314,7 @@ CHAP = [
     ('八下19', '一次函数', ['一次函数求k']),
     ('八下20', '数据的分析', []),
     ('九上21', '一元二次方程', ['一元二次方程求根']),
-    ('九上22', '二次函数', []),
+    ('九上22', '二次函数', ['二次函数顶点']),
     ('九上23', '旋转', []),
     ('九上24', '圆', []),
     ('九上25', '概率初步', ['简单概率']),
@@ -320,6 +374,13 @@ def verify(rec):
                     and p['r2'] * p['r2'] - p['S'] * p['r2'] + p['P'] == 0)
         if k == '二次根式化简':
             return p['k'] * p['k'] * p['m'] == p['n']
+        if k == '实数估算':
+            return p['m'] * p['m'] < p['a'] and p['a'] < (p['m'] + 1) * (p['m'] + 1)
+        if k == '一元一次不等式':
+            return p['a'] * p['t'] + p['b'] == p['c'] and p['a'] * (p['t'] + 1) + p['b'] > p['c']
+        if k == '二次函数顶点':
+            return (p['h'] * p['h'] + p['b'] * p['h'] + p['c'] == p['k']
+                    and p['h'] == int(-p['b'] / 2.0) and p['k'] == int(p['c'] - p['b'] * p['b'] / 4.0))
     except Exception:
         return False
     return False

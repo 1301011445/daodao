@@ -64,6 +64,20 @@ def block_rms(st, times, fs, block=BLOCK):
     return out
 
 
+def _bands(x, fs):
+    """(低 0-500Hz, 中 500-2k, 高 2k-8k) 能量占比。用于判断断崖是不是换了编配。"""
+    n = min(len(x), 1 << 16)
+    if n < 64:
+        return (0.0, 0.0, 0.0)
+    seg = x[:n] * np.hanning(n)
+    p = np.abs(np.fft.rfft(seg)) ** 2
+    freqs = np.fft.rfftfreq(n, 1.0 / fs)
+    tot = float(p.sum()) or 1.0
+    return (float(p[freqs < 500].sum()) / tot,
+            float(p[(freqs >= 500) & (freqs < 2000)].sum()) / tot,
+            float(p[freqs >= 2000].sum()) / tot)
+
+
 def judge(path):
     fs, data = 响度体检.read_wav(path)
     if data.shape[1] > 1:
@@ -123,9 +137,27 @@ def judge(path):
         fit = np.polyval(np.polyfit(np.arange(len(seg)), seg, 1), np.arange(len(seg)))
         sds.append(float(np.std(seg - fit)))
     ok['S6'] = (max(sds) <= 2.5) if sds else False
+    # 2026-12-01（Q-199 取证后加）S9 观察项：最后 30% 里最大的单块跌落，并判它是
+    # 「编配切换」（前后 8s 三频带占比差 >0.10，说明换了乐器/撤了鼓）还是「同内容忽降」。
+    # 编配切换是作品选择，不判 FAIL；同内容忽降才是增益台阶。S9 只记录，不参与判定。
+    tail_from = int(len(blocks) * 0.7)
+    s9 = None
+    for i in range(tail_from, len(blocks) - 1):
+        d = blocks[i + 1] - blocks[i]
+        if s9 is None or d < s9['drop']:
+            s9 = dict(drop=round(d, 2), i=i, t=(i + 1) * BLOCK)
+    if s9 is not None:
+        a = x[int((s9['t'] - BLOCK) * fs):int(s9['t'] * fs)]
+        b = x[int(s9['t'] * fs):int((s9['t'] + BLOCK) * fs)]
+        ra, rb = _bands(a, fs), _bands(b, fs)
+        diff = max(abs(ra[k] - rb[k]) for k in range(3))
+        s9['band_diff'] = round(diff, 3)
+        s9['kind'] = '编配切换' if diff > 0.10 else '同内容忽降'
+        print_s9 = '尾奏最大单步 %.2f LU @%.0fs（%s，频带差 %.3f）' % (s9['drop'], s9['t'], s9['kind'], diff)
     res.update(judge={k: (bool(v) if v is not None else None) for k, v in ok.items()},
                p95=round(float(p95), 2), p10=round(float(p10), 2),
                s4_gap=round(maxst - head10, 2),
+               s9=s9,
                inner_jumps=d_inner,
                max_inner_jump=round(max((abs(v) for v in d_inner), default=0.0), 2),
                jumps_over4=sum(1 for v in d_inner if abs(v) >= 4.0),

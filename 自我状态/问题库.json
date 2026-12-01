@@ -2745,6 +2745,34 @@
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "math_chapter_coverage"
+    },
+    {
+      "id": "Q-204",
+      "标题": "小红书发布：本机浏览器接管全断（BU 绑定超时 + 接管窗口打不开）",
+      "来源": "每日任务第五步",
+      "严重度": "P1",
+      "状态": "open",
+      "发现时间": "2026-12-01 20:23",
+      "解决时间": "",
+      "解决说明": "2026-12-01 连试三条路都进不去：1) computer_use_tool(plane=\"bu\") 报 \"BrowserUse sending window binding timed out\"，bu.resync() 同样超时；2) Chrome 拉到前台、登录页已打开后 interaction_request_action(type=\"pipControl\") 报 \"豆包虚拟桌面接管窗口打开失败\"；3) creator.xiaohongshu.com 直接 401 跳登录页，Chrome 无登录态，F:\\Daodao\\.local 里只有 desktop_pass/github_pass/glm_key，无小红书凭据可用。草稿 F:\\Daodao\\推广草稿\\2026-12-01.txt（295 B）仍未发布。下一步：要么修好 BU 守护进程绑定，要么让用户手动登录一次 Chrome 后助手接手。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "xhs_publish_blocked"
+    },
+    {
+      "id": "Q-205",
+      "标题": "dao.html 被压平成单行，手机页脚本被 // 注释吞掉（v1.68 包内页面全废）",
+      "来源": "双端自检",
+      "严重度": "P1",
+      "状态": "open",
+      "发现时间": "2026-12-01 20:23",
+      "解决时间": "",
+      "解决说明": "自检一直报「手机 页面 JS 语法：脚本 2 段，语法错 1」。查实：src\\_apk\\assets\\dao.html 变成 0 个换行的单行文件（1,732,051 B / LF=0），第 2 段 script 里的 // 注释把后面整段代码吞掉，node --check 报 Unexpected end of input。对比 git：v1.67 提交 4a05ee4b 的 dao.html 是 2,843 个换行的正常文件，差异只有 HTML_VER 167→168，即这次是被 Set-Content -NoNewline 一类操作整体压平，和 Q-201（pet.cs 压平）同一个坑。已修：用 4a05ee4b 的多行原文件 + HTML_VER=168 还原（1,734,894 B / LF=2843），node --check 两段均 0 错；重打 apk（versionCode=168，40,080,767 B）上传为 https://aka.doubaocdn.com/s/h60lNHXJJV，两页 data-apk 换链重发 finished。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "dao_html_flattened"
     }
   ]
 }

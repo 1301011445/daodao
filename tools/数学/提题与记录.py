@@ -146,8 +146,74 @@ def gen_pyth(rng):
                 q=q, ans='{c}'.format(c=c), steps=steps, chk=chk, ok=ok)
 
 
+def gen_rational(rng):
+    a = rng.choice([2, 3, 4, 5, 6, 7, 8, 9])
+    b = rng.choice([2, 3, 4, 5, 6, 7, 8, 9])
+    d = rng.choice([2, 3, 4, 5])
+    t = rng.choice([2, 3, 4, 6, 8, 9])
+    c = d * t
+    ans = -a * b + t
+    q = '计算：(−{a}) × {b} + {c} ÷ {d}'.format(a=a, b=b, c=c, d=d)
+    steps = ['先算乘除：(−{a}) × {b} = −{ab}；{c} ÷ {d} = {t}'.format(a=a, b=b, ab=a * b, c=c, d=d, t=t),
+             '再算加减：−{ab} + {t} = {ans}'.format(ab=a * b, t=t, ans=ans)]
+    chk = '−{a}×{b} + {c}/{d} = −{ab} + {t} = {ans}'.format(a=a, b=b, c=c, d=d, ab=a * b, t=t, ans=ans)
+    ok = (ans == -a * b + c // d and c == d * t)
+    return dict(kind='有理数混合运算', params=dict(a=a, b=b, c=c, d=d, t=t, ans=ans),
+                q=q, ans='{ans}'.format(ans=ans), steps=steps, chk=chk, ok=ok)
+
+
+def gen_monomial(rng):
+    a, b = rng.choice([2, 3, 4, 5, 6]), rng.choice([2, 3, 4, 5, 6, 7])
+    c, d = rng.choice([1, 2, 3, 4]), rng.choice([2, 3, 4, 5])
+    e = rng.choice([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    k2, m2 = a - c, b + d
+    q = '合并同类项：{a}x² + {b}x − {c}x² + {d}x + {e}'.format(a=a, b=b, c=c, d=d, e=e)
+    steps = ['x² 项：{a} − {c} = {k2}'.format(a=a, c=c, k2=k2),
+             'x 项：{b} + {d} = {m2}'.format(b=b, d=d, m2=m2),
+             '结果：{k2}x² + {m2}x + {e}'.format(k2=k2, m2=m2, e=e)]
+    x0 = 2
+    left = a * x0 * x0 + b * x0 - c * x0 * x0 + d * x0 + e
+    right = k2 * x0 * x0 + m2 * x0 + e
+    chk = '代 x=2 核对：原式 = {l}，化简后 = {r}'.format(l=left, r=right)
+    ok = (left == right and k2 == a - c and m2 == b + d)
+    return dict(kind='合并同类项', params=dict(a=a, b=b, c=c, d=d, e=e, k2=k2, m2=m2),
+                q=q, ans='{k2}x² + {m2}x + {e}'.format(k2=k2, m2=m2, e=e), steps=steps, chk=chk, ok=ok)
+
+
+def gen_quadratic(rng):
+    r1 = rng.choice([1, 2, 3, 4, 5, 6])
+    r2 = rng.choice([7, 8, 9, 10, 11, 12])
+    S, P = r1 + r2, r1 * r2
+    q = '解方程：x² − {S}x + {P} = 0'.format(S=S, P=P)
+    steps = ['因式分解：x² − {S}x + {P} = (x − {r1})(x − {r2})'.format(S=S, P=P, r1=r1, r2=r2),
+             '两根之和 = {S}，两根之积 = {P}'.format(S=S, P=P),
+             '所以 x₁ = {r1}，x₂ = {r2}'.format(r1=r1, r2=r2)]
+    disc = S * S - 4 * P
+    chk = 'Δ = S² − 4P = {S}² − 4×{P} = {disc} = ({r1} − {r2})²，两根 {r1}、{r2} 代入均成立'.format(
+        S=S, P=P, disc=disc, r1=r1, r2=r2)
+    ok = (S == r1 + r2 and P == r1 * r2 and disc == (r1 - r2) * (r1 - r2)
+          and r1 * r1 - S * r1 + P == 0 and r2 * r2 - S * r2 + P == 0)
+    return dict(kind='一元二次方程求根', params=dict(S=S, P=P, r1=r1, r2=r2, disc=disc),
+                q=q, ans='x₁ = {r1}，x₂ = {r2}'.format(r1=r1, r2=r2), steps=steps, chk=chk, ok=ok)
+
+
+def gen_sqrt(rng):
+    k = rng.choice([2, 3, 4, 5, 6, 7, 8, 9])
+    m = rng.choice([2, 3, 5, 6, 7, 10, 11, 13])
+    n = k * k * m
+    q = '化简：√{n}'.format(n=n)
+    steps = ['把被开方数拆成平方因数：{n} = {k}² × {m}'.format(n=n, k=k, m=m),
+             '√{n} = √({k}² × {m}) = {k}√{m}'.format(n=n, k=k, m=m)]
+    chk = '{k}² × {m} = {s1} × {m2} = {n}；且 {k}√{m} 平方 = {k}²×{m} = {n}'.format(
+        k=k, m=m, s1=k * k, m2=m, n=n)
+    ok = (k * k * m == n)
+    return dict(kind='二次根式化简', params=dict(k=k, m=m, n=n),
+                q=q, ans='{k}√{m}'.format(k=k, m=m), steps=steps, chk=chk, ok=ok)
+
+
 GENS = [gen_travel, gen_parallel, gen_percent, gen_fraction,
-        gen_system, gen_linear_fn, gen_prob, gen_pyth]
+        gen_system, gen_linear_fn, gen_prob, gen_pyth,
+        gen_rational, gen_monomial, gen_quadratic, gen_sqrt]
 
 # 类型 →（领域，考点，易错点）
 META = {
@@ -159,16 +225,22 @@ META = {
     '一次函数求k': ('数与代数', '一次函数：两点求斜率 k', '把 b 当成 k、横坐标差写成 1'),
     '简单概率': ('统计与概率', '等可能事件概率 = 目标数÷总数', '总数忘加白球、结果写成百分数'),
     '勾股定理求斜边': ('图形与几何', '勾股定理：c² = a² + b²', '把斜边当直角边、忘记开方'),
+    '有理数混合运算': ('数与代数', '有理数四则运算顺序：先乘除后加减、符号', '负号漏乘、除法符号搞反'),
+    '合并同类项': ('数与代数', '整式加减：同类项系数相加、字母部分不变', '把 x² 与 x 合并、漏掉常数项'),
+    '一元二次方程求根': ('数与代数', '因式分解法：x²−Sx+P=(x−r₁)(x−r₂)', '符号弄反（S 与 P 的取值）、漏解'),
+    '二次根式化简': ('数与代数', '二次根式：拆出最大平方因数', '没拆到最大平方数、根号外层系数漏写'),
 }
 
 META_KIND = {'gen_travel': '行程相遇', 'gen_parallel': '平行线同旁内角', 'gen_percent': '增长率百分数',
              'gen_fraction': '分数一元一次', 'gen_system': '二元一次方程组', 'gen_linear_fn': '一次函数求k',
-             'gen_prob': '简单概率', 'gen_pyth': '勾股定理求斜边'}
+             'gen_prob': '简单概率', 'gen_pyth': '勾股定理求斜边',
+             'gen_rational': '有理数混合运算', 'gen_monomial': '合并同类项',
+             'gen_quadratic': '一元二次方程求根', 'gen_sqrt': '二次根式化简'}
 
 # 人教初中数学 29 章 → 可出题的生成器类型（没有对应类型的章节先标空，出题时明确报缺口）
 CHAP = [
-    ('七上1', '有理数', []),
-    ('七上2', '整式的加减', []),
+    ('七上1', '有理数', ['有理数混合运算']),
+    ('七上2', '整式的加减', ['合并同类项']),
     ('七上3', '一元一次方程', ['行程相遇', '分数一元一次', '增长率百分数']),
     ('七上4', '几何图形初步', []),
     ('七下5', '相交线与平行线', ['平行线同旁内角']),
@@ -182,12 +254,12 @@ CHAP = [
     ('八上13', '轴对称', []),
     ('八上14', '整式的乘法与因式分解', []),
     ('八上15', '分式', []),
-    ('八下16', '二次根式', []),
+    ('八下16', '二次根式', ['二次根式化简']),
     ('八下17', '勾股定理', ['勾股定理求斜边']),
     ('八下18', '平行四边形', []),
     ('八下19', '一次函数', ['一次函数求k']),
     ('八下20', '数据的分析', []),
-    ('九上21', '一元二次方程', []),
+    ('九上21', '一元二次方程', ['一元二次方程求根']),
     ('九上22', '二次函数', []),
     ('九上23', '旋转', []),
     ('九上24', '圆', []),
@@ -235,6 +307,19 @@ def verify(rec):
             return abs(p['a'] / float(t) - p['val']) < 1e-9 and abs(p['val'] + p['b'] / float(t) - 1) < 1e-9
         if k == '勾股定理求斜边':
             return p['c'] * p['c'] == p['m'] * p['m'] + p['n'] * p['n']
+        if k == '有理数混合运算':
+            return p['ans'] == -p['a'] * p['b'] + p['c'] // p['d'] and p['c'] == p['d'] * p['t']
+        if k == '合并同类项':
+            x0 = 2
+            return (p['k2'] == p['a'] - p['c'] and p['m2'] == p['b'] + p['d']
+                    and p['a'] * x0 * x0 + p['b'] * x0 - p['c'] * x0 * x0 + p['d'] * x0 + p['e']
+                    == p['k2'] * x0 * x0 + p['m2'] * x0 + p['e'])
+        if k == '一元二次方程求根':
+            return (p['S'] == p['r1'] + p['r2'] and p['P'] == p['r1'] * p['r2']
+                    and p['r1'] * p['r1'] - p['S'] * p['r1'] + p['P'] == 0
+                    and p['r2'] * p['r2'] - p['S'] * p['r2'] + p['P'] == 0)
+        if k == '二次根式化简':
+            return p['k'] * p['k'] * p['m'] == p['n']
     except Exception:
         return False
     return False
@@ -334,7 +419,11 @@ def main():
         a.n = a.variants
     seen_q = set(r['题目'] for r in recs)
     for i in range(a.n):
-        ban = set() if base else (set(r['类型'] for r in recs[-2:]) if recs else set())
+        pool_kinds = set(kinds[g.__name__] for g in pool)
+        if base or len(pool_kinds) <= 1:
+            ban = set()
+        else:
+            ban = (set(r['类型'] for r in recs[-2:]) if recs else set()) & pool_kinds
         order = [base] if base else sorted(pool, key=lambda g: last.get(kinds[g.__name__], -1))
         item = None
         for g in order:

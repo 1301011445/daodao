@@ -2751,14 +2751,15 @@
       "标题": "小红书发布：本机浏览器接管全断（BU 绑定超时 + 接管窗口打不开）",
       "来源": "每日任务第五步",
       "严重度": "P1",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-01 20:23",
-      "解决时间": "",
-      "解决说明": "2026-12-01 连试三条路都进不去：1) computer_use_tool(plane=\"bu\") 报 \"BrowserUse sending window binding timed out\"，bu.resync() 同样超时；2) Chrome 拉到前台、登录页已打开后 interaction_request_action(type=\"pipControl\") 报 \"豆包虚拟桌面接管窗口打开失败\"；3) creator.xiaohongshu.com 直接 401 跳登录页，Chrome 无登录态，F:\\Daodao\\.local 里只有 desktop_pass/github_pass/glm_key，无小红书凭据可用。草稿 F:\\Daodao\\推广草稿\\2026-12-01.txt（295 B）仍未发布。下一步：要么修好 BU 守护进程绑定，要么让用户手动登录一次 Chrome 后助手接手。",
+      "解决时间": "2026-12-01 21:05",
+      "解决说明": "云主机浏览器（profile personal-main_agent-vm）BU 正常，用户一次接管登录道DAO 后发布成功；本机 DAO 的 BU 仍坏，发布改走云主机。",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
-      "键": "xhs_publish_blocked"
+      "键": "xhs_publish_blocked",
+      "复现": "登录态掉线时 interaction.request_action(type=browserControl) 在云主机能正常弹出接管窗口并返回；本机 DAO 的 pipControl 接管仍报「虚拟桌面接管窗口打开失败」。"
     },
     {
       "id": "Q-205",

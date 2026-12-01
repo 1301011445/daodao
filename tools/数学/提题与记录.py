@@ -38,7 +38,8 @@ def gen_travel(rng):
 
 
 def gen_parallel(rng):
-    k, d = rng.choice([(2, 30), (2, 60), (3, 60), (4, 60), (2, 100), (3, 120)])
+    k, d = rng.choice([(2, 30), (2, 60), (3, 60), (4, 60), (5, 60), (5, 120),
+                       (7, 180), (1, 60), (2, 120), (8, 180)])
     ang = (180 + d) // (k + 1)
     if ang * (k + 1) != 180 + d:
         ang = 60
@@ -132,7 +133,9 @@ def gen_prob(rng):
 
 
 def gen_pyth(rng):
-    m, n, c = rng.choice([(3, 4, 5), (5, 12, 13), (8, 15, 17), (7, 24, 25), (9, 12, 15)])
+    m, n, c = rng.choice([(3, 4, 5), (5, 12, 13), (8, 15, 17), (7, 24, 25), (9, 12, 15),
+                          (6, 8, 10), (9, 40, 41), (12, 16, 20), (20, 21, 29),
+                          (10, 24, 26), (15, 20, 25), (12, 35, 37)])
     q = ('直角三角形两条直角边分别为 {m} 和 {n}，斜边长是多少？').format(m=m, n=n)
     steps = ['勾股定理：c² = a² + b² = {m}² + {n}² = {s1} + {s2} = {c2}'.format(
         m=m, n=n, s1=m * m, s2=n * n, c2=c * c),
@@ -206,7 +209,8 @@ def append_md(rec):
     lines = []
     if not os.path.exists(MD_PATH):
         lines += ['# 道 · 数学问题台账', '', '> 每天自拟初中数学题并记录解法；答案一律按参数独立复算，PASS 才入账。', '']
-    lines += ['### {id} · {kind} · {date}'.format(id=rec['id'], kind=rec['类型'], date=rec['日期']),
+    lines += ['### {id} · {kind} · {date}{tag}'.format(id=rec['id'], kind=rec['类型'], date=rec['日期'],
+                                                     tag=(' · ' + rec['变式']) if rec.get('变式') else ''),
               '', '**领域**：{d}｜**考点**：{k}'.format(d=rec.get('领域', '-'), k=rec.get('考点', '-')),
               '', '**题目**：' + rec['题目'], '', '**答案**：' + rec['答案'], '', '**解法**：']
     for i, s in enumerate(rec['解法'], 1):
@@ -220,6 +224,8 @@ def append_md(rec):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--n', type=int, default=1)
+    ap.add_argument('--only', type=str, default='', help='限定类型或领域，如 数与代数 / 概率 / 勾股')
+    ap.add_argument('--variants', type=int, default=0, help='同一考点生成 N 道变式（数字不同、考点相同）')
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--list', action='store_true')
     a = ap.parse_args()
@@ -238,8 +244,8 @@ def main():
         dup = len(recs) - len(set(r['id'] for r in recs))
         meta_ok = len([r for r in recs if r.get('领域') and r.get('考点') and r.get('易错')])
         dom = set(r.get('领域') for r in recs)
-        # 类型轮换：最近 3 条不撞车
-        last3 = recs[-3:]
+        # 类型轮换：只查「自动」来源的记录，最近 3 条不撞车（定向与变式不参与）
+        last3 = [r for r in recs if r.get('来源', '自动') == '自动'][-3:]
         rot = len(set(r['类型'] for r in last3)) == len(last3)
         # 今日条数
         cnt = len([r for r in recs if r['日期'] == today])
@@ -252,24 +258,35 @@ def main():
 
     seq = len([r for r in recs if r['日期'] == today])
     seed = int(today.replace('-', ''))
+    kinds = dict((g.__name__, META_KIND[g.__name__]) for g in GENS)
+    pool = [g for g in GENS
+            if (not a.only) or (a.only in kinds[g.__name__]) or (a.only in META[kinds[g.__name__]][0])]
+    if not pool:
+        print('NO_MATCH|--only 没匹配到类型或领域：{o}'.format(o=a.only))
+        return
+    last = {}
+    for i2, r in enumerate(recs):
+        last[r['类型']] = i2
+    base = None
+    if a.variants > 0:
+        base = sorted(pool, key=lambda g: last.get(kinds[g.__name__], -1))[0]
+        a.n = a.variants
+    seen_q = set(r['题目'] for r in recs)
     for i in range(a.n):
-        rng = random.Random(seed + seq + i * 7919)
-        ban = set(r['类型'] for r in recs[-2:]) if recs else set()
-        kinds = dict((g.__name__, META_KIND[g.__name__]) for g in GENS)
-        last = {}
-        for i2, r in enumerate(recs):
-            last[r['类型']] = i2
-        order = sorted(GENS, key=lambda g: last.get(kinds[g.__name__], -1))
+        ban = set() if base else (set(r['类型'] for r in recs[-2:]) if recs else set())
+        order = [base] if base else sorted(pool, key=lambda g: last.get(kinds[g.__name__], -1))
         item = None
         for g in order:
-            cand = g(rng)
-            if cand['ok'] and cand['kind'] not in ban:
-                item = cand
+            for k2 in range(40):
+                rng = random.Random(seed + seq + i * 7919 + k2 * 104729)
+                cand = g(rng)
+                if cand['ok'] and cand['kind'] not in ban and cand['q'] not in seen_q:
+                    item = cand
+                    break
+            if item:
                 break
         if item is None:
-            continue
-        if not item['ok']:
-            print('SKIP|答案复算不一致，不入账|', item['kind'], item['q'][:30])
+            print('SKIP|连续 40 次都撞题或复算不过，跳过一项|', kinds[order[0].__name__])
             continue
         dom, kp, er = META[item['kind']]
         rec = {'id': 'M-{d}-{n}'.format(d=today.replace('-', ''), n=seq + i + 1),
@@ -277,9 +294,16 @@ def main():
                '难度': '基础' if item['kind'] in ('行程相遇', '分数一元一次', '勾股定理求斜边') else '提高',
                '题目': item['q'], '答案': item['ans'], '解法': item['steps'],
                '参数': item['params'], '校验': 'PASS', '校验说明': item['chk']}
+        if base is not None:
+            rec['变式'] = '变式{no}'.format(no=i + 1)
+            rec['来源'] = '变式'
+        else:
+            rec['来源'] = '定向' if a.only else '自动'
         recs.append(rec)
+        seen_q.add(rec['题目'])
         append_md(rec)
-        print('MATH_Q|{id}|{dom}|{k}|{q}'.format(id=rec['id'], dom=dom, k=rec['类型'], q=rec['题目']))
+        print('MATH_Q|{id}|{dom}|{k}|{tag}{q}'.format(id=rec['id'], dom=dom, k=rec['类型'],
+                                                      tag=(rec.get('变式', '') + '｜') if base else '', q=rec['题目']))
         print('  答：' + rec['答案'] + '｜' + rec['校验说明'])
     save_ledger(led)
     ok = len([r for r in recs if verify(r) and r['校验'] == 'PASS'])

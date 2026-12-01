@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.1 | 2026-11-22 | 基线建档（此前无版本头）
+# 程序版本：v0.3 | 2026-12-01 | 临时件 heard/sing/_ 排除在成品判据外，只对真成品报 PASS/FAIL
 """响度体检（ITU-R BS.1770-4 口径）：integrated LUFS + true peak + 电平分解
 
 用法：
@@ -192,6 +192,14 @@ if __name__ == '__main__':
         files = []
         for root in (here, os.path.dirname(os.path.dirname(here))):
             files += [os.path.join(root, f) for f in os.listdir(root) if f.lower().endswith('.wav')]
+        # 2026-12-01：成品母带固定目录，体检必须真的扫到三首成品（待优化 97）
+        master = r'F:\Daodao\音频母带'
+        if os.path.isdir(master):
+            files += [os.path.join(master, f) for f in sorted(os.listdir(master)) if f.lower().endswith('.wav')]
+        # 临时件不是成品：heard/sing（TTS 自测）、_ 开头（中间产物）不参与成品判据，避免天天报假 FAIL
+        files = [f for f in files
+                 if not os.path.basename(f).lower().startswith('_')
+                 and os.path.basename(f).lower() not in ('heard.wav', 'sing.wav')]
     rows = []
     for f in files:
         try:

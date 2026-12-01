@@ -1,5 +1,5 @@
-﻿# -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-11-22 | 修正误报：台账累计超上限属正常，只比「现值 vs 裁剪结果」
+# -*- coding: utf-8 -*-
+# 程序版本：v0.3 | 2026-12-01 | 2026-12-01 严重度字段被误填成 list 时整脚本崩，改成就地归一并保留原文
 """愉悦值与问题库的自动检查 / 结算（道 自省用）
 
 做三件事：
@@ -146,8 +146,14 @@ def main():
     # ---------- 结算：已解决的问题自动加分（幂等） ----------
     items = iss.get('问题', [])
     for it in items:
+        if isinstance(it.get('严重度'), (list, dict)):
+            # 2026-12-01：合并问题库时有 5 条把说明写进了严重度（成了 list），会整脚本崩；就地归一，不丢原文
+            v = it['严重度']
+            it['严重度'] = 'P2'
+            it['解决说明'] = (it.get('解决说明') or '') + ' [原严重度字段被误填：%s]' % json.dumps(v, ensure_ascii=False)
         if it.get('状态') == 'solved' and not it.get('scored'):
-            d = REWARD.get(it.get('严重度', 'P3'), 1)
+            sev = it.get('严重度')
+            d = REWARD.get(sev, 1) if isinstance(sev, str) else 1
             joy.setdefault('记录', []).append({
                 '时间': now_str(), '类型': '解决问题', '分值': d,
                 '理由': '解决 %s：%s' % (it.get('严重度', 'P3'), it.get('标题', '')),
@@ -306,7 +312,7 @@ def main():
             i['解决说明'] = '愉悦值回到 %d（≥%d），自救项自动关闭' % (joy['当前愉悦值'], RECOVER)
         out.append('  低愉悦处置：愉悦值回到 %d，自救项 %s 已自动关闭（+%d 记账在下一轮结算）'
                    % (joy['当前愉悦值'], '、'.join(i.get('id', '') for i in rescue),
-                      sum(REWARD.get(i.get('严重度', 'P3'), 1) for i in rescue)))
+                      sum(REWARD.get(i.get('严重度'), 1) if isinstance(i.get('严重度'), str) else 1 for i in rescue)))
 
     # 今日变动：起步那 50 分是基线，不算今天涨的
     for r in joy.get('记录', []):

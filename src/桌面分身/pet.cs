@@ -2896,7 +2896,8 @@ public class DesktopPet : Form
         if (moodKind == 6) return "-11%";
         if (moodKind == 5) return "+5%";
         // 2026-11-22 语音：默认档 +2% → +3%。60fps 后口型抖得更细，语速略提一点才跟得上日常对话节奏
-        return "+3%";
+        // 2026-12-01 语音日改：+3% → +4%，日常提问到答话的起句更利落（第22条当日语音改动 1 处）
+        return "+4%";
     }
 
     // v0.107：句末语调。问句/反问结尾要抬，感叹结尾稍抬，陈述句不动。
@@ -3106,7 +3107,10 @@ public class DesktopPet : Form
         try
         {
             noteTimer = new System.Windows.Forms.Timer();
-            noteTimer.Interval = 20000;
+            // 2026-12-01 帧调度：/diag 实测每 20 秒固定出现一次 48.9ms 长帧（其余时段 max≈22ms），
+            // 与 noteTimer 同步，说明提醒检查里的文件读/邮件重试压在 UI 线程。先拉长到 60 秒减少停顿次数，
+            // 根治（搬到后台线程）记 Q-200。提醒最迟晚 1 分钟，可接受。
+            noteTimer.Interval = 60000;
             noteTimer.Tick += delegate(object nt, EventArgs ne) { CheckNotes(); };
             noteTimer.Start();
         StartModeWatch();
@@ -8536,7 +8540,8 @@ public class DesktopPet : Form
         // 改成连续曲线 1.2px × easeOutCubic，压得越接近触地越深。
         float riseBob = EaseOutCubic(rawBob);
         float press = rawBob < 0.30f ? (1f - rawBob / 0.30f) : 0f;
-        float bob = -3.1f * riseBob + 1.2f * EaseOutQuint(press);
+        // 2026-12-01 走路日改：触地压缩 1.2 → 1.6px，落脚更沉一点（第22条当日走路改动 1 处）
+        float bob = -3.1f * riseBob + 1.6f * EaseOutQuint(press);
         if (lieAmt > 0.02f) bob -= 34f * lieAmt;
 
         // 2026-11-24：左右摆整只平移，脚底也跟着滑，看着像"贴着地溜"，肢体不协调。
@@ -9131,8 +9136,11 @@ public class DesktopPet : Form
         {
             if (moodKind == 1) exprKind = 1;
             else if (moodKind == 2) exprKind = 1;   // 2 是「高兴」，以前错配到生气脸，一高兴反而皱眉
-            else if (moodKind == 3) exprKind = 0;   // v0.107：难过不再切整图（sad 整图跟立绘差太多，像换了张脸），
-                                                    // 改成只走语速 -14% 和低头动作，脸还是同一张
+            // 2026-11-25/12-01：难过分支——有通过轮廓护栏的 sad 差分才切整图，没有就只走语速 -14% 和低头。
+            // 护栏保证同版画、宽差 ≤15%、高差 ≤6%，这类 sad 图不会像换脸；8/9 等无图角色保持原路。
+            else if (moodKind == 3)
+                exprKind = (exprMap != null && exprMap.ContainsKey(species) && exprMap[species] != null
+                            && exprMap[species].Length > 1 && exprMap[species][1] != null) ? 3 : 0;
             else if (moodKind == 4) exprKind = 1;   // 4 是「兴奋」，配开心脸才和 +16% 的语速对得上
             // 2026-11-23 表情映射：5 是好奇/来劲，原来落到平常脸，看着像没反应；
             // 借开心那套（挑眉亮眼）比再换一张整图稳，跟 +5% 的语速也对得上
@@ -11890,6 +11898,10 @@ public class DesktopPet : Form
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // 2026-12-01 学习第1类（WinForms 帧调度·三轮）：/diag 实测 p95 26.1ms、max 55.3ms，
+            // 明显是 GC 停顿打断 16ms 计时器。微软 GC 文档：桌面交互程序用 SustainedLowLatency
+            // 把第2代回收尽量推迟到空闲，换更短的暂停。只降暂停、不改回收正确性。
+            try { System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; } catch { }
             // 启动局域网同步服务（手机连同一 WiFi 时可互传记忆/新版本）
             try { SyncServer.Start(); } catch { }
             Application.Run(new DesktopPet());
@@ -11913,7 +11925,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 167;
+    public const int APP_VER = 168;
 
     public static void Start()
     {

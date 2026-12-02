@@ -5,8 +5,9 @@ import numpy as np
 from PIL import Image
 
 JOBS = [
-    ('https://aka.doubaocdn.com/s/rUtUc9ZIzF', 'ridefh8.png'),
-    ('https://aka.doubaocdn.com/s/ufYKO5oYCi', 'ridefd8.png'),
+    ('https://aka.doubaocdn.com/s/H06IKInS8R', 'ridefc8.png'),
+    ('https://aka.doubaocdn.com/s/FWVVUEGXUF', 'ridefs8.png'),
+    ('https://aka.doubaocdn.com/s/weGF4pjdlT', 'ridefp8.png'),
 ]
 OUT_DIRS = [r'F:\Daodao\src\桌面分身\_bundle', r'F:\Daodao\src\_apk\assets']
 

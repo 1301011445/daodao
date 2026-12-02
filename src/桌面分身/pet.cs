@@ -2653,11 +2653,11 @@ public class DesktopPet : Form
     Dictionary<string, Bitmap> rideFuseMountMap = null;
     Bitmap RideFuseMountArt(int mount, int sp)
     {
-        if (mount != 2 && mount != 4) return null;
+        if (mount != 1 && mount != 2 && mount != 3 && mount != 4 && mount != 5) return null;
         if (rideFuseMountMap == null)
         {
             rideFuseMountMap = new Dictionary<string, Bitmap>();
-            string[] pre = { "h", "d" };
+            string[] pre = { "h", "d", "c", "s", "p" };
             foreach (string p in pre)
             {
                 for (int i = 0; i < 14; i++)
@@ -2673,7 +2673,8 @@ public class DesktopPet : Form
             }
         }
         Bitmap b;
-        return rideFuseMountMap.TryGetValue((mount == 2 ? "h" : "d") + sp, out b) ? b : null;
+        string key = mount == 2 ? "h" : (mount == 3 ? "s" : (mount == 4 ? "d" : (mount == 5 ? "p" : "c")));
+        return rideFuseMountMap.TryGetValue(key + sp, out b) ? b : null;
     }
 
     // 2026-12-02：桌面坐骑不再写死独角兽。名单/座标与手机端逐项对齐：

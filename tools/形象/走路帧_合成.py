@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.5 | 2026-11-28 | 从单张立绘合成真八帧走路（露腿拆脚交替外摆/长裙摆裙），加腰胯反向带+上身起伏的次生动作，自带 A8 双档自调
+# 程序版本：v0.7 | 2026-12-02 | 长裙档摆幅 0.45→0.95 倍；裙摆量法改按最外侧边缘
 r"""形象走路不协调的根因：除 6/7 号外，其余形象只有「整只上下颠」的替代帧，两只脚始终粘在一起
 （形象评审 A8 报 脚簇=1、步幅 0.5-6px），看着像滑行不像走。
 
@@ -103,7 +103,9 @@ def warp_frame(im, theta, mode, mul=1.0):
         dconst = 0.0
     else:
         dL = dR = 0.0
-        dconst = A * 0.45 * s          # 有正负，八帧八个位置
+        # 2026-12-02 优化：长裙档原来 0.45 倍，实测金发少女（sp10）八帧几乎不动（裙摆 1.0px），
+        # 提到 0.95 倍——下摆整段左右荡开一点，走路才看得出在走。露腿档不受影响。
+        dconst = A * 0.95 * s          # 有正负，八帧八个位置
         lfL = lfR = 0.0
 
     Y, X = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -168,7 +170,9 @@ def measure(frames):
         seps.append(abs(float(segs[0].mean() - segs[-1].mean())) if len(segs) >= 2 else 0.0)
         lo = m[max(0, y1 - int(H * 0.25)):y1 + 1]
         cxx = np.where(lo.any(axis=0))[0]
-        hem.append(float(cxx.mean()) if cxx.size else 0.0)
+        # 裙摆摆幅按「最外侧边缘」量：长裙整段平移时，底带占据的列覆盖不变，
+        # 只取均值会把真实摆动量抹成 0（sp10 曾因此被误判为 1.0px）。
+        hem.append(float(cxx.max()) if cxx.size else 0.0)
     fn = min(feet_n)
     stride = (max(seps) - min(seps)) if fn >= 2 else 0.0
     return fn, round(stride, 1), round(max(hem) - min(hem), 1)

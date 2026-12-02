@@ -4784,7 +4784,12 @@ public class DesktopPet : Form
                 string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
                 try { sapiSp.SelectVoice(want); } catch { }
                 int zc = CountSpeakChars(text);
-                int estMs = (int)(zc * 200) + 120;
+                // 2026-12-02 语音：短句（≤8 字）单独提到 +2 档，长句仍 +1 档。
+                // 桌面宠物多是 3–8 字的短句，+1 还是偏念稿；短句提速后"哎？""好嘞"才像随口应答，
+                // 长句保持 +1 不动，避免听不清。口型时长同步按 176ms/字估算，别照 200 拖长。
+                int spdRate = (zc <= 8) ? 2 : 1;
+                try { sapiSp.Rate = spdRate; } catch { }
+                int estMs = (int)(zc * (spdRate >= 2 ? 176 : 200)) + 120;
                 speakMouthStart = Environment.TickCount + 20;
                 speakMouthUntil = speakMouthStart + estMs;
                 sapiSp.SetOutputToDefaultAudioDevice();
@@ -9353,11 +9358,14 @@ public class DesktopPet : Form
         // 手臂的张合幅度：走路跑跳最大，站着也有一点，骑坐骑手要扶着就不摆
         float armAmp = 0f;
         bool handsBusy = (actAmt > 0.25f && actKind == 3);
-        if (!handsBusy) armAmp = running ? 5.0f : (walking ? 4.7f : 1.8f);
+        // 2026-12-02 第4类二轮（Flutter 内插）：摆幅原来是固定 4.7，慢走也在甩同一个幅度。
+        // 改成随真实速度走：0.35 速以下摆 4.0、满速摆 4.7，中间线性。
+        float armSpd = walking ? Math.Min(1f, Math.Max(0.35f, moveSpeedPxPerSec / 90f)) : 1f;
+        if (!handsBusy) armAmp = running ? 5.0f : (walking ? (3.9f + 0.8f * armSpd) : 1.8f);
         if (waving) armAmp = 8.0f;
-        // 走路时手臂必须和腿同频反相（左腿抬起时右手往前），不同频整只就像牌子在晃
-        float armPh = running ? (ph + (float)Math.PI)
-            : (waving ? t * 9.0f : (stepping ? ph + (float)Math.PI : t * 3.2f));
+        // 走路时手臂和腿同频，但不是死反相：留 0.39rad（约半帧）的错相位，看着才是人甩胳膊。
+        float armPh = running ? (ph + (float)Math.PI + 0.39f)
+            : (waving ? t * 9.0f : (stepping ? ph + (float)Math.PI + 0.39f : t * 3.2f));
 
         // 二次动作：踩步时把余摆喂到 1，停步后按 60fps 0.86 的乘性衰减收掉；余摆相位继续自己走
         float dTail = t - swayTailT;
@@ -11934,7 +11942,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 174;
+    public const int APP_VER = 175;
 
     public static void Start()
     {

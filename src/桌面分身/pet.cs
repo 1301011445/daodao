@@ -2647,9 +2647,9 @@ public class DesktopPet : Form
         return rideFusedMap.TryGetValue(sp, out b) ? b : null;
     }
 
-    // 2026-12-02：木马/小鹿不再用「人一张 + 坐骑一张」硬拼（腿会横在马脖子前，兽形坐骑怎么调鞍都别扭），
-    // 改成也走大模型整图：ridefh<形象>.png（木马）、ridefd<形象>.png（小鹿），人马一体、遮挡与比例由模型保证。
-    // 没出图的形象自动退回拼合路径，不影响其它 13 个形象。
+    // 2026-12-02：五只坐骑（祥云/木马/飞剑/小鹿/纸鹤）不再用「人一张 + 坐骑一张」硬拼（腿会横在脖子上，
+    // 兽形坐骑怎么调鞍都别扭），改成也走大模型整图：c 祥云、h 木马、s 飞剑、d 小鹿、p 纸鹤，
+    // 人马一体、遮挡与比例由模型保证。没出图的形象自动退回拼合路径，不影响其它 13 个形象。
     Dictionary<string, Bitmap> rideFuseMountMap = null;
     Bitmap RideFuseMountArt(int mount, int sp)
     {
@@ -9089,6 +9089,8 @@ public class DesktopPet : Form
                 float tHf = faces[species % faceCount].Height;
                 float fh = tHf * 0.98f;
                 float fw = fh * rf.Width / Math.Max(1f, rf.Height);
+                // 飞剑这类横长的整图按身高缩放会左右出画，等比缩到窗口九成宽以内
+                if (fw > W * 0.94f) { float kf = W * 0.94f / fw; fw *= kf; fh *= kf; }
                 // 2026-11-28：骑乘不能只是"整图平移"。原来相位按时间自己走，位移和蹄子节奏对不上，
                 // 眼睛看到的就是一张图在滑。改成按实际走过的距离推相位（一步一落蹄），
                 // 再叠俯仰、压弹、前后错位三种形变：蹄子钉地、身子在动，停下就收住。
@@ -12089,7 +12091,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 183;
+    public const int APP_VER = 184;
 
     public static void Start()
     {

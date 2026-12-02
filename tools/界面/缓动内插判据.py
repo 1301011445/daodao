@@ -82,6 +82,23 @@ def main():
     res.append(("F6 弹簧收束 0.25-0.5s 且单步<=1.1", ok6,
                 "ω=%.1f ζ=%.2f 收束=%.2fs 单步上限=%.1f格" % (omega, zeta, settle, stepcap)))
 
+    # F7 转身轴（2026-12-02 新增）：方向一变就重开一根 0.18s 的曲线轴，不再硬翻 180°
+    m7 = re.search(r"turnPh \+= dt / ([0-9.]+)f", src)
+    dur = float(m7.group(1)) if m7 else 0.0
+    has_turn_ease = bool(re.search(r"float u = EaseOutCubic\(turnPh\)", src))
+    ok7 = 0.15 <= dur <= 0.25 and has_turn_ease
+    res.append(("F7 转身轴 0.15-0.25s 且走缓动", ok7,
+                "dur=%.2fs 缓动=%s" % (dur, has_turn_ease)))
+
+    # F7b 半程翻转 + 压窄幅度不夸张（最窄 0.70-0.76）
+    m7b = re.search(r"turnSquash = 1f - ([0-9.]+)f \*", src)
+    amp = float(m7b.group(1)) if m7b else 99.0
+    min_w = 1.0 - amp
+    half_flip = bool(re.search(r"sideDir = \(turnPh < 0\.5f", src))
+    ok7b = 0.24 <= amp <= 0.30 and half_flip
+    res.append(("F7b 过半翻面 + 最窄 0.70-0.76", ok7b,
+                "最窄=%.2f 半程翻=%s" % (min_w, half_flip)))
+
     n = len(res)
     p = sum(1 for r in res if r[1])
     for name, ok, ev in res:

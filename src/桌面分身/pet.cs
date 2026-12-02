@@ -314,6 +314,10 @@ public class DesktopPet : Form
     float tiltTarget = 0f;
     float tiltNow = 0f;
     int walkDirX = 0;
+    // 2026-12-02 转身轴：原来朝向直接跟 walkDirX 硬翻，一步之内掉头 180°，像纸片翻面。
+    // 现在给转身单开一根曲线轴：0.18 秒内横向压窄再张开，翻转在过半时发生，并带一点沉和侧倾
+    float turnPh = 1f;        // 0→1 转身进度，1 = 已完成（常态静止在 1）
+    int turnWasDir = 1;       // 上一次朝向（+1 右 / -1 左），用来判「方向变了」
     // 说话时嘴离脸中心多远（单位：脸半径）。有的形象嘴靠上：企鹅有喙、机器人脸是整块面罩
     float[] speakMouthDY = { 0.46f, 0.44f, 0.45f, 0.44f, 0.45f, 0.17f, 0.42f, 0.42f, 0.42f, 0.42f, 0.42f, 0.18f };
 
@@ -7994,6 +7998,13 @@ public class DesktopPet : Form
             }
         }
 
+        // 转身轴推进：方向一变就从头计时，0.18 秒走完；按真实帧间隔推进，不受掉帧影响
+        {
+            int nowDir = (walkDirX >= 0 ? 1 : -1);
+            if (nowDir != turnWasDir) { turnWasDir = nowDir; turnPh = 0f; }
+            else if (turnPh < 1f) { turnPh += dt / 0.18f; if (turnPh > 1f) turnPh = 1f; }
+        }
+
         // 高兴了原地蹦一下
         if (hopPend > 0) hopPend--;
         else
@@ -9254,8 +9265,19 @@ public class DesktopPet : Form
                       && !sitting && lieAmt < 0.25f;
         // 2026-11-25：看电视那一套（朝屏幕侧身）随电视一起删了
         // 2026-11-25：朝向一律跟真实前进方向走（tripDir 已不再翻面，用它会出现「往右走却脸朝左」）
-        float sideDir = (walkDirX >= 0 ? 1f : -1f);
-        if (travel) sx *= 0.78f;
+        // 2026-12-02：朝向不再硬翻，交给转身轴——前半程还是旧朝向，过半才翻，翻的瞬间人正被压得最窄
+        float newSideDir = (walkDirX >= 0 ? 1f : -1f);
+        float turnSquash = 1f;
+        float turnLean = 0f;
+        if (turnPh < 1f)
+        {
+            float u = EaseOutCubic(turnPh);
+            turnSquash = 1f - 0.26f * (float)Math.Sin(turnPh * Math.PI);        // 最窄 0.74
+            turnLean = newSideDir * 3.2f * (float)Math.Sin(turnPh * Math.PI);   // 往里侧倾 3.2°，过就收
+            cy += 1.1f * (float)Math.Sin(turnPh * Math.PI) * (1f - u * 0.5f);   // 转身时微沉
+        }
+        float sideDir = (turnPh < 0.5f ? -newSideDir : newSideDir);
+        if (travel) sx *= 0.78f * turnSquash;
 
         // 人物在窗口里的块头：152 显得人小、脸上细节糊成一片，162 还是偏小——
         // 画布高 205、脚底压在 cy+68=195，162 只占到 43..195，上下都空着一截。
@@ -9312,7 +9334,7 @@ public class DesktopPet : Form
         if (leanMode)
         {
             g.RotateTransform(tiltNow + (travel ? sideDir * 4.5f : 0f)
-                + ((actAmt > 0.25f && actKind == 3) ? sideDir * 6f : 0f));
+                + ((actAmt > 0.25f && actKind == 3) ? sideDir * 6f : 0f) + turnLean);
             g.ScaleTransform(travel ? sx * sideDir : sx, sy);
         }
         else
@@ -11942,7 +11964,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 175;
+    public const int APP_VER = 176;
 
     public static void Start()
     {

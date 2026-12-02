@@ -2647,27 +2647,40 @@ public class DesktopPet : Form
         return rideFusedMap.TryGetValue(sp, out b) ? b : null;
     }
 
-    Bitmap mountArt = null;
-    bool mountTried = false;
-    Bitmap GetMountArt()
+    // 2026-12-02：桌面坐骑不再写死独角兽。名单/座标与手机端逐项对齐：
+    // 0 独角兽（走 ridef 融合图） 1 祥云 2 木马 3 飞剑 4 小鹿 5 纸鹤
+    static readonly string[] MOUNT_FILE_D = { "mount_unicorn.png", "mount_cloud.png", "mount_horse.png",
+                                              "mount_sword.png", "mount_deer.png", "mount_crane.png" };
+    static readonly string[] MOUNT_NAME_D = { "独角兽", "祥云", "木马", "飞剑", "小鹿", "纸鹤" };
+    static readonly float[] MOUNT_SEAT_D = { 0.30f, 0.15f, 0.44f, 0.24f, 0.34f, 0.22f };
+    static readonly float[] MOUNT_DX_D = { 0.00f, 0.00f, 0.06f, 0.02f, 0.03f, 0.02f };
+    int mountIdx = 0;
+    Dictionary<int, Bitmap> mountMapD = null;
+    Bitmap MountArtAt(int idx)
     {
-        if (mountTried) return mountArt;
-        mountTried = true;
+        if (idx < 0 || idx >= MOUNT_FILE_D.Length) idx = 0;
+        if (mountMapD == null) mountMapD = new Dictionary<int, Bitmap>();
+        Bitmap b;
+        if (mountMapD.TryGetValue(idx, out b)) return b;
         try
         {
-            Stream ms = ResStream("mount.png");
-            if (ms != null) { using (Stream m2 = ms) { mountArt = new Bitmap(m2); } }
+            Stream ms = ResStream(MOUNT_FILE_D[idx]);
+            if (ms == null && idx == 0) ms = ResStream("mount.png");   // 老包里只有 mount.png
+            if (ms != null) { using (Stream m2 = ms) { b = new Bitmap(m2); } }
             else
             {
-                string mp1 = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "骨架\\mount.png");
-                string mp2 = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "mount.png");
-                if (File.Exists(mp1)) mountArt = new Bitmap(mp1);
-                else if (File.Exists(mp2)) mountArt = new Bitmap(mp2);
+                string mp1 = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "骨架\\" + MOUNT_FILE_D[idx]);
+                string mp2 = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), MOUNT_FILE_D[idx]);
+                if (File.Exists(mp1)) b = new Bitmap(mp1);
+                else if (File.Exists(mp2)) b = new Bitmap(mp2);
             }
         }
-        catch { mountArt = null; }
-        return mountArt;
+        catch { b = null; }
+        if (b == null && idx != 0) return MountArtAt(0);   // 缺素材退回独角兽，绝不画成空气
+        mountMapD[idx] = b;
+        return b;
     }
+    Bitmap GetMountArt() { return MountArtAt(mountIdx); }
 
     // ================= 曲库与播放（谱子在 _bundle\\music，说明见 F:\\Daodao\\音乐创作与推广制度.md）=================
     // 静态上下文里拿不到实例方法 AppDir()，这里自己算 exe 目录（和 JoyPath 同一套写法）
@@ -2971,6 +2984,8 @@ public class DesktopPet : Form
             {
                 object vo = kv.GetValue("VoiceIdx");
                 if (vo != null) vIdx = Convert.ToInt32(vo);
+                object mo = kv.GetValue("MountIdx");
+                if (mo != null) { try { int mi0 = Convert.ToInt32(mo); if (mi0 >= 0 && mi0 < 6) mountIdx = mi0; } catch { } }
                 object gd = kv.GetValue("GreetDay");
                 if (gd != null) { try { greetDay = DateTime.Parse(gd.ToString()); } catch { } }
                 object wk = kv.GetValue("WakeOn");
@@ -4029,6 +4044,14 @@ public class DesktopPet : Form
         gLook.DropDownItems.Add("哭一个", null, new EventHandler(MenuCry));
         // 2026-11-26：生活动作全部接回
         gLook.DropDownItems.Add("骑坐骑出去", null, new EventHandler(MenuActRide));
+        // 2026-12-02：坐骑不再只有独角兽，点哪只骑哪只，选完直接骑上去
+        ToolStripMenuItem mountMenu = new ToolStripMenuItem("坐骑");
+        for (int mi = 0; mi < MOUNT_NAME_D.Length; mi++)
+        {
+            int miL = mi;
+            mountMenu.DropDownItems.Add(MOUNT_NAME_D[mi], null, new EventHandler(delegate { PickMount(miL); }));
+        }
+        gLook.DropDownItems.Add(mountMenu);
         gLook.DropDownItems.Add("披披风飞一段", null, new EventHandler(MenuActFly));
         gLook.DropDownItems.Add("踩剑走一段", null, new EventHandler(MenuActSword));
         gLook.DropDownItems.Add("跟着节拍跳", null, new EventHandler(MenuActDance));
@@ -4478,6 +4501,20 @@ public class DesktopPet : Form
     }
 
     void MenuActRide(object s, EventArgs e) { StartAct(3); }
+
+    // 选坐骑：记住选择（注册表），当场骑上；骑姿会按选的坐骑重新落鞍
+    void PickMount(int mi)
+    {
+        if (mi < 0 || mi >= MOUNT_NAME_D.Length) mi = 0;
+        mountIdx = mi;
+        try
+        {
+            RegistryKey k = Registry.CurrentUser.CreateSubKey("Software\\DaoPet");
+            if (k != null) { k.SetValue("MountIdx", mi); k.Close(); }
+        }
+        catch { }
+        StartAct(3);
+    }
     void MenuActFly(object s, EventArgs e) { StartAct(1); }
     void MenuActSword(object s, EventArgs e) { StartAct(2); }
     void MenuActDance(object s, EventArgs e) { StartAct(4); }
@@ -9015,7 +9052,8 @@ public class DesktopPet : Form
         if (actKind == 3 && actAmt > 0.25f && !sitting && lieAmt < 0.02f)
         {
             // 优先走大模型出的整张骑乘合成图：人马一体、遮挡与比例天生正确
-            Bitmap rf = RideFuseArt(species);
+            // 融合图只有独角兽那套（ridef_*），换了别的坐骑就走下面的 ride_ 分支
+            Bitmap rf = (mountIdx == 0) ? RideFuseArt(species) : null;
             if (rf != null)
             {
                 float tHf = faces[species % faceCount].Height;
@@ -9084,10 +9122,14 @@ public class DesktopPet : Form
             if (rd != null)
             {
                 float tH = faces[species % faceCount].Height;
-                float mh2 = tH * 0.70f;
-                float mTop = 6f - mh2 * 0.62f;
-                float saddle = mTop + mh2 * 0.36f;              // 鞍面：马高的 36% 处（对应 MOUNT_FR 0.64）
-                float rh = tH * 0.62f;
+                float mh2 = tH * 0.86f;
+                float mTop = -mh2 * 0.94f;
+                int mIdx = (mountIdx >= 0 && mountIdx < MOUNT_SEAT_D.Length) ? mountIdx : 0;
+                Bitmap mtC = GetMountArt();
+                float mDx = 0f;
+                if (mtC != null) mDx = mh2 * (mtC.Width / (float)Math.Max(1, mtC.Height)) * MOUNT_DX_D[mIdx];
+                float saddle = mTop + mh2 * MOUNT_SEAT_D[mIdx];   // 鞍面按坐骑各自标定
+                float rh = mh2 * 0.72f;              // 人高 = 坐骑高 0.72（与手机一致）
                 float rw = rh * rd.Width / Math.Max(1f, rd.Height);
                 float seatR = RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
                 float rTop = saddle - rh * seatR;
@@ -9095,7 +9137,7 @@ public class DesktopPet : Form
                 int dwR = Math.Max(8, (int)Math.Round(rw)), dhR = Math.Max(8, (int)Math.Round(rh));
                 Bitmap rdisp = GetDisplay(rd, dwR, dhR);
                 GraphicsState stR = g.Save();
-                g.TranslateTransform(SnapX(cx), SnapX(cy + 68f + bobbing));
+                g.TranslateTransform(SnapX(cx), SnapX(cy + 66f + bobbing));
                 g.SmoothingMode = SmoothingMode.None;
                 g.InterpolationMode = InterpolationMode.NearestNeighbor;
                 g.PixelOffsetMode = PixelOffsetMode.None;
@@ -9104,7 +9146,7 @@ public class DesktopPet : Form
                 DrawActProps(g, faces[species % faceCount].Width, tH, true);
                 // 鞍心在贴图里比图中心偏左 0.048 图宽（实测），人也跟着往左坐到鞍上，
                 // 不然会坐在马脖子上、鞍空在后面
-                int rxR = (int)Math.Round(-rw / 2f - tH * 0.045f);
+                int rxR = (int)Math.Round(-rw / 2f + mDx);
                 DrawBmpAlpha(g, rdisp, new Rectangle(rxR, (int)Math.Round(rTop), dwR, dhR), 1f);
                 g.Restore(stR);
                 return;
@@ -10469,10 +10511,11 @@ public class DesktopPet : Form
             Bitmap mt = GetMountArt();
             if (mt != null)
             {
-                float mh = targetH * 0.70f;
+                float mh = targetH * 0.86f;          // 2026-12-02：桌面画布小，马高按 0.86 身高才和独角兽融合图同档
                 float mw = mh * mt.Width / (float)mt.Height;
                 float bob2 = (float)Math.Sin(t * 6.4f) * targetH * 0.012f;
-                float lx2 = -mw * 0.5f + (float)Math.Sin(t * 3.1f) * targetH * 0.006f;
+                int mIdx2 = (mountIdx >= 0 && mountIdx < MOUNT_DX_D.Length) ? mountIdx : 0;
+                float lx2 = -mw * 0.5f + mw * MOUNT_DX_D[mIdx2] + (float)Math.Sin(t * 3.1f) * targetH * 0.006f;
                 int daw = Math.Max(8, (int)mw), dah = Math.Max(8, (int)mh);
                 Bitmap mtS = new Bitmap(daw, dah, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
                 using (Graphics gs = Graphics.FromImage(mtS))
@@ -10485,7 +10528,7 @@ public class DesktopPet : Form
                 g.CompositingMode = CompositingMode.SourceOver;
                 g.InterpolationMode = InterpolationMode.NearestNeighbor;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
-                g.DrawImageUnscaled(mtS, (int)Math.Round(lx2), (int)Math.Round(6f - mh * 0.62f + bob2));
+                g.DrawImageUnscaled(mtS, (int)Math.Round(lx2), (int)Math.Round(-mh * 0.94f + bob2));
                 g.PixelOffsetMode = PixelOffsetMode.None;
                 mtS.Dispose();
             }
@@ -11681,6 +11724,36 @@ public class DesktopPet : Form
             p.t = 1.2f + ri * 0.35f;
             DumpOne(p, Path.Combine(dir, "selfcheck_ride_" + ri + ".png"));
         }
+        // 2026-12-02：五只坐骑各抓一帧，确认点哪只骑哪只、鞍位对得上
+        try
+        {
+            System.Text.StringBuilder mb = new System.Text.StringBuilder();
+            for (int mi = 0; mi < MOUNT_FILE_D.Length; mi++)
+            {
+                Bitmap mbx = p.MountArtAt(mi);
+                mb.Append(MOUNT_FILE_D[mi]).Append('=').Append(mbx == null ? "NULL" : (mbx.Width + "x" + mbx.Height));
+                mb.Append(" | ride=").Append(p.RideArt(8) != null).Append("\r\n");
+            }
+            mb.Append("mountIdx=").Append(p.mountIdx).Append(" actKind=").Append(p.actKind).Append(" actAmt=").Append(p.actAmt);
+            File.WriteAllText(Path.Combine(dir, "_mount_dbg.txt"), mb.ToString());
+        }
+        catch (Exception ex) { try { File.WriteAllText(Path.Combine(dir, "_mount_dbg.txt"), "ERR " + ex.Message); } catch { } }
+        for (int mi = 1; mi < MOUNT_FILE_D.Length; mi++)
+        {
+            p.mountIdx = mi;
+            p.actHold = 999;
+            p.actKind = 3;
+            p.actAmt = 1.0f;
+            p.t = 1.4f;
+            // PaintAll 换画法要溶一帧，直接截第一帧拿到的是上一张的残影；先空转两帧再存
+            for (int mk = 0; mk < 3; mk++)
+            {
+                p.t += 0.28f;
+                DumpOne(p, Path.Combine(dir, "_mchk_" + mi + "_" + mk + ".png"));
+            }
+            DumpOne(p, Path.Combine(dir, "selfcheck_mount_" + mi + ".png"));
+        }
+        p.mountIdx = 0;
         p.actKind = 0; p.actAmt = 0f; p.actHold = 0;
 
         // 跳跃自检（2026-11-26）：起跳、最高点、落地三帧，看头顶有没有被窗口边裁掉
@@ -11973,7 +12046,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 179;
+    public const int APP_VER = 181;
 
     public static void Start()
     {

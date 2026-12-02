@@ -720,13 +720,22 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   }
 
   // 坐骑几何：跟桌面端同一套数——马高 0.62 身高、鞍面在马高的 36% 处、人高是马高的 0.72
+  // 2026-12-02：鞍面不能一刀切 0.36——祥云/纸鹤/飞剑的"背"在轮廓上沿，木马/小鹿在body中线，
+  // 各只按量出来的比例给；dx 是按马宽的比例把人往后坐一点，别骑在脖子上。
+  var MOUNT_SEAT = [0, 0.15, 0.44, 0.24, 0.34, 0.22];
+  var MOUNT_DX = [0, 0.00, 0.08, 0.02, 0.03, 0.02];
+  // 每个形象骑姿图的"臀线"比例（照桌面端 RIDE_SEAT 标定的那套数）
+  var RIDE_SEAT = [0.606, 0.668, 0.680, 0.665, 0.680, 0.652, 0.680,
+                   0.579, 0.600, 0.667, 0.680, 0.608, 0.597, 0.680];
   function mountGeom() {
     var mh = TARGET_H * 0.62;
     var mw = mh;
     var im = mountImgs[mountState];
     if (im && im.naturalWidth) mw = mh * (im.naturalWidth / im.naturalHeight);
     var top = -mh * 0.86;
-    return { mh: mh, mw: mw, top: top, saddle: top + mh * 0.36 };
+    var sf = MOUNT_SEAT[mountState] || 0.36;
+    var dx = (MOUNT_DX[mountState] || 0) * mw;
+    return { mh: mh, mw: mw, top: top, saddle: top + mh * sf, dx: dx };
   }
 
   // 动作道具：2026-11-25 起只留坐骑。飞/御剑/茶杯/电视/滑板/轮滑/跳舞的道具全部下线
@@ -905,8 +914,9 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
         var rh = g1.mh * 0.72;
         var rw = rh * (rr.naturalWidth / rr.naturalHeight);
         var bobR = Math.sin(t * 6.4) * TARGET_H * 0.012;
-        ctx.drawImage(SPR(rr), -rw / 2 - TARGET_H * 0.02,
-                      g1.saddle - rh * 0.64 + bobR, rw, rh);
+        var seatR = RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
+        ctx.drawImage(SPR(rr), -rw / 2 + g1.dx,
+                      g1.saddle - rh * seatR + bobR, rw, rh);
         drawActProps(true);
         ctx.restore();
         return;
@@ -1465,7 +1475,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '179';
+  var HTML_VER = '181';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

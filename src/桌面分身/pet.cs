@@ -2653,7 +2653,7 @@ public class DesktopPet : Form
                                               "mount_sword.png", "mount_deer.png", "mount_crane.png" };
     static readonly string[] MOUNT_NAME_D = { "独角兽", "祥云", "木马", "飞剑", "小鹿", "纸鹤" };
     static readonly float[] MOUNT_SEAT_D = { 0.30f, 0.15f, 0.44f, 0.24f, 0.34f, 0.22f };
-    static readonly float[] MOUNT_DX_D = { 0.00f, 0.00f, 0.06f, 0.02f, 0.03f, 0.02f };
+    static readonly float[] MOUNT_DX_D = { 0.00f, 0.00f, 0.14f, 0.04f, 0.08f, 0.04f };
     int mountIdx = 0;
     Dictionary<int, Bitmap> mountMapD = null;
     Bitmap MountArtAt(int idx)
@@ -9129,7 +9129,7 @@ public class DesktopPet : Form
                 float mDx = 0f;
                 if (mtC != null) mDx = mh2 * (mtC.Width / (float)Math.Max(1, mtC.Height)) * MOUNT_DX_D[mIdx];
                 float saddle = mTop + mh2 * MOUNT_SEAT_D[mIdx];   // 鞍面按坐骑各自标定
-                float rh = mh2 * 0.72f;              // 人高 = 坐骑高 0.72（与手机一致）
+                float rh = mh2 * 0.86f;              // 人高 = 坐骑高 0.72（与手机一致）
                 float rw = rh * rd.Width / Math.Max(1f, rd.Height);
                 float seatR = RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
                 float rTop = saddle - rh * seatR;
@@ -9141,13 +9141,20 @@ public class DesktopPet : Form
                 g.SmoothingMode = SmoothingMode.None;
                 g.InterpolationMode = InterpolationMode.NearestNeighbor;
                 g.PixelOffsetMode = PixelOffsetMode.None;
-                // 顺序很关键：马先画、人后画。反过来的话，马脖子和鬃毛会把人的胸口整个盖住，
-                // 看上去像半个人陷进马肚子里（第一版就是这个毛病）。
+                // 顺序：坐骑先、人后。试过人先画、马后画，马背会把人大半个身子吞掉，
+                // 看着像站在马背后；还是让人压在坐骑上，只把坐骑放大一档、人略微上提。
                 DrawActProps(g, faces[species % faceCount].Width, tH, true);
-                // 鞍心在贴图里比图中心偏左 0.048 图宽（实测），人也跟着往左坐到鞍上，
-                // 不然会坐在马脖子上、鞍空在后面
+                // 腿只在鞍线以上露出（大腿压住鞍），鞍线以下交给坐骑的背——通用立绘是站姿，
+                // 整幅画上去必然是"站在坐骑前面"。裁到鞍线略下 10% 就是跨坐。
+                float cutFrac = (saddle - rTop) / rh + 0.10f;
+                if (cutFrac > 1f) cutFrac = 1f;
+                if (cutFrac < 0.25f) cutFrac = 0.25f;
                 int rxR = (int)Math.Round(-rw / 2f + mDx);
-                DrawBmpAlpha(g, rdisp, new Rectangle(rxR, (int)Math.Round(rTop), dwR, dhR), 1f);
+                int dhCut = (int)Math.Round(dhR * cutFrac);
+                int shCut = (int)Math.Round(rdisp.Height * cutFrac);
+                if (shCut > rdisp.Height) shCut = rdisp.Height;
+                g.DrawImage(rdisp, new Rectangle(rxR, (int)Math.Round(rTop), dwR, dhCut),
+                    new Rectangle(0, 0, rdisp.Width, shCut), GraphicsUnit.Pixel);
                 g.Restore(stR);
                 return;
             }

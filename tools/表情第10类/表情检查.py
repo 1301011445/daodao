@@ -34,6 +34,20 @@ def alpha_ok(p):
     return m[3] == 6
 
 
+def expr_box(p):
+    """轮廓（alpha 内容框）宽高；量不到返回 None。"""
+    try:
+        from PIL import Image
+        im = Image.open(p).convert("RGBA")
+        a = im.split()[-1].point(lambda v: 255 if v > 10 else 0)
+        r = a.getbbox()
+        if not r:
+            return None
+        return (r[2] - r[0], r[3] - r[1])
+    except Exception:
+        return None
+
+
 def main():
     missing, bad_size, no_alpha, other = [], [], [], []
     for sp in SP:
@@ -42,6 +56,8 @@ def main():
             if not os.path.exists(p):
                 missing.append("expr_%d_%s.png" % (sp, k))
                 continue
+            # 2026-12-02：画布统一 512 高（原判据）。4/9 号的表情图原来比立绘矮一截
+            # （487/445），换上去会被拉伸；本轮按立绘等高归一后再补到 512 画布，内容底对齐。
             m = png_meta(p)
             if abs(m[1] - H_WANT) > 4:
                 bad_size.append("%s h=%d" % (os.path.basename(p), m[1]))

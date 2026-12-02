@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.1 | 2026-11-22 | 基线建档（此前无版本头）
+# 程序版本：v0.3 | 2026-12-02 | 新增 C4 平均解决时长≤7天判据
 """纠错体检：已解决项里带「复现用例」的比例，和同标题复发次数
 
 判据（第三件事第 5 项）：
   C1 已解决项带复现用例比例 >= 80%
   C2 同一标题复发 1 次记 -2、3 次记 -3（这里只报表，扣分交给 愉悦值检查.py）
   C3 解决说明不能是空话（>= 10 字，且不含「待优化」「再看看」这类词）
+  C4 平均解决时长 <= 7 天（近 30 天关闭的条目；样本 0 记 UNKN，不算 FAIL）
 
 用法：python 纠错体检.py
 """
@@ -13,6 +14,8 @@ import json, os, re, sys
 
 ROOT = r"F:\Daodao"
 ISSUES = os.path.join(ROOT, "自我状态", "问题库.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import 问题库
 
 
 def main():
@@ -45,7 +48,18 @@ def main():
     for x in thin[:6]:
         print("   空说明", x.get("id"), (x.get("标题") or "")[:24])
 
-    bad = (1 if ratio < 80 else 0) + (1 if thin else 0)
+    a30, n30 = 问题库.avg_days(30)
+    aall, nall = 问题库.avg_days(0)
+    if n30 == 0:
+        print("UNKN | C4 平均解决时长≤7天 | 近30天无关闭样本（全量 %s 天 / %d 条）" % (aall, nall))
+        c4_fail = 0
+    else:
+        c4_fail = 1 if a30 > 7 else 0
+        print(("PASS" if not c4_fail else "FAIL")
+              + " | C4 平均解决时长≤7天 | 近30天 %.2f 天（样本 %d）｜全量 %.2f 天 / %d 条"
+              % (a30, n30, aall, nall))
+
+    bad = (1 if ratio < 80 else 0) + (1 if thin else 0) + c4_fail
     print("\n汇总：%d 项 FAIL" % bad)
     return 0 if bad == 0 else 1
 

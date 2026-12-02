@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-12-01 | ROOT 自适应：F盘/仓库根两种挂载都能跑，云主机 register 可用
+# 程序版本：v0.4 | 2026-12-02 | 新增解决时长统计 avg_days/solve_days，给解决问题≤7天提供口径
 """问题库的统一入口（2026-11-18 建）
 
 所有脚本登记问题都走这里，好处只有一个：**同一个问题反复出现能被认出来**，
@@ -189,6 +189,51 @@ def close(pid, note='', 复现=''):
     return False
 
 
+def _dt(s):
+    s = (s or '').strip()
+    if not s:
+        return None
+    for f in ('%Y-%m-%d %H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d'):
+        try:
+            return datetime.datetime.strptime(s, f)
+        except ValueError:
+            continue
+    return None
+
+
+def solve_days(i):
+    """一条已解决问题的解决时长（天）；复发过的从「复发时间」起算，避免把陈年旧账算进来。"""
+    t = _dt(i.get('解决时间'))
+    if not t:
+        return None
+    start = _dt(i.get('复发时间')) or _dt(i.get('发现时间'))
+    if not start:
+        return None
+    d = (t - start).total_seconds() / 86400.0
+    return round(d, 2) if d >= 0 else None
+
+
+def avg_days(days=30):
+    """平均解决天数。days=0 表示全量；返回 (平均值或 None, 样本数)。"""
+    d = load()
+    now = datetime.datetime.now()
+    xs = []
+    for i in d['问题']:
+        if i.get('状态') != 'solved':
+            continue
+        v = solve_days(i)
+        if v is None:
+            continue
+        if days:
+            t = _dt(i.get('解决时间'))
+            if not t or (now - t).days > days:
+                continue
+        xs.append(v)
+    if not xs:
+        return None, 0
+    return round(sum(xs) / len(xs), 2), len(xs)
+
+
 def summary():
     d = load()
     its = d['问题']
@@ -196,7 +241,10 @@ def summary():
     wt = [i for i in its if i.get('状态') == 'wait']
     sv = [i for i in its if i.get('状态') == 'solved']
     rep = [i for i in its if int(i.get('复发次数', 0)) > 0]
+    a30, n30 = avg_days(30)
+    aall, nall = avg_days(0)
     return {'open': len(op), 'wait': len(wt), 'solved': len(sv), '复发': len(rep),
+            '平均天数': aall, '样本': nall, '近30天平均': a30, '近30天样本': n30,
             '复发明细': [(i.get('id'), i.get('复发次数'), i.get('标题', '')[:30], i.get('状态')) for i in rep]}
 
 
@@ -204,6 +252,8 @@ if __name__ == '__main__':
     s = summary()
     print('问题库：未解决 %d / 待用户 %d / 已解决 %d / 有复发记录 %d'
           % (s['open'], s['wait'], s['solved'], s['复发']))
+    print('解决时长：全量平均 %s 天（样本 %d）｜近30天平均 %s 天（样本 %d）'
+          % (s['平均天数'], s['样本'], s['近30天平均'], s['近30天样本']))
     for pid, n, t, st in s['复发明细']:
         print('  复发 %s ×%d（%s）%s' % (pid, n, '已解决' if st == 'solved' else '未解决', t))
     sys.exit(0)

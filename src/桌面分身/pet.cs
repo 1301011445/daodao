@@ -11667,6 +11667,15 @@ public class DesktopPet : Form
         p.actHold = 999;
         p.actKind = 3;
         p.actAmt = 1.0f;
+        try
+        {
+            bool hasF = p.RideFuseArt(p.species) != null;
+            bool hasR = p.RideArt(p.species) != null;
+            File.WriteAllText(Path.Combine(dir, "_ride_dbg.txt"),
+                string.Format("sp={0} actKind={1} actAmt={2} sitting={3} lie={4} fused={5} ride={6} faceCount={7}",
+                    p.species, p.actKind, p.actAmt, p.sitting, p.lieAmt, hasF, hasR, p.faceCount));
+        }
+        catch { }
         for (int ri = 0; ri < 3; ri++)
         {
             p.t = 1.2f + ri * 0.35f;
@@ -11964,7 +11973,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 178;
+    public const int APP_VER = 179;
 
     public static void Start()
     {

@@ -1,4 +1,4 @@
-# 程序版本：v0.1 | 2026-12-02 | 新增第2类（Chromium/Skia 合成与动画）判据：合成管线 6 项可量化检查
+# 程序版本：v0.2 | 2026-12-02 | ROOT 自适应：云主机镜像也能跑；缺 pet.cs 时 C1 显式 FAIL 不再崩 | 新增第2类合成判据 6 项
 # -*- coding: utf-8 -*-
 """合成判据（第2类学习落地）
 
@@ -24,9 +24,12 @@
      在小窗口上还能扛，窗口一大就会掉帧。判据：只报告数量，不判 FAIL（当前窗口小、实测 paint 1.4ms，
      属"低收益未做"，登记问题库观察）。输出 WARN。
 """
-import io, re, json, sys, urllib.request
+import io, os, re, json, sys, urllib.request
 
-PET = r"F:\Daodao\src\桌面分身\pet.cs"
+# 2026-12-02：此前 PET 硬编码 F:\Daodao，云主机镜像里一跑就 FileNotFoundError。
+# 改为按脚本位置回落到仓库根；没有 exe 在跑时（云主机）C2–C4 记 UNKN 而不是崩。
+ROOT = r"F:\Daodao" if os.path.isdir(r"F:\Daodao") else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PET = os.path.join(ROOT, "src", "桌面分身", "pet.cs")
 
 
 def http(path):
@@ -39,6 +42,10 @@ def http(path):
 
 def main():
     rows = []
+    if not os.path.exists(PET):
+        print("FAIL | C1 双缓冲合成 | pet.cs 找不到：%s" % PET)
+        print("COMPOSE|n=1|pass=0|fail=1|warn=0|FAIL")
+        return 1
     src = io.open(PET, encoding="utf-8", errors="replace").read()
     db = len(re.findall(r"DoubleBuffered\s*=\s*true", src))
     style = "OptimizedDoubleBuffer" in src

@@ -4759,7 +4759,9 @@ public class DesktopPet : Form
                 if (sapiSp != null) return;
                 sapiSp = new System.Speech.Synthesis.SpeechSynthesizer();
                 sapiSp.SelectVoice("Microsoft Yaoyao");
-                sapiSp.Rate = 0;
+                // 2026-12-02 17:2x 语音：直读档语速原值 Rate=0（SAPI 标准速），改成 1（+1 档，约快 10%~15%）。
+                // 理由：桌面宠物一句话 3–8 字，0 档偏慢，聊天像念稿；+1 档更接近随口说话。首句预热照旧。
+                sapiSp.Rate = 1;
                 sapiSp.Volume = 100;
                 sapiSp.SetOutputToNull();
                 sapiSp.Speak("嗯");            // 把 COM 和引擎热起来，省掉首句那 349ms
@@ -9344,14 +9346,13 @@ public class DesktopPet : Form
         SpringStep(ref swayAmpCur, ref swayAmpVel, ampTarget, dAmp, 16f, 0.8f);
         float amp = swayAmpCur;
         float ph = walkPhaseHint >= 0f ? walkPhaseHint : t * (running ? 12.0f : 8.4f);
-        // 2026-11-28 走路：抬腿 4.2→4.6px、手臂摆 3.8→4.4px，配合 A1 改小头之后的重心，
-        // 免得小头大身迈步看着脚没离地。
+        // 2026-12-02 走路：抬腿 4.6 保持，手臂摆 4.4→4.7px（第3类 Spine 曲线缓动落地：摆到两端多停一拍）
         float legLift = running ? 7.0f : (walking ? 4.6f : 0f);
         bool stepping = (running || walking) && hopPend <= 0;
         // 手臂的张合幅度：走路跑跳最大，站着也有一点，骑坐骑手要扶着就不摆
         float armAmp = 0f;
         bool handsBusy = (actAmt > 0.25f && actKind == 3);
-        if (!handsBusy) armAmp = running ? 5.0f : (walking ? 4.4f : 1.8f);
+        if (!handsBusy) armAmp = running ? 5.0f : (walking ? 4.7f : 1.8f);
         if (waving) armAmp = 8.0f;
         // 走路时手臂必须和腿同频反相（左腿抬起时右手往前），不同频整只就像牌子在晃
         float armPh = running ? (ph + (float)Math.PI)
@@ -9424,7 +9425,14 @@ public class DesktopPet : Form
             if (fy > 0.36f && fy < 0.66f && armAmp > 0.1f)
             {
                 float w2 = (float)Math.Sin(Math.PI * (fy - 0.36f) / 0.30f);
-                if (w2 > 0f) off += armAmp * w2 * (float)Math.Sin(armPh);
+                if (w2 > 0f)
+                {
+                    // 2026-12-02（第3类 Spine/Cubism 落地）：把正弦改成 |sin|^0.85 的保号缓动，
+                    // 摆到最前/最后多停约 1 帧，中段略快，肉眼上是"甩出去再收回来"，不再是匀匀速速度
+                    float s1 = (float)Math.Sin(armPh);
+                    float e1 = (float)Math.Pow(Math.Abs(s1), 0.85);
+                    off += armAmp * w2 * (s1 >= 0f ? e1 : -e1);
+                }
             }
             float liftL = 0f, liftR = 0f;
             if (stepping && fy > 0.60f)
@@ -11925,7 +11933,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 171;
+    public const int APP_VER = 172;
 
     public static void Start()
     {

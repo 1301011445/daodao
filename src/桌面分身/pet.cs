@@ -2647,13 +2647,42 @@ public class DesktopPet : Form
         return rideFusedMap.TryGetValue(sp, out b) ? b : null;
     }
 
+    // 2026-12-02：木马/小鹿不再用「人一张 + 坐骑一张」硬拼（腿会横在马脖子前，兽形坐骑怎么调鞍都别扭），
+    // 改成也走大模型整图：ridefh<形象>.png（木马）、ridefd<形象>.png（小鹿），人马一体、遮挡与比例由模型保证。
+    // 没出图的形象自动退回拼合路径，不影响其它 13 个形象。
+    Dictionary<string, Bitmap> rideFuseMountMap = null;
+    Bitmap RideFuseMountArt(int mount, int sp)
+    {
+        if (mount != 2 && mount != 4) return null;
+        if (rideFuseMountMap == null)
+        {
+            rideFuseMountMap = new Dictionary<string, Bitmap>();
+            string[] pre = { "h", "d" };
+            foreach (string p in pre)
+            {
+                for (int i = 0; i < 14; i++)
+                {
+                    try
+                    {
+                        Stream st = ResStream("ridef" + p + i + ".png");
+                        if (st == null) continue;
+                        using (Stream s2 = st) { rideFuseMountMap[p + i] = new Bitmap(s2); }
+                    }
+                    catch { }
+                }
+            }
+        }
+        Bitmap b;
+        return rideFuseMountMap.TryGetValue((mount == 2 ? "h" : "d") + sp, out b) ? b : null;
+    }
+
     // 2026-12-02：桌面坐骑不再写死独角兽。名单/座标与手机端逐项对齐：
     // 0 独角兽（走 ridef 融合图） 1 祥云 2 木马 3 飞剑 4 小鹿 5 纸鹤
     static readonly string[] MOUNT_FILE_D = { "mount_unicorn.png", "mount_cloud.png", "mount_horse.png",
                                               "mount_sword.png", "mount_deer.png", "mount_crane.png" };
     static readonly string[] MOUNT_NAME_D = { "独角兽", "祥云", "木马", "飞剑", "小鹿", "纸鹤" };
-    static readonly float[] MOUNT_SEAT_D = { 0.30f, 0.15f, 0.44f, 0.24f, 0.34f, 0.22f };
-    static readonly float[] MOUNT_DX_D = { 0.00f, 0.00f, 0.14f, 0.04f, 0.08f, 0.04f };
+    static readonly float[] MOUNT_SEAT_D = { 0.30f, 0.13f, 0.33f, 0.28f, 0.34f, 0.40f };
+    static readonly float[] MOUNT_DX_D = { 0.00f, 0.00f, 0.12f, 0.03f, 0.20f, 0.05f };
     int mountIdx = 0;
     Dictionary<int, Bitmap> mountMapD = null;
     Bitmap MountArtAt(int idx)
@@ -9053,7 +9082,7 @@ public class DesktopPet : Form
         {
             // 优先走大模型出的整张骑乘合成图：人马一体、遮挡与比例天生正确
             // 融合图只有独角兽那套（ridef_*），换了别的坐骑就走下面的 ride_ 分支
-            Bitmap rf = (mountIdx == 0) ? RideFuseArt(species) : null;
+            Bitmap rf = (mountIdx == 0) ? RideFuseArt(species) : RideFuseMountArt(mountIdx, species);
             if (rf != null)
             {
                 float tHf = faces[species % faceCount].Height;
@@ -9129,10 +9158,16 @@ public class DesktopPet : Form
                 float mDx = 0f;
                 if (mtC != null) mDx = mh2 * (mtC.Width / (float)Math.Max(1, mtC.Height)) * MOUNT_DX_D[mIdx];
                 float saddle = mTop + mh2 * MOUNT_SEAT_D[mIdx];   // 鞍面按坐骑各自标定
-                float rh = mh2 * 0.86f;              // 人高 = 坐骑高 0.72（与手机一致）
+                // 兽形坐骑露腰以上的部分要更"实"一些，人放大到 0.95 马高；云/剑/鹤维持 0.86
+                bool beast0 = (mountIdx == 2 || mountIdx == 4);
+                float rh = mh2 * (mountIdx == 2 ? 0.95f : (mountIdx == 4 ? 0.80f : 0.86f));
                 float rw = rh * rd.Width / Math.Max(1f, rd.Height);
-                float seatR = RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
-                float rTop = saddle - rh * seatR;
+                // 兽形坐骑（木马/小鹿）只露腰以上：腰线正好压在坐骑背线上，
+                // 腿整段交给坐骑身子挡住，不会再有"腿垂在马脖子前面"。
+                bool beast = beast0;
+                float waistR = 0.47f;
+                float seatR = beast ? waistR : RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
+                float rTop = saddle - rh * seatR + (beast ? 0f : rh * 0.05f);
                 float bobbing = (float)Math.Sin(t * 6.4f) * tH * 0.010f;
                 int dwR = Math.Max(8, (int)Math.Round(rw)), dhR = Math.Max(8, (int)Math.Round(rh));
                 Bitmap rdisp = GetDisplay(rd, dwR, dhR);
@@ -9146,7 +9181,7 @@ public class DesktopPet : Form
                 DrawActProps(g, faces[species % faceCount].Width, tH, true);
                 // 腿只在鞍线以上露出（大腿压住鞍），鞍线以下交给坐骑的背——通用立绘是站姿，
                 // 整幅画上去必然是"站在坐骑前面"。裁到鞍线略下 10% 就是跨坐。
-                float cutFrac = (saddle - rTop) / rh + 0.10f;
+                float cutFrac = beast ? (waistR + 0.03f) : 1f;
                 if (cutFrac > 1f) cutFrac = 1f;
                 if (cutFrac < 0.25f) cutFrac = 0.25f;
                 int rxR = (int)Math.Round(-rw / 2f + mDx);
@@ -12053,7 +12088,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 181;
+    public const int APP_VER = 183;
 
     public static void Start()
     {

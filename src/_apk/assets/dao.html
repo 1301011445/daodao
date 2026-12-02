@@ -465,6 +465,21 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     mim.src = n;
     mountImgs[k] = mim;
   });
+  // 2026-12-02：木马/小鹿改用人+坐骑整图（大模型一次画对遮挡与比例），缺图自动回退拼合
+  var fuseImgs = {}, fuseAsked = {};
+  function fuseImg(mount, sp) {
+    if (mount !== 2 && mount !== 4) return null;
+    if (sp !== 8) return null;                      // 目前只出了 8 号形象的整图
+    var k = (mount === 2 ? 'h' : 'd') + sp;
+    if (fuseAsked[k]) return fuseImgs[k];
+    fuseAsked[k] = 1;
+    var fim = new Image();
+    fim.onload = function () { if (typeof redraw === 'function') redraw(); };
+    fim.src = 'ridef' + k + '.png';
+    fuseImgs[k] = fim;
+    return fim;
+  }
+
   // 骑姿整图：腿上分开坐下的那一张，选骑乘时用人这张、不再用站姿
   var rideImgs = [], rideAsked = {};
   function rideImg(sp) {
@@ -722,8 +737,8 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   // 坐骑几何：跟桌面端同一套数——马高 0.62 身高、鞍面在马高的 36% 处、人高是马高的 0.72
   // 2026-12-02：鞍面不能一刀切 0.36——祥云/纸鹤/飞剑的"背"在轮廓上沿，木马/小鹿在body中线，
   // 各只按量出来的比例给；dx 是按马宽的比例把人往后坐一点，别骑在脖子上。
-  var MOUNT_SEAT = [0, 0.15, 0.44, 0.24, 0.34, 0.22];
-  var MOUNT_DX = [0, 0.00, 0.08, 0.02, 0.03, 0.02];
+  var MOUNT_SEAT = [0, 0.13, 0.33, 0.28, 0.34, 0.40];
+  var MOUNT_DX = [0, 0.00, 0.12, 0.03, 0.20, 0.05];
   // 每个形象骑姿图的"臀线"比例（照桌面端 RIDE_SEAT 标定的那套数）
   var RIDE_SEAT = [0.606, 0.668, 0.680, 0.665, 0.680, 0.652, 0.680,
                    0.579, 0.600, 0.667, 0.680, 0.608, 0.597, 0.680];
@@ -908,15 +923,31 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     // 2026-12-02：骑乘不再把站姿立绘摞在坐骑上（那是"站在马背上"，不是骑）。
     // 换骑姿整图：腿左右分开、臀落鞍面；人高 = 马高 0.72，跟桌面端同一套数
     if (mountState > 0 && actKind === 3 && actAmt > 0.25 && lieAmt < 0.02) {
+      var fi0 = fuseImg(mountState, species);
+      if (fi0 && fi0.complete && fi0.naturalWidth) {
+        var fhh = TARGET_H * 0.98;
+        var fww = fhh * (fi0.naturalWidth / fi0.naturalHeight);
+        var bobF = Math.sin(t * 6.4) * TARGET_H * 0.012;
+        ctx.drawImage(fi0, -fww / 2, -fhh + bobF, fww, fhh);
+        drawActProps(true);
+        ctx.restore();
+        return;
+      }
       var rr = rideImg(species);
       if (rr && rr.complete && rr.naturalWidth) {
         var g1 = mountGeom();
-        var rh = g1.mh * 0.72;
+        // 2026-12-02 骑姿返工：通用骑姿图是"坐着但腿整条垂下来"的悬空姿势，
+        // 整幅压在木马/小鹿上，腿就横在马脖子前面。兽形坐骑改成只贴腰以上、
+        // 腰线正好对齐坐骑背线，腿交给马身挡住；云/剑/鹤仍贴全幅，只整体下沉 5% 免得靴子悬空。
+        var beast = (mountState === 2 || mountState === 4);
+        var rh = g1.mh * (mountState === 2 ? 0.95 : (mountState === 4 ? 0.80 : 0.86));
         var rw = rh * (rr.naturalWidth / rr.naturalHeight);
         var bobR = Math.sin(t * 6.4) * TARGET_H * 0.012;
-        var seatR = RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
-        ctx.drawImage(SPR(rr), -rw / 2 + g1.dx,
-                      g1.saddle - rh * seatR + bobR, rw, rh);
+        var seatR = beast ? 0.44 : RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
+        var shf = beast ? 0.47 : 1.0;
+        var ry = g1.saddle - rh * seatR + bobR + (beast ? 0 : rh * 0.05);
+        ctx.drawImage(rr, 0, 0, rr.naturalWidth, rr.naturalHeight * shf,
+                      -rw / 2 + g1.dx, ry, rw, rh * shf);
         drawActProps(true);
         ctx.restore();
         return;
@@ -1475,7 +1506,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '181';
+  var HTML_VER = '183';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-12-01 | Q-198：段间闸门改调 judge()，并把阶梯口径升到 S1-S7
+# 程序版本：v0.3 | 2026-12-03 | 峰值口径 -1.0 改 -3.0，对齐渲染能力要求（Q-031 根因）
 """母带校正（2026-11-20 建）
 
 为什么要有它：编配层次.render 只按峰值归一（PEAK_DBFS=-1.0），曲子内部电平一变，
@@ -18,9 +18,10 @@
 """
 import importlib.util, io, math, os, sys, json
 
+# 程序版本：v1.1 | 2026-12-03 | 峰值口径 -1.0 → -3.0，对齐《每日任务说明》第 3 条渲染能力（Q-031 根因）
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET_LUFS = -16.0
-PEAK_LIMIT = -1.0
+PEAK_LIMIT = -3.0
 
 
 def _load(mod_name, filename):

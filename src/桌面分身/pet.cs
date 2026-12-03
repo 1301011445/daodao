@@ -9472,6 +9472,9 @@ public class DesktopPet : Form
         float armSpd = walking ? Math.Min(1f, Math.Max(0.35f, moveSpeedPxPerSec / 90f)) : 1f;
         if (!handsBusy) armAmp = running ? 5.0f : (walking ? (3.9f + 0.8f * armSpd) : 1.8f);
         if (waving) armAmp = 8.0f;
+        // 2026-12-03（第8类 Fable 二轮·CEDEC 加法层 over-limit）：手臂层也加一道硬上限，
+        // 别让以后调参把 armAmp 一路放大到把肩带推离躯干。
+        if (armAmp > 8.0f) armAmp = 8.0f;
         // 走路时手臂和腿同频，但不是死反相：留 0.39rad（约半帧）的错相位，看着才是人甩胳膊。
         float armPh = running ? (ph + (float)Math.PI + 0.39f)
             : (waving ? t * 9.0f : (stepping ? ph + (float)Math.PI + 0.39f : t * 3.2f));
@@ -9505,13 +9508,14 @@ public class DesktopPet : Form
             // 摆动交给骨链：越靠上叠得越多、相位越晚，头和发尾晚半拍跟上
             float off = amp * BoneSway(fy, ph);
             // 头部加法层：只在 fy<0.24 生效，边界归零，不参与底层骨链的相位
+            float addAcc = 0f;
             if (headAddAmp > 0.01f && fy < 0.24f)
-                off += headAddAmp * ((0.24f - fy) / 0.24f) * (float)Math.Sin(t * 5.3f + 0.9f);
+                addAcc += headAddAmp * ((0.24f - fy) / 0.24f) * (float)Math.Sin(t * 5.3f + 0.9f);
             // 挂件余摆：只作用于发梢/衣摆这一段（fy>0.78），比主干晚 2.9 rad，停步后自己衰减
             if (swayTailA > 0.01f && fy > 0.78f)
             {
                 float wt = (fy - 0.78f) / 0.22f;
-                off += amp * 0.55f * swayTailA * wt * (float)Math.Sin(swayTailPh - 2.9f);
+                addAcc += amp * 0.55f * swayTailA * wt * (float)Math.Sin(swayTailPh - 2.9f);
             }
             // 手臂：上半身中段反向摆，用余弦窗口收边，进出没有硬拐角
             // 2026-11-24 夜：这里原来还有一条 -0.34×armAmp 的反向小项（窗口 0.38~0.63），
@@ -9519,7 +9523,16 @@ public class DesktopPet : Form
             // 手臂带被推走一格、躯干没跟，轮廓就裂开。现在只留下面唯一一条正弦窗口。
             // 招手：只晃上半身（2026-11-25 幅度收到 6px、节拍放到 7Hz，原来 9px/13Hz 像抽搐）
             if (waving && fy < 0.68f)
-                off += 6.0f * (0.68f - fy) * (float)Math.Sin(t * 7.0f);
+                addAcc += 6.0f * (0.68f - fy) * (float)Math.Sin(t * 7.0f);
+            // 2026-12-03（第8类 Fable 二轮·CEDEC2023 Inertialization over-limit）：
+            // 逐层各自封顶还不够——三层同向时叠出来的位移会把肩膀推出躯干、头带顶出轮廓。
+            // 加法层总量再夹一道：所有加法项之和 ≤ 底层摆动幅值的 30%（下限 1.2px 保活），
+            // 正负各自截断，超出的部分直接丢，宁少不多。
+            float addCapAmp = amp * 0.30f;
+            if (addCapAmp < 1.2f) addCapAmp = 1.2f;
+            if (addAcc > addCapAmp) addAcc = addCapAmp;
+            else if (addAcc < -addCapAmp) addAcc = -addCapAmp;
+            off += addAcc;
 
             float yy = -targetH * hopV + i * stripH * hopV;
             // 空中把腿段往上收一点，像真把脚提起来，而不是整只平移
@@ -12091,7 +12104,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 184;
+    public const int APP_VER = 185;
 
     public static void Start()
     {

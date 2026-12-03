@@ -135,6 +135,51 @@ def smooth_f0(f0):
     return out
 
 
+def slow_trend(x, k):
+    """k 帧中值 —— 0.25s 量级，用来把音阶台阶抹掉，剩下来的才是颤音。"""
+    half = max(1, k // 2)
+    return np.array([np.median(x[max(0, i - half):i + half + 1]) for i in range(len(x))])
+
+
+def med3(x):
+    return np.array([np.median(x[max(0, i - 1):i + 2]) for i in range(len(x))])
+
+
+def vib_onset(f0, vf):
+    """颤音起点：连续 3 个 200ms 窗都满足「速率 4-7Hz 且峰谷 0.5-2.5 半音」的第一处。
+    只认持续满足的窗，避免句首音高过渡、音节换音高被当成起颤。"""
+    for a, b in runs(vf, int(0.9 / HOP)):
+        seg = f0[a:b + 1]
+        if np.sum(seg > 0) < len(seg) * 0.5:
+            continue
+        first = seg[seg > 0][0]
+        st = 12.0 * np.log2(np.where(seg > 0, seg, first) / first)
+        resid = med3(st - slow_trend(st, 25))
+        w, step = 20, 5
+        flags, rates, amps = [], [], []
+        for i in range(0, max(1, len(resid) - w), step):
+            wv = resid[i:i + w]
+            if len(wv) < w:
+                break
+            p2p = float(np.max(wv) - np.min(wv))
+            sc = np.sign(wv - float(np.mean(wv)))
+            flips = int(np.sum(np.abs(np.diff(sc)) > 0))
+            r = flips / (2.0 * (len(wv) * HOP))
+            flags.append(bool(4.0 <= r <= 7.0 and 0.5 <= p2p <= 2.5))
+            rates.append(r); amps.append(p2p)
+        k = None
+        for i in range(len(flags) - 2):
+            if flags[i] and flags[i + 1] and flags[i + 2]:
+                k = i
+                break
+        if k is None:
+            continue
+        sel = [j for j in range(k, len(flags)) if flags[j]]
+        onset = (k * step + w / 2.0) * HOP * 1000.0
+        return onset, float(np.median([rates[j] for j in sel])), float(np.median([amps[j] for j in sel]))
+    return None, None, None
+
+
 def check_audio(path):
     name = os.path.basename(path)
     y, sr = load(path)
@@ -156,50 +201,10 @@ def check_audio(path):
     else:
         res['V1'] = (False, '有声音帧太少(%d)' % len(vhnr))
 
-    # V2 起颤延迟 / V3 颤音规格（必须在「去音阶台阶后的残差」上判，否则音节换音高会被算成颤音）
-    def slow_trend(x, k):
-        half = max(1, k // 2)
-        return np.array([np.median(x[max(0, i - half):i + half + 1]) for i in range(len(x))])
-
-    long_runs = runs(vf, int(0.9 / HOP))
-    onset_ms = None; rate = None; amp = None; base_a = None
-    for a, b in long_runs:
-        seg = f0[a:b + 1]
-        if np.sum(seg > 0) < len(seg) * 0.5:
-            continue
-        first = seg[seg > 0][0]
-        st = 12.0 * np.log2(np.where(seg > 0, seg, first) / first)
-        resid = st - slow_trend(st, 25)   # 0.25s 慢曲线 → 残差即颤音
-        w = 15  # 150ms 窗
-        for i in range(0, max(1, len(resid) - w)):
-            wv = resid[i:i + w]
-            if float(np.max(wv) - np.min(wv)) >= 0.5:
-                onset_ms = (i + w // 2) * HOP * 1000.0
-                base_a = a
-                break
-        if onset_ms is not None:
-            break
-    # 用第一条起颤后的段落算速率与幅度
-    if onset_ms is not None and base_a is not None:
-        a0 = base_a + int(onset_ms / 1000.0 / HOP)
-        b_end = min(len(f0) - 1, a0 + int(2.0 / HOP))
-        seg2 = f0[base_a:b_end + 1]
-        first2 = seg2[seg2 > 0][0] if np.any(seg2 > 0) else 1.0
-        st2 = 12.0 * np.log2(np.where(seg2 > 0, seg2, first2) / first2)
-        vib = (st2 - slow_trend(st2, 25))[int(onset_ms / 1000.0 / HOP):]
-        if len(vib) >= 5:
-            vib = np.array([np.median(vib[max(0, i - 1):i + 2]) for i in range(len(vib))])
-        if len(vib) >= 12:
-            ext = []
-            for i in range(1, len(vib) - 1):
-                if vib[i] > vib[i - 1] and vib[i] >= vib[i + 1]:
-                    ext.append(i)
-                elif vib[i] < vib[i - 1] and vib[i] <= vib[i + 1]:
-                    ext.append(i)
-            if len(ext) >= 3:
-                dur = (ext[-1] - ext[0]) * HOP
-                rate = (len(ext) - 1) / (2.0 * dur) if dur > 0 else None
-                amp = float(np.max(vib) - np.min(vib))
+    # V2 起颤延迟 / V3 颤音规格
+    # 判在「去音阶台阶后的残差」上，且要求连续 3 个窗都满足（速率 4-7Hz 且 0.5-2.5 半音），
+    # 否则句首的音高过渡 / 音节换音高会被误当成颤音起点（实测会锁死在 70ms 那一格）。
+    onset_ms, rate, amp = vib_onset(f0, vf)
     res['V2'] = (bool(onset_ms is not None and 200.0 <= onset_ms <= 500.0),
                  '起颤=%s' % ('%.0fms' % onset_ms if onset_ms is not None else '未检出'))
     res['V3'] = (bool(rate is not None and 4.0 <= rate <= 7.0 and amp is not None and 0.5 <= amp <= 2.5),

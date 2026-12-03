@@ -121,6 +121,25 @@ def apply_contour(x, sr, f0_curve, base):
     return y
 
 
+def vib_params(label):
+    """起颤参数：先直音 hold 秒，再用 ramp 秒把颤音深度拉到满。
+    优先读 音色库.json 的 profiles[label].唱法.起颤等待；缺省 0.30 / 0.15。
+    （Q-215：音色库原来没有这个字段，合成侧只能写死。）"""
+    hold, ramp = 0.30, 0.15
+    try:
+        p = os.path.join(os.path.dirname(HERE), '音色', '音色库.json')
+        with open(p, encoding='utf-8') as f:
+            d = json.load(f)
+        c = (d.get('profiles', {}).get(label) or d.get('profiles', {}).get(label + '声') or {}).get('唱法') or {}
+        if isinstance(c.get('起颤等待'), (int, float)):
+            hold = float(c['起颤等待'])
+        if isinstance(c.get('起颤过渡'), (int, float)):
+            ramp = float(c['起颤过渡'])
+    except Exception as e:
+        print('  起颤参数读库失败，用缺省 %.2f/%.2f：%s' % (hold, ramp, e))
+    return max(0.0, min(1.0, hold)), max(0.03, min(0.5, ramp))
+
+
 async def synth(text, voice, rate, path):
     for _ in range(3):
         try:
@@ -137,6 +156,8 @@ def main():
     tlf = sys.argv[2] if len(sys.argv) > 2 else os.path.join(OUT, '代唱_v25_时间轴.json')
     tag = sys.argv[3] if len(sys.argv) > 3 else ''
     voice, shift, vibsemi = VOICES[label]
+    vib_hold, vib_ramp = vib_params(label)
+    print('起颤等待 %.2fs / 过渡 %.2fs' % (vib_hold, vib_ramp))
     items = json.load(open(tlf, encoding='utf-8'))
     lines = []
     for it in items:
@@ -190,8 +211,15 @@ def main():
         f0_curve = np.interp(np.linspace(0, t1 - t0, 256), pts_t, pts_f)
         x = apply_contour(x, SR, f0_curve, base)
         # 轻颤（4.8Hz / ±0.6 半音），相位连续
+        # 2026-12-03（第9类学习）：原来从 tt=0 就满幅抖，判据量出「起颤 70ms」，
+        # 等于一开口就在抖，没有「先直音再起颤」那口气。改成每句先直音 HOLD 秒，
+        # 再用 RAMP 秒把深度拉到满——对应 JASA 158(6) 的 ±0.25 半音颤音门槛。
+        hold, ramp = vib_hold, vib_ramp
         tt = np.arange(len(x)) / SR
-        wob = np.cumsum(1 + (2 ** (vvib / 12) - 1) * np.sin(2 * np.pi * 4.8 * tt))
+        gate = np.clip((tt - hold) / max(1e-6, ramp), 0.0, 1.0)
+        gate = gate * gate * (3.0 - 2.0 * gate)          # smoothstep，避免深度突变
+        depth = (2 ** (vvib / 12) - 1) * gate
+        wob = np.cumsum(1 + depth * np.sin(2 * np.pi * 4.8 * tt))
         wob = wob / wob[-1] * (len(x) - 1)
         x = np.interp(wob, np.arange(len(x)), x)
         st = int(t0 * SR); en = min(len(buf), st + len(x))

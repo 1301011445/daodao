@@ -1,0 +1,12 @@
+# -*- coding: utf-8 -*-
+import numpy as np
+from PIL import Image
+
+for n in ['ridefh8', 'ridefd8']:
+    im = Image.open('/home/user/道/_bak/%s.png' % n).convert('RGBA')
+    a = np.asarray(im).astype(np.int16)
+    al, rgb = a[..., 3], a[..., :3]
+    lum = rgb.min(axis=2)
+    sat = rgb.max(axis=2) - lum
+    ow = int(((al > 200) & (lum > 235) & (sat < 18)).sum())
+    print(n, im.size, 'opaque white', ow, 'alpha>200', int((al > 200).sum()))

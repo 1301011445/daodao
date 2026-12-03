@@ -4975,7 +4975,11 @@ public class DesktopPet : Form
             int zc = CountSpeakChars(t2);
             string rate = CurRate();
             if (zc <= 10) rate = NudgeRate(rate, -1);
-            else if (zc >= 26) rate = NudgeRate(rate, 4);
+            // 2026-12-03 18:2x 语音（更新轮）：长句原来「≥26 字一律 +4」，26–45 字这一档一提速就赶，
+            // 四十来字的解释像有人在后面催。按长度分两档：26–45 → +3，≥46 才 +4。
+            // 预热与播放两处必须同一套档位，否则缓存键对不上，每句都要现合成。
+            else if (zc >= 46) rate = NudgeRate(rate, 4);
+            else if (zc >= 26) rate = NudgeRate(rate, 3);
             string pitch = CurPitch(t2);
             string dir = VoiceDir();
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
@@ -5092,7 +5096,11 @@ public class DesktopPet : Form
             // v0.71 把短句从 -3 收到 -1：慢 3% 在十来个字的问候上听着像念稿，
             // 也把「第一个字出来」的时间往后拖；-1 保留一点松弛感但出口更快
             if (zc <= 10) rate = NudgeRate(rate, -1);
-            else if (zc >= 26) rate = NudgeRate(rate, 4);
+            // 2026-12-03 18:2x 语音（更新轮）：长句原来「≥26 字一律 +4」，26–45 字这一档一提速就赶，
+            // 四十来字的解释像有人在后面催。按长度分两档：26–45 → +3，≥46 才 +4。
+            // 预热与播放两处必须同一套档位，否则缓存键对不上，每句都要现合成。
+            else if (zc >= 46) rate = NudgeRate(rate, 4);
+            else if (zc >= 26) rate = NudgeRate(rate, 3);
             string pitch = CurPitch(t2);
             string seed = t2 + "|" + voice + "|" + (hasFx ? fx : "") + "|" + rate + "|" + pitch;
             string key = Math.Abs(seed.GetHashCode()).ToString();
@@ -9269,15 +9277,17 @@ public class DesktopPet : Form
                 bmp = exs[exi];
                 useExpr = true;
                 // 开心这一种要连着动：张嘴、笑到最大、半张、收拢，四帧转一个圈。
-                // 一秒九步、六步一圈，约 0.67 秒笑一次，跟真人笑的节奏差不多
+                // 2026-12-03 18:2x 表情（更新轮·改 exprMap 笑帧映射）：原来一秒 9 步、六步一圈，
+                // 帧停留 2/2/1/1（0.22/0.22/0.11/0.11 秒），前两帧拖、后两帧抢，像笑到一半被按快进。
+                // 改成七步一圈、四帧各 2/2/2/1 步，约 0.29 秒一帧，一轮 0.875 秒。
                 if (exi == 0 && laughMap != null && laughMap.ContainsKey(species))
                 {
                     Bitmap[] lf = laughMap[species];
                     if (lf != null && lf.Length == 4 && lf[3] != null)
                     {
-                        int ci = ((int)(t * 9.0f)) % 6;
-                        if (ci < 0) ci += 6;
-                        int li = ci < 2 ? 0 : (ci < 4 ? 1 : (ci < 5 ? 2 : 3));
+                        int ci = ((int)(t * 8.0f)) % 7;
+                        if (ci < 0) ci += 7;
+                        int li = ci < 2 ? 0 : (ci < 4 ? 1 : (ci < 6 ? 2 : 3));
                         if (lf[li] != null) bmp = lf[li];
                     }
                 }
@@ -12104,7 +12114,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 185;
+    public const int APP_VER = 186;
 
     public static void Start()
     {

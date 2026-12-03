@@ -29,7 +29,26 @@ per_cycle=v_near*cycle_s
 slide=per_cycle/(2.0*stride)
 counters=[int(x) for x in re.findall(r"walkCounter > (\d+)", txt)]
 trip_paint = "tripX += tripDir" in txt
-side_ok = "float sideDir = (walkDirX >= 0 ? 1f : -1f);" in txt
+
+
+def code_only(s):
+    """去掉 // 注释与 /* */ 块，只留真会执行的代码。
+    2026-12-03：B6 原来查一句固定字符串，转身轴改造后那句话被拆成 newSideDir + sideDir 两行，
+    判据就误报「仍在用 tripDir」；而 tripDir 其实只剩声明和一行注释。判据必须跟代码走。"""
+    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+    out = []
+    for ln in s.split("\n"):
+        i = ln.find("//")
+        if i >= 0:
+            ln = ln[:i]
+        out.append(ln)
+    return "\n".join(out)
+
+
+code = code_only(txt)
+side_ok = ("newSideDir = (walkDirX >= 0 ? 1f : -1f)" in code) and \
+          ("sideDir = (turnPh < 0.5f ? -newSideDir : newSideDir)" in code) and \
+          ("tripDir" not in code.replace("int tripDir = 1;", ""))   # 只剩声明算通过
 dt_speed = "moveSpeedPxPerSec = Math.Abs(sxp) / Math.Max(dt, 0.001f)" in txt
 
 rows=[]

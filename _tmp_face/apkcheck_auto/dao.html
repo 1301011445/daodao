@@ -454,11 +454,43 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   walkSheet.onerror = function () { walkSheetOk = false; };
   walkSheet.src = 'walk8.png';
 
-  // 2026-11-28：坐骑换成独角兽白龙马（mount_unicorn.png），和桌面端同一只
-  // 2026-11-25：坐骑改真贴图。以前那个椭圆小兽看着像只蜗牛，已删
-  var mountHorse = new Image(), mountHorseOk = false;
-  mountHorse.onload = function () { mountHorseOk = true; };
-  mountHorse.src = 'mount_unicorn.png';
+  // 2026-12-02：坐骑按选哪只就贴哪只（0 不骑 / 1 祥云 / 2 木马 / 3 飞剑 / 4 小鹿 / 5 纸鹤）
+  // 以前不管点哪个都画同一只独角兽，等于选择没生效
+  var MOUNT_FILES = ['', 'mount_cloud.png', 'mount_horse.png', 'mount_sword.png', 'mount_deer.png', 'mount_crane.png'];
+  var mountImgs = [null], mountOk = [false];
+  MOUNT_FILES.forEach(function (n, k) {
+    if (!n) return;
+    var mim = new Image();
+    mim.onload = function () { mountOk[k] = true; if (typeof redraw === 'function') redraw(); };
+    mim.src = n;
+    mountImgs[k] = mim;
+  });
+  // 2026-12-02：木马/小鹿改用人+坐骑整图（大模型一次画对遮挡与比例），缺图自动回退拼合
+  var fuseImgs = {}, fuseAsked = {};
+  function fuseImg(mount, sp) {
+    if (mount !== 2 && mount !== 4) return null;
+    if (sp !== 8) return null;                      // 目前只出了 8 号形象的整图
+    var k = (mount === 2 ? 'h' : 'd') + sp;
+    if (fuseAsked[k]) return fuseImgs[k];
+    fuseAsked[k] = 1;
+    var fim = new Image();
+    fim.onload = function () { if (typeof redraw === 'function') redraw(); };
+    fim.src = 'ridef' + k + '.png';
+    fuseImgs[k] = fim;
+    return fim;
+  }
+
+  // 骑姿整图：腿上分开坐下的那一张，选骑乘时用人这张、不再用站姿
+  var rideImgs = [], rideAsked = {};
+  function rideImg(sp) {
+    if (rideAsked[sp]) return rideImgs[sp];
+    rideAsked[sp] = 1;
+    var rim = new Image();
+    rim.onload = function () { if (typeof redraw === 'function') redraw(); };
+    rim.src = 'ride_' + sp + '.png';
+    rideImgs[sp] = rim;
+    return rim;
+  }
 
   var scenes = [], sceneIdx = 0;
   SCENE_FILES.forEach(function (n, k) {
@@ -702,19 +734,39 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     // 2026-11-25：海边(2)/花丛(3)/云海(4)/客厅(5)四条景随对应动作下线，只留城市与乡野
   }
 
+  // 坐骑几何：跟桌面端同一套数——马高 0.62 身高、鞍面在马高的 36% 处、人高是马高的 0.72
+  // 2026-12-02：鞍面不能一刀切 0.36——祥云/纸鹤/飞剑的"背"在轮廓上沿，木马/小鹿在body中线，
+  // 各只按量出来的比例给；dx 是按马宽的比例把人往后坐一点，别骑在脖子上。
+  var MOUNT_SEAT = [0, 0.13, 0.33, 0.28, 0.34, 0.40];
+  var MOUNT_DX = [0, 0.00, 0.12, 0.03, 0.20, 0.05];
+  // 每个形象骑姿图的"臀线"比例（照桌面端 RIDE_SEAT 标定的那套数）
+  var RIDE_SEAT = [0.606, 0.668, 0.680, 0.665, 0.680, 0.652, 0.680,
+                   0.579, 0.600, 0.667, 0.680, 0.608, 0.597, 0.680];
+  function mountGeom() {
+    var mh = TARGET_H * 0.62;
+    var mw = mh;
+    var im = mountImgs[mountState];
+    if (im && im.naturalWidth) mw = mh * (im.naturalWidth / im.naturalHeight);
+    var top = -mh * 0.86;
+    var sf = MOUNT_SEAT[mountState] || 0.36;
+    var dx = (MOUNT_DX[mountState] || 0) * mw;
+    return { mh: mh, mw: mw, top: top, saddle: top + mh * sf, dx: dx };
+  }
+
   // 动作道具：2026-11-25 起只留坐骑。飞/御剑/茶杯/电视/滑板/轮滑/跳舞的道具全部下线
   function drawActProps(front) {
     if (actAmt < 0.03 || actKind !== 3) return;
     var a = actAmt;
     if (!front) {
-      // 坐骑：贴真马（mount_horse.png）。没素材就什么都不画，绝不退回去画那只像蜗牛的椭圆兽
-      if (mountHorseOk && mountHorse.naturalWidth) {
-        var mh = TARGET_H * 0.62;
-        var mw = mh * (mountHorse.naturalWidth / mountHorse.naturalHeight);
-        ctx.globalAlpha = a;
-        ctx.drawImage(mountHorse, -mw / 2, -mh * 0.86, mw, mh);
-        ctx.globalAlpha = 1;
-      }
+      // 坐骑：按 mountState 贴对应的那只；没素材就什么都不画，绝不退回画椭圆兽
+      if (!mountState) return;
+      var im = mountImgs[mountState];
+      if (!(im && im.complete && im.naturalWidth)) return;
+      var g0 = mountGeom();
+      var bobM = Math.sin(t * 6.4) * TARGET_H * 0.012;
+      ctx.globalAlpha = a;
+      ctx.drawImage(im, -g0.mw / 2, g0.top + bobM, g0.mw, g0.mh);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -866,6 +918,40 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       ctx.restore();
       ctx.restore();
       return;
+    }
+
+    // 2026-12-02：骑乘不再把站姿立绘摞在坐骑上（那是"站在马背上"，不是骑）。
+    // 换骑姿整图：腿左右分开、臀落鞍面；人高 = 马高 0.72，跟桌面端同一套数
+    if (mountState > 0 && actKind === 3 && actAmt > 0.25 && lieAmt < 0.02) {
+      var fi0 = fuseImg(mountState, species);
+      if (fi0 && fi0.complete && fi0.naturalWidth) {
+        var fhh = TARGET_H * 0.98;
+        var fww = fhh * (fi0.naturalWidth / fi0.naturalHeight);
+        var bobF = Math.sin(t * 6.4) * TARGET_H * 0.012;
+        ctx.drawImage(fi0, -fww / 2, -fhh + bobF, fww, fhh);
+        drawActProps(true);
+        ctx.restore();
+        return;
+      }
+      var rr = rideImg(species);
+      if (rr && rr.complete && rr.naturalWidth) {
+        var g1 = mountGeom();
+        // 2026-12-02 骑姿返工：通用骑姿图是"坐着但腿整条垂下来"的悬空姿势，
+        // 整幅压在木马/小鹿上，腿就横在马脖子前面。兽形坐骑改成只贴腰以上、
+        // 腰线正好对齐坐骑背线，腿交给马身挡住；云/剑/鹤仍贴全幅，只整体下沉 5% 免得靴子悬空。
+        var beast = (mountState === 2 || mountState === 4);
+        var rh = g1.mh * (mountState === 2 ? 0.95 : (mountState === 4 ? 0.80 : 0.86));
+        var rw = rh * (rr.naturalWidth / rr.naturalHeight);
+        var bobR = Math.sin(t * 6.4) * TARGET_H * 0.012;
+        var seatR = beast ? 0.44 : RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
+        var shf = beast ? 0.47 : 1.0;
+        var ry = g1.saddle - rh * seatR + bobR + (beast ? 0 : rh * 0.05);
+        ctx.drawImage(rr, 0, 0, rr.naturalWidth, rr.naturalHeight * shf,
+                      -rw / 2 + g1.dx, ry, rw, rh * shf);
+        drawActProps(true);
+        ctx.restore();
+        return;
+      }
     }
 
     var strips = 26, stripH = TARGET_H / strips;
@@ -1420,7 +1506,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '171';
+  var HTML_VER = '183';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;
@@ -2227,6 +2313,12 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
         mountLabel();
         mountApply();
         tip(mountState === 0 ? '坐骑收起来了' : ('坐骑：' + MOUNT_NAMES[mountState] + '，托着你走'));
+        // 2026-12-02：选完当场就骑上去，不用再按一次「换动作」；选「不骑」则立刻收坐骑
+        try {
+          if (mountState > 0) { mode = 'ride'; modeLeft = 8; actKind = 3; actAmt = 1; sceneIdx = sceneForAct(3); }
+          else if (mode === 'ride' || actKind === 3) { actKind = 0; actAmt = 0; mode = 'idle'; modeLeft = 3; }
+          redraw();
+        } catch (err) {}
       });
     });
   }

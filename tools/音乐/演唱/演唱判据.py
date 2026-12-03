@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """演唱判据 v1（第9类·流行演唱法：弱混/气声、高位置、起颤、尾音）
 用途：任何「唱」的音频在被当成品之前，逐条判 6 条可量化项，全过才 PASS，逐条打印 PASS/FAIL。
-V1 气声双档   : 有声帧 HNR 的 P10 <= 16.0 dB，且 P90-P10 >= 4.0 dB（弱混段与实声段必须拉开）
+V1 气声双档   : 有声帧 HNR 的 P10 <= 10.0 dB，P90 >= 14.0 dB，且 P90-P10 >= 5.0 dB（弱混段与实声段必须拉开）
+              （HNR 用自相关 r=ac[k]/ac[0] 并除掉汉宁窗自相关的 lag 衰减，合成标尺 6–22 dB 实测偏差 ≤0.2 dB；
+                不做这一步校正时，同一信号 14 dB 会被量成 8.1 dB、22 dB 量成 9.4 dB）
 V2 起颤延迟   : 长音(>=0.9s)里连续 3 个 200ms 窗满足「4-7Hz 且 0.5-2.5 半音」的第一处，落在 200-500 ms
               （注意：0.25s 慢曲线取残差会带来 ~250ms 量测下限，故下限按 200 取，实测 <250 不代表真的更早）
 V3 颤音规格   : 颤音段速率 4.0-7.0 Hz，幅度 0.5-2.5 半音
@@ -35,6 +37,9 @@ def analyze(y, sr):
     nf = max(0, (len(y) - n) // h + 1)
     rms = np.zeros(nf); f0 = np.zeros(nf); hnr = np.zeros(nf); cen = np.zeros(nf); ac1 = np.zeros(nf)
     win = np.hanning(n)
+    # 窗自相关（做 HNR 归一化用）：汉宁窗会把长 lag 的自相关压下去，不除掉就会系统性低估 HNR
+    wac = np.fft.irfft(np.abs(np.fft.rfft(win, 2 * n)) ** 2)[:n]
+    wac0 = wac[0]
     lo = int(sr / 500.0); hi = int(sr / 65.0)
     fq = np.fft.rfftfreq(n, 1.0 / sr)
     band = (fq >= 50) & (fq <= 4500)
@@ -50,9 +55,11 @@ def analyze(y, sr):
         k = int(np.argmax(seg)) + lo
         r = ac[k] / ac[0]
         ac1[i] = r
+        # 有声判定沿用原始 r（归一化只用于 HNR，改动它会连带把 f0/V2/V4/V5 全带偏）
         if r > 0.25:
             f0[i] = sr / float(k)
-            rr = min(max(r, 1e-6), 1 - 1e-6)
+            rc = r / max(wac[k] / wac0, 1e-6)     # 窗自相关归一化（Boersma 1993）：否则长 lag 被窗压掉
+            rr = min(max(rc, 1e-6), 1 - 1e-6)
             hnr[i] = 10.0 * math.log10(rr / (1.0 - rr))
         sp = np.abs(np.fft.rfft(sw))
         e = sp[band] ** 2

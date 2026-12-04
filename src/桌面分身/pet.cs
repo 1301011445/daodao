@@ -378,6 +378,9 @@ public class DesktopPet : Form
     // 2026-12-04（动作真实性·二段）：起步/收步的阻尼速度与亚像素累加器
     float moveSmoothPx = 0f;   // 平滑后的每跳像素（可含小数）
     float moveAccX = 0f;       // 还没兑现的横向像素
+    // 2026-12-04（动作真实性·三段）：落脚冲击 —— 脚掌砸地那一下给一点下压与压扁，几十毫秒衰减
+    float footImpulse = 0f;
+    int footBucket = -1;
     // 2026-12-04（表情动态化）：换脸时"落定"一下，之后每隔几秒头部轻轻一动，脸不是一张贴上去的纸
     int exprShownKind = 0;     // 上一帧显示的表情种类（0=平常）
     float exprPopT = -1f;      // 换脸那一刻的时间戳
@@ -3208,8 +3211,17 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 存位置的地方（SavePos）已经把这 30 减回去，反复重启不会一路往上漂。
         try { Location = new Point(Location.X, Location.Y - (int)Math.Round(JUMP_PAD * uiScale)); } catch { }
 
-        BuildMenu();
-
+        // 2026-12-04（效率·三段）：右键菜单构建实测 31~47ms（几十个菜单项 + 托盘菜单 + 图标抠图），
+        // 窗口刚出来的几百毫秒里没人会右键。改成先出人，400ms 后再建菜单（仍在 UI 线程，控件不能跨线程建）。
+        Timer bmTimer = new Timer();
+        bmTimer.Interval = 400;
+        bmTimer.Tick += delegate(object bs, EventArgs be)
+        {
+            bmTimer.Stop();
+            bmTimer.Dispose();
+            try { BuildMenu(); } catch { }
+        };
+        bmTimer.Start();
         // 2026-12-04（效率·二段）：自检出图模式下等后台表情加载完再画，判据口径跟以前一致
         if (dumpWait)
         {
@@ -4111,6 +4123,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     void BuildMenu()
     {
         ContextMenuStrip m = new ContextMenuStrip();
+        // 2026-12-04（学习第1类·应用②）：WinForms 文档要求批量加控件前 SuspendLayout、加完 ResumeLayout，否则每加一项都重排一次。
+        m.SuspendLayout();
 
         // 一、说话：最常用，放最上头
         ToolStripMenuItem gTalk = new ToolStripMenuItem("跟我说话");
@@ -4287,6 +4301,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
 
         m.Items.Add(new ToolStripSeparator());
         m.Items.Add("退出", null, new EventHandler(MenuExit));
+        m.ResumeLayout();
         this.ContextMenuStrip = m;
     }
 
@@ -9661,6 +9676,20 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-12-02 走路：抬腿 4.6 保持，手臂摆 4.4→4.7px（第3类 Spine 曲线缓动落地：摆到两端多停一拍）
         float legLift = running ? 7.0f : (walking ? 4.6f : 0f);
         bool stepping = (running || walking) && hopPend <= 0;
+        // 2026-12-04（动作真实性·三段）：八帧一轮 = 两脚各落一次（每 π 相位一次落脚）。
+        // 相位跨过半圈就给一次冲击，按真实帧间隔 ~10:1 衰减（约 0.06 秒收回），
+        // 视觉上是"脚落下去把人往下压了一点"，不是整块均匀上下浮。
+        int fbNow = stepping ? (int)Math.Floor(ph / (float)Math.PI) : -1;
+        if (stepping && footBucket >= 0 && fbNow != footBucket) footImpulse = 1f;
+        footBucket = fbNow;
+        if (footImpulse > 0f) footImpulse *= (float)Math.Exp(-dAmp * 22f);
+        if (footImpulse < 0.02f) footImpulse = 0f;
+        if (footImpulse > 0f)
+        {
+            bob += 1.7f * footImpulse;
+            sy *= 1f - 0.013f * footImpulse;
+            sx *= 1f + 0.010f * footImpulse;
+        }
         // 手臂的张合幅度：走路跑跳最大，站着也有一点，骑坐骑手要扶着就不摆
         float armAmp = 0f;
         bool handsBusy = (actAmt > 0.25f && actKind == 3);
@@ -10137,12 +10166,27 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
 
             // 找不透明像素的包围盒，跳过空白边，只留角色本体
             int x0 = src.Width, y0 = src.Height, x1 = -1, y1 = -1;
-            int step = (src.Width * src.Height > 400000) ? 2 : 1;
-            for (int y = 0; y < src.Height; y += step)
+            // 2026-12-04（学习第1类·应用①）：GDI+ 文档指出 GetPixel 逐点封送、比整块读慢几十倍；
+            // 图标包围盒原来逐像素 GetPixel（2~4 万次），改 LockBits 一次拷进 int[] 再扫。
+            int sbw = src.Width, sbh = src.Height;
+            int[] sock = new int[sbw * sbh];
+            BitmapData sbd = src.LockBits(new Rectangle(0, 0, sbw, sbh), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            try
             {
-                for (int x = 0; x < src.Width; x += step)
+                for (int sy2 = 0; sy2 < sbh; sy2++)
                 {
-                    if (src.GetPixel(x, y).A > 26)
+                    IntPtr rowp = (IntPtr)((long)sbd.Scan0 + sy2 * sbd.Stride);
+                    System.Runtime.InteropServices.Marshal.Copy(rowp, sock, sy2 * sbw, sbw);
+                }
+            }
+            finally { src.UnlockBits(sbd); }
+            int step = (sbw * sbh > 400000) ? 2 : 1;
+            for (int y = 0; y < sbh; y += step)
+            {
+                int ro = y * sbw;
+                for (int x = 0; x < sbw; x += step)
+                {
+                    if (((sock[ro + x] >> 24) & 0xFF) > 26)
                     {
                         if (x < x0) x0 = x;
                         if (x > x1) x1 = x;
@@ -12355,7 +12399,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 192;
+    public const int APP_VER = 194;
 
     public static void Start()
     {

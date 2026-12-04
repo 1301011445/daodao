@@ -743,7 +743,43 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   // 每个形象骑姿图的"臀线"比例（照桌面端 RIDE_SEAT 标定的那套数）
   var RIDE_SEAT = [0.606, 0.668, 0.680, 0.665, 0.680, 0.652, 0.680,
                    0.579, 0.600, 0.667, 0.680, 0.608, 0.597, 0.680];
-  function mountGeom() {
+  // 2026-12-04（1.96）：手机端骑乘动作跟桌面 1.95 对齐 ——
+  // 原来起伏是 sin(t*6.4) 纯按时间走，人停马还在颠，起收步也没有过渡；
+  // 现在按实际走过的位移推相位（一步一落蹄），运动强度 0.16 秒阻尼，落蹄给冲击，
+  // 停住把相位收回最近落蹄点（8/s，最远半圈约 0.40 秒落定）。
+  var rideLastT = -1, rideDistM = 0, ridePhaseM = 0, rideImpM = 0, rideBuckM = 0, rideLiveM = 0;
+  var ridePrevWalkX = 0, rideCacheT = -999, rideCache = { bob: 0, sx: 1, sy: 1 };
+  function rideMotion() {
+    if (rideCacheT === t) return rideCache;
+    rideCacheT = t;
+    var dtR = (rideLastT < 0) ? 0.016 : (t - rideLastT);
+    if (!(dtR > 0) || dtR > 0.2) dtR = 0.016;
+    rideLastT = t;
+    var stepPx = Math.abs(walkX - ridePrevWalkX);
+    ridePrevWalkX = walkX;
+    if (stepPx > TARGET_H * 0.6) stepPx = 0;          // 换位/瞬移不算步幅
+    rideDistM += stepPx;
+    var stride = Math.max(8, TARGET_H * 0.32);        // 半个步幅一个落蹄
+    ridePhaseM = rideDistM / stride * Math.PI;
+    var liveRaw = Math.min(1, (stepPx / dtR) / (TARGET_H * 0.9));
+    rideLiveM += (liveRaw - rideLiveM) * Math.min(1, dtR / 0.16);
+    if (Math.abs(liveRaw - rideLiveM) < 0.002) rideLiveM = liveRaw;
+    if (liveRaw < 0.10) {                             // 收步落地：相位收回最近的落蹄点
+      var landPh = Math.round(ridePhaseM / Math.PI) * Math.PI;
+      var dph = landPh - ridePhaseM;
+      if (Math.abs(dph) < 0.06) { ridePhaseM = landPh; rideDistM = ridePhaseM / Math.PI * stride; }
+      else { rideDistM += dph * Math.min(1, dtR * 8) * stride / Math.PI; ridePhaseM = rideDistM / stride * Math.PI; }
+    }
+    var bk = Math.floor(ridePhaseM / Math.PI);
+    if (bk !== rideBuckM) { if (liveRaw > 0.18) rideImpM = 1; rideBuckM = bk; }
+    rideImpM *= Math.exp(-20 * dtR);
+    if (rideImpM < 0.002) rideImpM = 0;
+    var rise = Math.abs(Math.sin(ridePhaseM));
+    var amp = TARGET_H * (0.008 + 0.030 * rideLiveM);
+    var bob = (easeOutCubic(rise) - 0.62) * 1.7 * amp - TARGET_H * 0.012 * (0.35 + 0.65 * rideLiveM) * rideImpM;
+    rideCache = { bob: bob, sx: 1 + 0.009 * rideImpM * rideLiveM, sy: 1 - 0.013 * rideImpM * rideLiveM };
+    return rideCache;
+  }  function mountGeom() {
     var mh = TARGET_H * 0.62;
     var mw = mh;
     var im = mountImgs[mountState];
@@ -764,7 +800,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       var im = mountImgs[mountState];
       if (!(im && im.complete && im.naturalWidth)) return;
       var g0 = mountGeom();
-      var bobM = Math.sin(t * 6.4) * TARGET_H * 0.012;
+      var bobM = rideMotion().bob;      // 跟骑姿同步起伏，人停马不再自己颠
       ctx.globalAlpha = a;
       ctx.drawImage(im, -g0.mw / 2, g0.top + bobM, g0.mw, g0.mh);
       ctx.globalAlpha = 1;
@@ -930,8 +966,11 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
         var fww = fhh * (fi0.naturalWidth / fi0.naturalHeight);
         // 飞剑这类横长的整图按高度缩放会左右出画，等比缩到画布九成宽以内
         if (fww > CW * 0.94) { var kf = CW * 0.94 / fww; fww *= kf; fhh *= kf; }
-        var bobF = Math.sin(t * 6.4) * TARGET_H * 0.012;
-        ctx.drawImage(fi0, -fww / 2, -fhh + bobF, fww, fhh);
+        var rmF = rideMotion();
+        ctx.save();
+        ctx.scale(rmF.sx, rmF.sy);          // 落蹄横向胀、纵向压，绕蹄线缩放
+        ctx.drawImage(fi0, -fww / 2, -fhh + rmF.bob, fww, fhh);
+        ctx.restore();
         drawActProps(true);
         ctx.restore();
         return;
@@ -945,12 +984,16 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
         var beast = (mountState === 2 || mountState === 4);
         var rh = g1.mh * (mountState === 2 ? 0.95 : (mountState === 4 ? 0.80 : 0.86));
         var rw = rh * (rr.naturalWidth / rr.naturalHeight);
-        var bobR = Math.sin(t * 6.4) * TARGET_H * 0.012;
+        var rmR = rideMotion();
+        var bobR = rmR.bob;
         var seatR = beast ? 0.44 : RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
         var shf = beast ? 0.47 : 1.0;
         var ry = g1.saddle - rh * seatR + bobR + (beast ? 0 : rh * 0.05);
+        ctx.save();
+        ctx.scale(rmR.sx, rmR.sy);
         ctx.drawImage(rr, 0, 0, rr.naturalWidth, rr.naturalHeight * shf,
                       -rw / 2 + g1.dx, ry, rw, rh * shf);
+        ctx.restore();
         drawActProps(true);
         ctx.restore();
         return;
@@ -1509,7 +1552,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '195';
+  var HTML_VER = '196';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

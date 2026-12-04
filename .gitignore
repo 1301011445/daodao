@@ -74,3 +74,5 @@ tools/tidy_startup_and_apps.ps1
 .mail_config
 .git_垃圾/
 .local/
+!词稿/
+!词稿/*.md

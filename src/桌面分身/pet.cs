@@ -1064,61 +1064,10 @@ public class DesktopPet : Form
                 }
                 if (bl.Count == order.Length) map[sp] = bl.ToArray();
             }
-            // 八帧走路：只有配了整套的形象才有，缺一张就整套不用
-            for (int sp = 0; sp < faceCount; sp++)
-            {
-                Bitmap[] wf = new Bitmap[8];
-                bool wok = true;
-                for (int wi = 0; wi < 8; wi++)
-                {
-                    Bitmap wb = null;
-                    try
-                    {
-                        Stream wes = ResStream("walk8_" + sp + "_" + (wi + 1) + ".png");
-                        if (wes != null) { using (Stream ws2 = wes) { wb = new Bitmap(ws2); } }
-                        else
-                        {
-                            string wp = Path.Combine(AppDir(), "_walk8_" + sp, "walk" + (wi + 1) + ".png");
-                            if (File.Exists(wp))
-                            {
-                                using (Stream wfs = new FileStream(wp, FileMode.Open, FileAccess.Read))
-                                {
-                                    wb = new Bitmap(wfs);
-                                }
-                            }
-                        }
-                    }
-                    catch { wb = null; }
-                    if (wb == null) { wok = false; break; }
-                    wf[wi] = wb;
-                }
-                if (wok) walkMap[sp] = wf;
-            }
-            // 御剑：每个形象最多一张踩剑姿势图，有就用真图，没有就退回程序画的那把剑
-            for (int sp2 = 0; sp2 < faceCount; sp2++)
-            {
-                Bitmap sf = null;
-                try
-                {
-                    Stream sfs = ResStream("swordfly_" + sp2 + ".png");
-                    if (sfs != null) { using (Stream s2 = sfs) { sf = new Bitmap(s2); } }
-                    else
-                    {
-                        string sfp = Path.Combine(AppDir(), "_swordfly", sp2 + ".png");
-                        if (File.Exists(sfp))
-                        {
-                            using (Stream s4 = new FileStream(sfp, FileMode.Open, FileAccess.Read))
-                            {
-                                sf = new Bitmap(s4);
-                            }
-                        }
-                    }
-                }
-                catch { sf = null; }
-                // 2026-11-25：只认手办质感的踩剑图（188 高以上）。8 号那张是 96×152 的
-                // 卡通图，一御剑手办人就切成卡通风，宁可不认，退回程序画的那把剑
-                if (sf != null && sf.Height >= 168) swordFlyMap[sp2] = sf;
-            }
+            // 2026-12-04（效率）：八帧走路和御剑图原来是启动时把所有形象一次性解出来
+            // （14 只 × 8 帧 = 112 张 PNG + 14 张御剑），实测冷启动 2.84s 基本都花在这。
+            // 现在改成按形象懒加载：当前形象用到才解，切到别的形象再补那一只，解过的留缓存。
+            // 解图逻辑搬进 WalkFramesOf() / SwordFlyOf()。
             // 表情整图：expr_{sp}_{key}.png，四张齐了才登记
             // 2026-11-18（v58）：4/5/9/10 这四只重新按新人形立绘做了四套表情整图，
             // 五官是真改了（开心弯眼上扬、难过垂眼、生气压眉、睡着闭眼），不再贴任何符号，
@@ -1239,6 +1188,79 @@ public class DesktopPet : Form
         catch { }
     }
 
+    // 2026-12-04（效率）：八帧走路按形象懒加载。返回 null = 这只形象没有整套八帧。
+    bool[] walkLoadedFlag = null;
+    Bitmap[] WalkFramesOf(int sp)
+    {
+        if (faceCount <= 0 || sp < 0 || sp >= faceCount) return null;
+        if (walkLoadedFlag == null) walkLoadedFlag = new bool[faceCount];
+        if (!walkLoadedFlag[sp])
+        {
+            walkLoadedFlag[sp] = true;      // 先置位：解图本身抛异常也不会反复重试
+            Bitmap[] wf = new Bitmap[8];
+            bool wok = true;
+            for (int wi = 0; wi < 8; wi++)
+            {
+                Bitmap wb = null;
+                try
+                {
+                    Stream wes = ResStream("walk8_" + sp + "_" + (wi + 1) + ".png");
+                    if (wes != null) { using (Stream ws2 = wes) { wb = new Bitmap(ws2); } }
+                    else
+                    {
+                        string wp = Path.Combine(AppDir(), "_walk8_" + sp, "walk" + (wi + 1) + ".png");
+                        if (File.Exists(wp))
+                        {
+                            using (Stream wfs = new FileStream(wp, FileMode.Open, FileAccess.Read))
+                            {
+                                wb = new Bitmap(wfs);
+                            }
+                        }
+                    }
+                }
+                catch { wb = null; }
+                if (wb == null) { wok = false; break; }
+                wf[wi] = wb;
+            }
+            if (wok) walkMap[sp] = wf;
+        }
+        Bitmap[] wset;
+        return walkMap.TryGetValue(sp, out wset) ? wset : null;
+    }
+
+    // 2026-12-04（效率）：御剑图同样懒加载。只认 168 高以上的手办质感踩剑图。
+    bool[] swordLoadedFlag = null;
+    Bitmap SwordFlyOf(int sp)
+    {
+        if (faceCount <= 0 || sp < 0 || sp >= faceCount) return null;
+        if (swordLoadedFlag == null) swordLoadedFlag = new bool[faceCount];
+        if (!swordLoadedFlag[sp])
+        {
+            swordLoadedFlag[sp] = true;
+            Bitmap sf = null;
+            try
+            {
+                Stream sfs = ResStream("swordfly_" + sp + ".png");
+                if (sfs != null) { using (Stream s2 = sfs) { sf = new Bitmap(s2); } }
+                else
+                {
+                    string sfp = Path.Combine(AppDir(), "_swordfly", sp + ".png");
+                    if (File.Exists(sfp))
+                    {
+                        using (Stream s4 = new FileStream(sfp, FileMode.Open, FileAccess.Read))
+                        {
+                            sf = new Bitmap(s4);
+                        }
+                    }
+                }
+            }
+            catch { sf = null; }
+            if (sf != null && sf.Height >= 168) swordFlyMap[sp] = sf;
+        }
+        Bitmap sf0;
+        return swordFlyMap.TryGetValue(sp, out sf0) ? sf0 : null;
+    }
+
     // 把当前要用的姿势集切成某个形象那一套
     void ApplyPose(int sp)
     {
@@ -1255,10 +1277,14 @@ public class DesktopPet : Form
             Bitmap sfUse = null;
             if (swordFlyMap.TryGetValue(sp, out sfUse)) swordFly = sfUse;
         }
+        // 2026-12-04（效率）：懒加载兜底。上面那块只在已经解过图时才命中，
+        // 没解过的形象在这里现解一次（只解这一只，不再把 14 只全解出来）
+        if (swordFly == null) swordFly = SwordFlyOf(sp);
         // 八帧走路跟整套姿势图分开取：剑客这类形象只有八帧、没有整套姿势图，
         // 以前这块跟在 poseMap 后面，没整套姿势图就一起没了，八帧一次都用不上
         Bitmap[] wset0 = null;
         if (walkMap != null && walkMap.TryGetValue(sp, out wset0)) walkFrames = wset0;
+        if (walkFrames == null) walkFrames = WalkFramesOf(sp);
         if (poseMap == null) return;
         Bitmap[] set2 = null;
         if (!poseMap.TryGetValue(sp, out set2)) return;
@@ -12018,7 +12044,7 @@ public class DesktopPet : Form
             bool isFirst = true;
             // 2026-11-25：--dump / --dumpexpr 是自检出图模式，不能受单实例锁影响。
             // 以前道在桌面上跑着时开 --dump，进程拿到 isFirst=false 就静默退出，一张图都不出（A9 评审一直没图可看）。
-            bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride");
+            bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--perf");
             try { singleLock = new System.Threading.Mutex(true, "DaoPetSingleInstance", out isFirst); }
             catch { isFirst = true; }
             if (!isFirst && !cliDump) return;
@@ -12034,6 +12060,49 @@ public class DesktopPet : Form
                 LogCrash("UI", e1.Exception);
             };
 
+            // 2026-12-04（效率）：道.exe --perf [帧数] 出性能基线，写 perf.txt。
+            // 分三段量：素材加载（构造 DesktopPet）、首帧渲染、稳态 N 帧平均。
+            if (args.Length > 0 && args[0] == "--perf")
+            {
+                int pn = 60;
+                try { if (args.Length > 1) pn = Math.Max(5, int.Parse(args[1])); } catch { }
+                System.Diagnostics.Stopwatch swLoad = System.Diagnostics.Stopwatch.StartNew();
+                DesktopPet pe = null;
+                try { pe = new DesktopPet(); } catch { }
+                swLoad.Stop();
+                if (pe == null) return;
+                pe.species = 8;
+                try { pe.ApplyPose(pe.species); } catch { }
+                System.Text.StringBuilder pb = new System.Text.StringBuilder();
+                pb.Append("PERF|loadMs=" + swLoad.Elapsed.TotalMilliseconds.ToString("F1"));
+                using (Bitmap b0 = new Bitmap(W, H))
+                using (Graphics g0 = Graphics.FromImage(b0))
+                {
+                    pe.t = 1.0f;
+                    System.Diagnostics.Stopwatch swF = System.Diagnostics.Stopwatch.StartNew();
+                    pe.PaintAll(g0, W, H);
+                    swF.Stop();
+                    pb.Append("|firstMs=" + swF.Elapsed.TotalMilliseconds.ToString("F1"));
+                    for (int wi = 0; wi < 20; wi++) { pe.t += 1f / 60f; pe.PaintAll(g0, W, H); }
+                    double tot = 0, mn = 1e9, mx = 0;
+                    for (int fi = 0; fi < pn; fi++)
+                    {
+                        pe.t += 1f / 60f;
+                        swF.Reset(); swF.Start();
+                        pe.PaintAll(g0, W, H);
+                        swF.Stop();
+                        double ms = swF.Elapsed.TotalMilliseconds;
+                        tot += ms; if (ms < mn) mn = ms; if (ms > mx) mx = ms;
+                    }
+                    double avg = tot / pn;
+                    pb.Append("|frames=" + pn + "|avgMs=" + avg.ToString("F2")
+                        + "|minMs=" + mn.ToString("F2") + "|maxMs=" + mx.ToString("F2")
+                        + "|fps=" + (1000.0 / avg).ToString("F1"));
+                    pb.Append("|walk8Cache=" + pe.walkMap.Count + "|swordCache=" + pe.swordFlyMap.Count);
+                }
+                try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "perf.txt"), pb.ToString() + "\r\n", Encoding.UTF8); } catch { }
+                return;
+            }
             // 自检出图：道.exe --dump 会在程序目录生成 selfcheck.png
             if (args.Length > 0 && args[0] == "--dump")
             {
@@ -12184,7 +12253,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 189;
+    public const int APP_VER = 190;
 
     public static void Start()
     {

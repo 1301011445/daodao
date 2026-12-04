@@ -54,7 +54,10 @@ def correct(path, loud, check_only=False):
         return dict(path=path, file=os.path.basename(path), error='静音/测不出 LUFS')
     need = TARGET_LUFS - m['lufs']                       # 负值=要降
     head = PEAK_LIMIT - m['spdb']                        # 峰值还剩多少余量
-    gain = min(need, head) if need < 0 else min(0.0, head)   # 只降不升
+    # 2026-12-04 改：生成器出片固定顶在 -1.0 dBFS，head 恒为 -2.0，
+    # 旧的 min(0.0, head) 会把每首好歌压到 -18 LUFS 再判 FAIL（本该 PASS）。
+    # 抬响度这一步只认 LUFS；越过的峰值交给链上下一步 限幅校正.py 收。
+    gain = need if need > 0 else min(need, head)
     before = dict(lufs=round(m['lufs'], 2), dbtp=round(m['tpdb'], 2), peak=round(m['spdb'], 2))
     if not check_only and abs(gain) > 0.02:
         write_wav(path, m['fs'], m['data'] * (10 ** (gain / 20.0)), loud)

@@ -1,25 +1,20 @@
 # -*- coding: utf-8 -*-
-import importlib.util, io
+import importlib.util
 spec = importlib.util.spec_from_file_location("wtk", r"F:\Daodao\tools\问题库.py")
 wtk = importlib.util.module_from_spec(spec); spec.loader.exec_module(wtk)
 
 try:
-    print("CLOSE", wtk.close("Q-095", "v0.112 两页与短链已发，云侧校验 5/5 PASS，线上 data-ver=112"))
+    print("CLOSE220", wtk.close("Q-220",
+        "已完成：打工人歌/少年歌/积极歌_v26 都在 C1、C2 前插入 4 小节 PC（BASE 68、IV-V 绕圈、两行 8 字词），"
+        "删掉桥后 I3 器乐 build，尾奏收 8 小节（积极版前奏 8→12 补时长）；预副歌轮廓 [2,4,6,7,6,4,2,0] 过 L1。"
+        "实测 STRUCT|pre=PASS|high=PASS|outro=PASS|len=PASS，三首 171.63/184.82/173.99s，L1-L4 全过。",
+        复现=r"E:\Python313\python.exe -X utf8 F:\Daodao\tools\音乐\创作判据\结构判据.py"))
 except Exception as e:
-    print("CLOSE_FAIL", repr(e))
+    print("C220_FAIL", repr(e))
 
 try:
-    print("REG", wtk.register("F:\\Daodao 仓库 git index.lock 反复出现，commit 连续两轮失败",
-                            来源="2026-11-22 晚轮", 严重度="P1",
-                            说明="清掉锁立刻又生成，疑似有别的进程（DaoGithubPush 或自建 watcher）在跑 git；先停该任务再提交"))
+    print("CLOSE026", wtk.close("Q-026",
+        "同上：预副歌落地在两遍副歌前（各 4 小节），段末短收改由 next_lyric（后一段是否副歌）判定，verify 全过。",
+        复现=r"结构判据 pre=PASS + 三首生成器自校验全过"))
 except Exception as e:
-    print("REG_FAIL", repr(e))
-
-with io.open(r"F:\Daodao\发版记录.txt", "a", encoding="utf-8") as f:
-    f.write("""
-2026-11-22 19:12 | v0.112 上线 | 短链 exe https://aka.doubaocdn.com/s/SjWvuCXbVj / apk https://aka.doubaocdn.com/s/H545YSvF9E | 两页 data-ver=112、正文 112（电脑 9,937,920 / 手机 8,196,174 字节）| 云侧 线上包校验.sh PASS 5/5（页面 112、短链同链、字节对得上、apk 内 HTML_VER=112、落地页 9 个资源全 200）| 本机 两端自用体检 17/17 PASS、自检 登记问题 0 条 | 仍差手机端上报（无真机，账本记 111）
-""")
-
-with io.open(r"F:\Daodao\同步日志.txt", "a", encoding="utf-8") as f:
-    f.write("2026-11-22 19:12 v0.112 上线：两页 data-ver=112 + 新短链，云侧校验 5/5 PASS；巡检总控 13 项 23.3 秒\n")
-print("TEXT_OK")
+    print("C026_FAIL", repr(e))

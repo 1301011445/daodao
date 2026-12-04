@@ -52,10 +52,13 @@ BRIDGE = [
     ('心里有数就不慌张', [2, 4, 6, 6, 7, 6, 4, 2]),
     ('一天更比一天更强', [4, 6, 7, 9, 7, 6, 4, 2]),
 ]
-BASE = {'V': 62, 'V2': 62, 'C': 69, 'B': 66}
-BASE['C1'], BASE['C2'], BASE['C3'] = 67, 69, 71   # 三遍副歌逐遍抬 2 度：峰 72/74/76（第30类）   # 主歌 C4 / 副歌 G4 / 桥段 E4
+BASE = {'V': 62, 'V2': 62, 'C': 69, 'B': 66, 'PC': 68}
+BASE['C1'], BASE['C2'], BASE['C3'] = 67, 69, 70   # 三遍副歌抬 2/1 度
+# 2026-12-04：① 补 PC 预副歌（base 68，夹在主歌峰 69 与副歌峰 80 之间）；
+# ② C3 从 71（+2 半音）收到 70（+1），与另两首同步，抬情绪交给 add_lift_c3。
 
 PROG_V = [('C', 3), ('A', 3), ('F', 3), ('G', 3)] * 2
+PROG_PC = [('F', 3), ('G', 3), ('F', 3), ('G', 3)]   # IV-V 绕圈，停 V 不回 I
 PROG_C = [('F', 3), ('G', 3), ('E', 3), ('A', 3), ('D', 3), ('G', 3), ('C', 4), ('C', 4)]
 PROG_B = [('A', 3), ('F', 3), ('C', 4), ('G', 3)] * 2
 PROG_I = [('C', 3), ('G', 3), ('A', 3), ('F', 3), ('C', 3), ('G', 3), ('F', 3), ('G', 3)]   # 前奏/间奏
@@ -70,10 +73,16 @@ RHY = {
     'R5': ([0, 1, 1.5, 2, 4, 4.5, 5, 6], [1, 0.5, 0.5, 2, 1, 0.5, 0.5, 2]),
     'R6': ([0, 0.5, 1, 1.5, 2, 4, 5, 6], [0.5, 0.5, 0.5, 0.5, 2, 1, 1, 2]),
 }
-VAR_RHY = {'V': 'R5', 'V2': 'R5', 'B': 'R1'}
+VAR_RHY = {'V': 'R5', 'V2': 'R5', 'B': 'R1', 'PC': 'R1'}
+
+# 预副歌两行词（8 字，押江阳与副歌同辙）
+PRECHORUS = [
+    ('活儿一件一件往前', [0, 2, 4, 5, 4, 2, 0, 0]),
+    ('脚底下就踩出个响', [2, 4, 6, 7, 6, 4, 2, 0]),
+]
 
 # 双音色分工（每首 >=2 音色：主歌自然声、副歌少年声）
-VOICE = {'V': 4, 'V2': 4, 'B': 4, 'C1': 0, 'C2': 0, 'C3': 0}
+VOICE = {'V': 4, 'V2': 4, 'B': 4, 'C1': 0, 'C2': 0, 'C3': 0, 'PC': 4}
 VOCAL_CH = (0, 4)
 VOICE_GAIN = 1.02
 
@@ -161,17 +170,26 @@ def build():
     notes, mel_meta, secs = [], [], []
     t = 0
     plan = [
-        ('I1', 'inst', PROG_I, 8, 'intro', None),
+        ('I1', 'inst', PROG_I, 12, 'intro', None),
         ('V',  'lyric', PROG_V, 8, 'verse', VERSES),
+        ('PC', 'lyric', PROG_PC, 4, 'build', PRECHORUS),
         ('C1', 'lyric', PROG_C, 8, 'chorus', CHORUS),
         ('I2', 'inst', PROG_I, 8, 'mid', None),
         ('V2', 'lyric', PROG_V, 8, 'verse', VERSES2),
+        ('PC2','lyric', PROG_PC, 4, 'build', PRECHORUS),
         ('C2', 'lyric', PROG_C, 8, 'chorus', CHORUS),
         ('B',  'lyric', PROG_B, 8, 'bridge', BRIDGE),
-        ('I3', 'inst', PROG_C, 8, 'build', None),
         ('C3', 'lyric', PROG_C, 8, 'chorus', CHORUS),
-        ('O',  'inst', PROG_O, 16, 'fadeout', None),
+        ('O',  'inst', PROG_O, 8, 'fadeout', None),
     ]
+    # 2026-12-04：原 I3（器乐 build 8 小节）删掉——它在桥段之后、不在首次副歌前，结构判据 pre 仍 FAIL；
+    # 尾奏 16→8 小节补回时长，加 PC 4+4 = 净 0 小节。
+    next_lyric = {}
+    for i, (tg, kd, _pr, _b, _lv, _ln) in enumerate(plan):
+        for tg2, kd2, *_ in plan[i + 1:]:
+            if kd2 == 'lyric':
+                next_lyric[tg] = tg2
+                break
     for tag, kind, prog, bars, level, lines in plan:
         start = t
         notes = add_harmony(notes, t, bars, prog, level)
@@ -180,10 +198,10 @@ def build():
             notes = add_hook_tease(notes, t + 2 * 4 * BEAT, CHORUS[0][1])
         if kind == 'lyric':
             chorus = (tag.startswith('C'))
-            base = BASE[tag] if tag in BASE else BASE['V' if tag == 'V2' else 'C']
+            base = BASE.get({'PC2': 'PC'}.get(tag, tag), BASE['V' if tag == 'V2' else 'C'])
             for li, (text, contour) in enumerate(lines):
                 t0 = t + li * 8 * BEAT
-                sec_last = (li == len(lines) - 1) and (not chorus)
+                sec_last = (li == len(lines) - 1) and next_lyric.get(tag, '')[:1] == 'C'
                 rhy = 'R4' if sec_last else ('R6' if chorus else VAR_RHY.get(tag, 'R1'))
                 vch = VOICE.get(tag, 0)
                 for (nt, nd, pi) in phrase_notes(base, contour, t0, short_end=sec_last, rhythm=rhy):
@@ -278,7 +296,7 @@ def main():
         bar0 += x['bars']
     verse_rms = min(per['V'] + per['V2'])
     chorus_rms = min(per['C1'] + per['C2'] + per['C3'])
-    inst_max = max(max(per[k]) for k in ('I1', 'I2', 'I3', 'O'))
+    inst_max = max(max(per[k]) for k in ('I1', 'I2', 'O'))
     print('主歌 RMS %.0f | 副歌 RMS %.0f | 比值 %.2f（要求 ≥1.2）'
           % (verse_rms, chorus_rms, chorus_rms / verse_rms))
     print('间奏/前奏/尾奏最大 RMS %.0f（必须低于副歌 %.0f）' % (inst_max, chorus_rms))

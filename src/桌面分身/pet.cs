@@ -429,6 +429,9 @@ public class DesktopPet : Form
 
     // ==== 图片形象（faces 目录）====
     Bitmap[] faces = null;
+    // 2026-12-04（效率）：立绘懒加载用的目录与"已尝试解码"标记
+    string faceDir = null;
+    bool[] faceLoaded = null;
     // 2026-11-25：模型渲出来的侧身、背面视角（face_<i>_side.png / face_<i>_back.png）
     // 按键用形象原始编号索引，用来做真正的「转身」，而不是把正面图横向压窄假装侧身
     Dictionary<int, Bitmap> sideFaces = new Dictionary<int, Bitmap>();
@@ -811,17 +814,26 @@ public class DesktopPet : Form
     // 场景背景也交给模型画：城市、乡野、海边、花丛四张整幅图，
     // 程序里只负责按窗口尺寸贴上去，别再用手绘线条凑
     Bitmap[] sceneImgs = new Bitmap[6];
+    string[] sceneFiles = null;
+    bool[] sceneAtTry = new bool[6];
 
     void LoadScenes()
     {
-        // 用的是四边羽化过的版本（_v），贴出来是一块柔边的景，不是长方形画框
-        string[] names = { "scene_city_v.png", "scene_field_v.png", "scene_sea_v.png", "scene_flower_v.png" };
-        for (int i = 0; i < names.Length; i++)
-        {
-            sceneImgs[i] = LoadScene(names[i]);
-        }
-        sceneImgs[5] = LoadScene("scene_xianxia_v.png");   // 御剑专用
-        sceneImgs[4] = LoadScene("scene_home_v.png");      // 屋里：客厅，自带一台电视
+        // 2026-12-04（效率）：场景图都是 1920x1080，6 张一起解要 ~100ms 加一大块内存，
+        // 而一屏同一时刻只显示一张。改成 SceneAt() 懒加载，这里只保留档名表。
+    sceneFiles = new string[] { "scene_city_v.png", "scene_field_v.png", "scene_sea_v.png", "scene_flower_v.png", "scene_home_v.png", "scene_xianxia_v.png" };
+    }
+
+    // 用到哪张解哪张，解过的留在 sceneImgs 里
+    Bitmap SceneAt(int idx)
+    {
+        if (idx < 0 || idx >= sceneImgs.Length) return null;
+        if (sceneImgs[idx] != null) return sceneImgs[idx];
+        if (sceneFiles == null) return null;
+        if (sceneAtTry[idx]) return null;          // 试过还是空 = 这张确实没有
+        sceneAtTry[idx] = true;
+        sceneImgs[idx] = LoadScene(sceneFiles[idx]);
+        return sceneImgs[idx];
     }
 
     Bitmap LoadScene(string name)
@@ -919,27 +931,19 @@ public class DesktopPet : Form
             for (int i = 0; i < 64; i++)
             {
                 string fn = "face_" + i + ".png";
-                Bitmap bmp = null;
+                // 2026-12-04（效率）：这里原来把 14 只形象全部解码（132ms），
+                // 当天只用一只。现在只探一下这张图在不在（资源里或目录里），
+                // 真正解码挪到 FaceAt()，用到哪只解哪只。
+                bool has = false;
                 try
                 {
-                    Stream es = ResStream(fn);
-                    if (es != null)
-                    {
-                        using (Stream s2 = es) { bmp = MakeThumb(s2); }
-                    }
-                    else
-                    {
-                        string p = Path.Combine(dir, fn);
-                        if (!File.Exists(p)) continue;
-                        using (Stream fs = new FileStream(p, FileMode.Open, FileAccess.Read))
-                        {
-                            bmp = MakeThumb(fs);
-                        }
-                    }
+                    Stream es0 = ResStream(fn);
+                    if (es0 != null) { es0.Dispose(); has = true; }
+                    else if (File.Exists(Path.Combine(dir, fn))) has = true;
                 }
-                catch { bmp = null; }
-                if (bmp == null) continue;
-                bl.Add(bmp);
+                catch { has = false; }
+                if (!has) continue;
+                bl.Add(null);
                 il.Add(i);
                 nl.Add((i < nameArr.Length && nameArr[i].Trim().Length > 0) ? nameArr[i].Trim() : ("形象" + i));
                 vl.Add((i < voiceArr.Length && voiceArr[i].Trim().Length > 0) ? voiceArr[i].Trim() : "zh-CN-XiaoxiaoNeural");
@@ -947,35 +951,56 @@ public class DesktopPet : Form
             if (bl.Count > 0)
             {
                 faces = bl.ToArray();
+                faceDir = dir;
+                faceLoaded = new bool[bl.Count];
                 faceNames = nl.ToArray();
                 faceVoices = vl.ToArray();
                 faceFileIdx = il.ToArray();
                 faceCount = faces.Length;
-                // 顺带把每个形象的侧身/背面视角读进来（没有就跳过）
-                foreach (int fi in il)
-                {
-                    foreach (string suf in new string[] { "side", "back" })
-                    {
-                        string fn2 = "face_" + fi + "_" + suf + ".png";
-                        Bitmap b2 = null;
-                        try
-                        {
-                            Stream es2 = ResStream(fn2);
-                            if (es2 != null) { using (Stream s3 = es2) { b2 = MakeThumb(s3); } }
-                            else
-                            {
-                                string p2 = Path.Combine(dir, fn2);
-                                if (File.Exists(p2)) { using (Stream fs2 = new FileStream(p2, FileMode.Open, FileAccess.Read)) { b2 = MakeThumb(fs2); } }
-                            }
-                        }
-                        catch { b2 = null; }
-                        if (b2 == null) continue;
-                        if (suf == "side") sideFaces[fi] = b2; else backFaces[fi] = b2;
-                    }
-                }
+                // 2026-12-04（效率）：原来这里还把每只形象的 side/back 两张也全解出来
+                // （28 张），但全工程没有任何地方读过 sideFaces/backFaces —— 纯白解，已删。
             }
         }
         catch { }
+    }
+
+    // 2026-12-04（效率）：立绘按需解码。faces[] 先只占位，谁要谁解，解过的留着。
+    Bitmap FaceAt(int idx)
+    {
+        if (faces == null || faceCount <= 0) return null;
+        if (idx < 0 || idx >= faceCount) return null;
+        if (faces[idx] != null) return faces[idx];
+        if (faceLoaded == null) faceLoaded = new bool[faceCount];
+        if (faceLoaded[idx]) return faces[idx];   // 解过还是 null = 这张确实解不出来
+        faceLoaded[idx] = true;
+        try
+        {
+            string fn = "face_" + faceFileIdx[idx] + ".png";
+            Bitmap bmp = null;
+            Stream es = ResStream(fn);
+            if (es != null) { using (Stream s2 = es) { bmp = MakeThumb(s2); } }
+            else
+            {
+                string d0 = faceDir != null ? faceDir : Path.Combine(AppDir(), "faces");
+                string p = Path.Combine(d0, fn);
+                if (File.Exists(p))
+                {
+                    using (Stream fs = new FileStream(p, FileMode.Open, FileAccess.Read)) { bmp = MakeThumb(fs); }
+                }
+            }
+            faces[idx] = bmp;
+        }
+        catch { }
+        return faces[idx];
+    }
+
+    // 当前形象（species 可能超过 faceCount，统一取模）
+    Bitmap FaceCur()
+    {
+        if (faces == null || faceCount <= 0) return null;
+        int i = species % faceCount;
+        if (i < 0) i += faceCount;
+        return FaceAt(i);
     }
 
     // 2026-12-01：换表情前先量轮廓。表情整图跟当前立绘不是同一版画的时候，
@@ -1087,7 +1112,7 @@ public class DesktopPet : Form
                 if (!exprOk[sp3]) continue;
                 // 2026-12-01：拿这只形象当前立绘的轮廓当基准，表情整图轮廓差太多就不换
                 Bitmap baseB = null;
-                for (int fb = 0; fb < faceCount; fb++) { if (faceFileIdx[fb] == sp3) { baseB = faces[fb]; break; } }
+                for (int fb = 0; fb < faceCount; fb++) { if (faceFileIdx[fb] == sp3) { baseB = FaceAt(fb); break; } }
                 int baseW = 0, baseH = 0;
                 if (baseB != null) BboxW(baseB, out baseW, out baseH);
                 Bitmap[] ee = new Bitmap[exprKeys.Length];
@@ -9175,6 +9200,8 @@ public class DesktopPet : Form
     void DrawPicture(Graphics g, float cx, float cy, float breathe)
     {
         if (faceCount <= 0 || faces == null) return;
+        Bitmap fc = FaceCur();
+        if (fc == null) return;
         // 2026-11-26：骑坐骑时整只换骑姿立绘（腿分开坐、臀落鞍面），不再叠站姿站到马背上。
         // 注意不能加 walkTicks<=0 的限制：骑坐骑的时候本来就在走路（tick 里每跳都会置 walkTicks=40），
         // 加上这个条件就永远进不来，只能退回"站姿立绘压扁 + 马叠在下面"的老路子。
@@ -9185,7 +9212,7 @@ public class DesktopPet : Form
             Bitmap rf = (mountIdx == 0) ? RideFuseArt(species) : RideFuseMountArt(mountIdx, species);
             if (rf != null)
             {
-                float tHf = faces[species % faceCount].Height;
+                float tHf = fc.Height;
                 float fh = tHf * 0.98f;
                 float fw = fh * rf.Width / Math.Max(1f, rf.Height);
                 // 飞剑这类横长的整图按身高缩放会左右出画，等比缩到窗口九成宽以内
@@ -9252,7 +9279,7 @@ public class DesktopPet : Form
             Bitmap rd = RideArt(species);
             if (rd != null)
             {
-                float tH = faces[species % faceCount].Height;
+                float tH = fc.Height;
                 float mh2 = tH * 0.86f;
                 float mTop = -mh2 * 0.94f;
                 int mIdx = (mountIdx >= 0 && mountIdx < MOUNT_SEAT_D.Length) ? mountIdx : 0;
@@ -9280,7 +9307,7 @@ public class DesktopPet : Form
                 g.PixelOffsetMode = PixelOffsetMode.None;
                 // 顺序：坐骑先、人后。试过人先画、马后画，马背会把人大半个身子吞掉，
                 // 看着像站在马背后；还是让人压在坐骑上，只把坐骑放大一档、人略微上提。
-                DrawActProps(g, faces[species % faceCount].Width, tH, true);
+                DrawActProps(g, fc.Width, tH, true);
                 // 腿只在鞍线以上露出（大腿压住鞍），鞍线以下交给坐骑的背——通用立绘是站姿，
                 // 整幅画上去必然是"站在坐骑前面"。裁到鞍线略下 10% 就是跨坐。
                 float cutFrac = beast ? (waistR + 0.03f) : 1f;
@@ -9302,7 +9329,7 @@ public class DesktopPet : Form
             Bitmap wv = WaveArt(species);
             if (wv != null)
             {
-                float dh = faces[species % faceCount].Height;
+                float dh = fc.Height;
                 float dw = dh * wv.Width / Math.Max(1f, wv.Height);
                 Bitmap wdisp = GetDisplay(wv, (int)Math.Round(dw), (int)Math.Round(dh));
                 float bobW = 1.2f * breathe;
@@ -9328,7 +9355,7 @@ public class DesktopPet : Form
             DrawWalkFrames(g, cx, cy, breathe);
             return;
         }
-        Bitmap bmp = faces[species % faceCount];
+        Bitmap bmp = fc;
         if (bmp == null) return;
 
         // 2026-11-25：转身(9)下线，侧脸/背脸换图那段删了
@@ -10030,7 +10057,7 @@ public class DesktopPet : Form
             if (faces == null || faces.Length == 0) return;
             int i = species;
             if (i < 0 || i >= faces.Length) i = 0;
-            Bitmap src = faces[i];
+            Bitmap src = FaceAt(i);
             if (src == null) return;
             // 先抠掉白底，包围盒才是角色真实轮廓，图标不会是方块
             clean = KnockoutWhite(src);
@@ -10350,11 +10377,12 @@ public class DesktopPet : Form
         cx = W / 2f;
         // 有模型画的整幅场景就直接贴上去；原图已按窗口 380x205 预缩好，
         // 一像素对一像素画，不做插值，透明键窗口外沿就不会渗色
-        if (idx >= 0 && idx < 6 && sceneImgs[idx] != null)
+        Bitmap sc0 = (idx >= 0 && idx < 6) ? SceneAt(idx) : null;
+        if (sc0 != null)
         {
             // 一像素对一像素贴，不缩放也不平移：边缘是硬 alpha，
             // 一旦插值就会混出半透明像素，透明键立刻把那一圈染成洋红
-            g.DrawImage(sceneImgs[idx], 0, 0);
+            g.DrawImage(sc0, 0, 0);
             // 景里自己带的小动静：城市落雨、乡野萤火、海边浪光、花丛花瓣、
             // 客厅电视溢出的光、仙侠飘的樱瓣，让静态图看着在呼吸
             DrawSceneLife(g, t, idx);
@@ -11172,7 +11200,7 @@ public class DesktopPet : Form
                     }
                 }
             }
-            else if (actKind == 6 && sceneImgs[4] == null)
+            else if (actKind == 6 && SceneAt(4) == null)
             {
                 // 看电视：身前一台电视，屏上是会动的光影。四角做圆，不做成硬方框
                 // 屋里那张家用客厅场景自带电视，这里就只当兜底（场景图缺失时才自己画一台）
@@ -12253,7 +12281,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 190;
+    public const int APP_VER = 191;
 
     public static void Start()
     {

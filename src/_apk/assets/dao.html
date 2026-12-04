@@ -971,12 +971,15 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
         ctx.scale(rmF.sx, rmF.sy);          // 落蹄横向胀、纵向压，绕蹄线缩放
         // 1.97：上身比胯慢半拍——按相位给最多 0.6% 身高的左右错位，越靠头越大、鞍线收为 0
         var lagF = Math.sin(rmF.ph - 0.9) * TARGET_H * 0.006 * rmF.live;
+        // 1.98：头还随步频上下点头（比横扫早 1.2 弧度、最多 0.5% 身高，肩线以上才给）
+        var nodF = Math.sin(rmF.ph - 2.1) * TARGET_H * 0.005 * rmF.live;
         var bandsF = 10, bhF = fhh / bandsF, shF = fi0.naturalHeight / bandsF;
         for (var bf = 0; bf < bandsF; bf++) {
           var fyB = (bf + 0.5) / bandsF;
           var lagB = lagF * Math.max(0, 1 - fyB / 0.78);
+          var lagYB = nodF * Math.max(0, 1 - fyB / 0.62);
           ctx.drawImage(fi0, 0, bf * shF, fi0.naturalWidth, Math.min(shF + 1, fi0.naturalHeight - bf * shF),
-                        -fww / 2 + lagB, -fhh + bf * bhF, fww, bhF + 0.8);
+                        -fww / 2 + lagB, -fhh + bf * bhF + lagYB, fww, bhF + 0.8);
         }
         ctx.restore();
         drawActProps(true);
@@ -1560,7 +1563,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '197';
+  var HTML_VER = '198';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

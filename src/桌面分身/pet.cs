@@ -9382,6 +9382,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 左右错位，越靠头越大、到鞍线（fy≈0.78）收为 0，腿和坐骑不动。
                 // 切成 10 条横带各画各的，条带之间源/目标各留 1px 重叠，不会露缝。
                 float lagR = (float)Math.Sin(ridePhase - 0.9f) * tHf * 0.006f * liveR * trotW;
+                // 2026-12-04（1.98）：头也点头。左右错位只管横扫，头还该随步频上下点一下：
+                // 相位比横扫再早 1.2 弧度（先低头再摆身），最多 0.5% 身高，到肩线（fy≈0.62）收为 0，
+                // 肩以下跟着横扫走，不跟点头走——不然整个人像在打摆子。
+                float nodR = (float)Math.Sin(ridePhase - 2.1f) * tHf * 0.005f * liveR * trotW;
                 const int bandsR = 10;
                 float bandHf = fh / bandsR;
                 float bandHs = rf.Height / (float)bandsR;
@@ -9389,8 +9393,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 {
                     float fyB = (bk2 + 0.5f) / bandsR;              // 0 头顶 → 1 蹄线
                     float lagB = lagR * Math.Max(0f, 1f - fyB / 0.78f);
+                    float lagYB = nodR * Math.Max(0f, 1f - fyB / 0.62f);
                     GraphicsState stB = g.Save();
-                    if (Math.Abs(lagB) > 0.05f) g.TranslateTransform(lagB, 0f);
+                    if (Math.Abs(lagB) > 0.05f || Math.Abs(lagYB) > 0.05f) g.TranslateTransform(lagB, lagYB);
                     g.DrawImage(rf,
                         new RectangleF(-fw / 2f, -(fh - bk2 * bandHf), fw, bandHf + 0.8f),
                         new RectangleF(0f, bk2 * bandHs, rf.Width, Math.Min(bandHs + 1f, rf.Height - bk2 * bandHs)),
@@ -12462,7 +12467,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 197;
+    public const int APP_VER = 198;
 
     public static void Start()
     {

@@ -8950,6 +8950,8 @@ public class DesktopPet : Form
     // 先把立绘一次性缩到显示尺寸（高质量采样），再按 1:1 切片。
     // 以前每条切片现场从原图采样，每条边都会混出半透明，窗口把散边染成粉边。
     Dictionary<Bitmap, KeyValuePair<int, Bitmap>> dispCache = new Dictionary<Bitmap, KeyValuePair<int, Bitmap>>();
+    // 2026-12-04：自检 A/B 开关。生产默认 false（预乘路径），DAO_NOPREMUL=1 时回旧路径。
+    static readonly bool noPremul = Environment.GetEnvironmentVariable("DAO_NOPREMUL") == "1";
 
     Bitmap GetDisplay(Bitmap src, int w, int h)
     {
@@ -8958,17 +8960,55 @@ public class DesktopPet : Form
         int key = w * 100000 + h;
         if (dispCache.TryGetValue(src, out kv) && kv.Key == key) return kv.Value;
         Bitmap dst = null;
+        Bitmap pre = null;
         try
         {
-            dst = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            // 2026-12-04（第1类四轮·微软 dotnet/winforms）：改前 dst 是 Format32bppArgb，
+            // 直接把非预乘的 src 用 HighQualityBicubic 缩进去。GDI+ 插值会把「全透明像素」的
+            // RGB 一起算进来（抠图透明区 RGB 通常是 0），轮廓外沿因此被压暗；再过 Hard()
+            // 二值化，那圈暗像素变成实心深色描边，就是肉眼看到的锯齿黑边。
+            // 改法：把源先预乘成 Format32bppPArgb，目标也用 PArgb，在预乘空间里插值——
+            // RGB 与 α 同步加权，透明区权重为 0，不再污染轮廓色。改完再转回 Argb 交给 Hard()。
+            if (noPremul)
+            {
+                // 自检用：DAO_NOPREMUL=1 时走旧路径（非预乘直缩），便于同一天同一形象做 A/B
+                dst = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+                using (Graphics g0 = Graphics.FromImage(dst))
+                {
+                    g0.Clear(Color.Transparent);
+                    g0.CompositingMode = CompositingMode.SourceCopy;
+                    g0.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g0.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    g0.DrawImage(src, new Rectangle(0, 0, w, h));
+                }
+                dst = Hard(dst);
+                dispCache[src] = new KeyValuePair<int, Bitmap>(key, dst);
+                return dst;
+            }
+            pre = new Bitmap(src.Width, src.Height, PixelFormat.Format32bppPArgb);
+            using (Graphics gp = Graphics.FromImage(pre))
+            {
+                gp.CompositingMode = CompositingMode.SourceCopy;
+                gp.DrawImage(src, new Rectangle(0, 0, src.Width, src.Height));
+            }
+            dst = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
             using (Graphics g2 = Graphics.FromImage(dst))
             {
                 g2.Clear(Color.Transparent);
                 g2.CompositingMode = CompositingMode.SourceCopy;
                 g2.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g2.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g2.DrawImage(src, new Rectangle(0, 0, w, h));
+                g2.DrawImage(pre, new Rectangle(0, 0, w, h));
             }
+            Bitmap argb = new Bitmap(dst.Width, dst.Height, PixelFormat.Format32bppArgb);
+            using (Graphics ga = Graphics.FromImage(argb))
+            {
+                ga.CompositingMode = CompositingMode.SourceCopy;
+                ga.PixelOffsetMode = PixelOffsetMode.Half;
+                ga.DrawImage(dst, new Rectangle(0, 0, dst.Width, dst.Height));
+            }
+            dst.Dispose();
+            dst = argb;
             dst = Hard(dst);
             dispCache[src] = new KeyValuePair<int, Bitmap>(key, dst);
             return dst;
@@ -8977,6 +9017,10 @@ public class DesktopPet : Form
         {
             if (dst != null) dst.Dispose();
             return src;
+        }
+        finally
+        {
+            if (pre != null) pre.Dispose();
         }
     }
 
@@ -12114,7 +12158,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 187;
+    public const int APP_VER = 188;
 
     public static void Start()
     {

@@ -465,12 +465,13 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     mim.src = n;
     mountImgs[k] = mim;
   });
-  // 2026-12-02：木马/小鹿改用人+坐骑整图（大模型一次画对遮挡与比例），缺图自动回退拼合
+  // 2026-12-02：五只坐骑（祥云/木马/飞剑/小鹿/纸鹤）改用人+坐骑整图（大模型一次画对遮挡与比例），缺图自动回退拼合
   var fuseImgs = {}, fuseAsked = {};
   function fuseImg(mount, sp) {
-    if (mount !== 2 && mount !== 4) return null;
+    var MK = { 1: 'c', 2: 'h', 3: 's', 4: 'd', 5: 'p' };
+    if (!MK[mount]) return null;
     if (sp !== 8) return null;                      // 目前只出了 8 号形象的整图
-    var k = (mount === 2 ? 'h' : 'd') + sp;
+    var k = MK[mount] + sp;
     if (fuseAsked[k]) return fuseImgs[k];
     fuseAsked[k] = 1;
     var fim = new Image();
@@ -927,6 +928,8 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       if (fi0 && fi0.complete && fi0.naturalWidth) {
         var fhh = TARGET_H * 0.98;
         var fww = fhh * (fi0.naturalWidth / fi0.naturalHeight);
+        // 飞剑这类横长的整图按高度缩放会左右出画，等比缩到画布九成宽以内
+        if (fww > CW * 0.94) { var kf = CW * 0.94 / fww; fww *= kf; fhh *= kf; }
         var bobF = Math.sin(t * 6.4) * TARGET_H * 0.012;
         ctx.drawImage(fi0, -fww / 2, -fhh + bobF, fww, fhh);
         drawActProps(true);
@@ -1506,7 +1509,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '183';
+  var HTML_VER = '187';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

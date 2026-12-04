@@ -396,6 +396,12 @@ public class DesktopPet : Form
     float swayAmpCur = 0.86f;    // 走路摆动幅值：原来跟 walking 布尔硬切，现在弹簧渐变
     float swayAmpVel = 0f;
     float ampLastT = -1f;
+    // 2026-12-04（第8类三轮·加法层惯性化）：手臂层幅度原来是"目标值直接画"，
+    // 从站到走那一帧 1.8→3.9 是硬跳，肩带会"弹"一下。现在给它一条独立的二阶弹簧
+    // （ω=14、ζ=0.62）：起手过冲约 8%、0.5 秒内收净，停步时手臂比身体晚收半拍。
+    float armAmpCur = 1.8f;
+    float armAmpVel = 0f;
+    float armAmpLastT = -1f;
     // ==== 二次动作（第3类 Live2D 摆锤 / Spine PhysicsConstraint 的落地）====
     // 发梢、衣角这类挂件比主动骨晚半拍起、停步后还余摆两下再收。
     // 幅度按阻尼比衰减（对应 Cubism 摆锤的「收敛速度」、Spine 的 physicsRotationInheritanceFactor）。
@@ -4986,8 +4992,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 长句保持 +1 不动，避免听不清。口型时长同步按 176ms/字估算，别照 200 拖长。
                 int spdRate = (zc <= 8) ? 2 : 1;
                 try { sapiSp.Rate = spdRate; } catch { }
-                int estMs = (int)(zc * (spdRate >= 2 ? 176 : 200)) + 120;
-                speakMouthStart = Environment.TickCount + 20;
+                int estMs = (int)(zc * (spdRate >= 2 ? 176 : 190)) + 120;
+                speakMouthStart = Environment.TickCount + 12;
                 speakMouthUntil = speakMouthStart + estMs;
                 sapiSp.SetOutputToDefaultAudioDevice();
                 sapiSp.Speak(text);
@@ -9769,6 +9775,18 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-12-03（第8类 Fable 二轮·CEDEC 加法层 over-limit）：手臂层也加一道硬上限，
         // 别让以后调参把 armAmp 一路放大到把肩带推离躯干。
         if (armAmp > 8.0f) armAmp = 8.0f;
+        // 2026-12-04（第8类三轮）：幅度目标经二阶弹簧，别硬切。dt 异常（>0.2s，切桌面/断点）时
+        // 直接快照到目标并清速度，对应 UE Spring Controller 的 Error Reset Thresh：
+        // 拉太猛就重置，宁可跳一帧，也不要事后甩一大段。
+        {
+            float dArm = (armAmpLastT < 0f) ? 1f / 60f : t - armAmpLastT;
+            if (dArm <= 0f || dArm > 0.2f) { armAmpCur = armAmp; armAmpVel = 0f; }
+            else SpringStep(ref armAmpCur, ref armAmpVel, armAmp, dArm, 14f, 0.62f);
+            armAmpLastT = t;
+            armAmp = armAmpCur;
+            if (armAmp < 0f) armAmp = 0f;
+            if (armAmp > 8.0f) armAmp = 8.0f;
+        }
         // 走路时手臂和腿同频，但不是死反相：留 0.39rad（约半帧）的错相位，看着才是人甩胳膊。
         float armPh = running ? (ph + (float)Math.PI + 0.39f)
             : (waving ? t * 9.0f : (stepping ? ph + (float)Math.PI + 0.39f : t * 3.2f));
@@ -12467,7 +12485,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 198;
+    public const int APP_VER = 199;
 
     public static void Start()
     {

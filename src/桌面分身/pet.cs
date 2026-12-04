@@ -480,6 +480,12 @@ public class DesktopPet : Form
     float rideDist = 0f;
     float ridePrevX = float.NaN;
     float ridePrevY = float.NaN;
+    // 2026-12-04（1.95 骑姿/动作）：① 落蹄冲击：半圈一落蹄，跨桶给一次压缩脉冲，约 0.07 秒收净；
+    // ② 停步落地：跑着突然停下时相位停在半空，人马还悬着，收步时把相位收回到最近的落蹄点；
+    // ③ 运动强度平滑：speedR 突变会让起伏/俯仰一帧内跳到位，改 0.16 秒阻尼。
+    float rideImpulse = 0f;
+    int rideLandBucket = 0;
+    float rideLiveSm = 0f;
     int poseOwner = -1;   // 这套姿势属于哪个形象序号；-1 表示该形象还没有姿势集
     // 哪个形象有完整一套动作。有动作的形象才能上桌，所以每天就在这几个里轮，
     // 一个形象都没有动作的时候退回原来的随机形象 + 单张静态图
@@ -9301,12 +9307,46 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     ridePhase -= (float)(Math.PI * 2000);
                 }
                 float speedR = stepR / dtR;                          // 像素/秒
-                float liveR = Math.Min(1f, speedR / (tHf * 0.90f));   // 0 停住 → 1 正常速度
+                float liveRraw = Math.Min(1f, speedR / (tHf * 0.90f)); // 0 停住 → 1 正常速度
+                // 运动强度走 0.16 秒阻尼：起步不会一帧就全身抖起来，收步也不是一帧拍平
+                if (rideLiveSm < 0f) rideLiveSm = 0f;
+                rideLiveSm += (liveRraw - rideLiveSm) * Math.Min(1f, dtR / 0.16f);
+                if (Math.Abs(liveRraw - rideLiveSm) < 0.002f) rideLiveSm = liveRraw;
+                float liveR = rideLiveSm;
+                // 收步落地（8/s 阻尼，最远半圈约 0.41 秒落定）：停住后相位若停在腾空那半圈，人马就是悬着的。把相位按每秒 5.5 倍差值的速度
+                // 收回到最近的落蹄点（π 的整数倍），收不回去就僵在半空。
+                if (liveRraw < 0.10f)
+                {
+                    float landPh = (float)(Math.Round(ridePhase / (float)Math.PI) * (float)Math.PI);
+                    float dph = landPh - ridePhase;
+                    if (Math.Abs(dph) < 0.06f)
+                    {
+                        ridePhase = landPh;
+                        rideDist = ridePhase / (float)Math.PI * strideR;
+                    }
+                    else
+                    {
+                        rideDist += dph * Math.Min(1f, dtR * 8f) * strideR / (float)Math.PI;
+                        ridePhase = rideDist / strideR * (float)Math.PI;
+                    }
+                }
                 float trotW = Math.Min(1f, actAmt * 1.25f);
+                // 落蹄：相位每跨过 π 的整数倍就是一次蹄子着地，给 1 的冲击，按 e^-20dt 收净
+                int landBk = (int)Math.Floor(ridePhase / (float)Math.PI);
+                // 骑乘淡入阶段（trotW 还小）只同步桶号、不打冲击，刚上马那一下不该有落地声
+                if (trotW < 0.45f) rideLandBucket = landBk;
+                if (landBk != rideLandBucket)
+                {
+                    if (liveRraw > 0.18f) rideImpulse = 1f;   // 刚进骑乘的第一次不触发，避免一上来就砸
+                    rideLandBucket = landBk;
+                }
                 float rise = (float)Math.Abs(Math.Sin(ridePhase));    // 0 落地 → 1 腾空
                 // 幅度按身高：站着也有 1% 的呼吸起伏，跑起来放大到 5.5%，原来的 1.2% 根本看不见
                 float ampR = tHf * (0.008f + 0.030f * liveR) * trotW;
                 float bobF = (EaseOutCubic(rise) - 0.62f) * 1.7f * ampR;
+                // 落蹄那一下往下压 1.2% 身高，跑得越快压得越实：蹄子着地有重量，不是匀速飘
+                float shockR = tHf * 0.012f * (0.35f + 0.65f * liveR) * trotW;
+                bobF -= shockR * rideImpulse;
                 // 俯仰故意跟起伏错开 1.15 弧度：落蹄抬头、腾空回正，两条曲线不同步才像活的
                 float pitchF = (float)Math.Sin(ridePhase - 1.15f) * 4.6f * liveR * trotW;
                 // 前后错位：蹄子钉在线上、身子却往前冲，给 ±1.1% 身高的反向位移
@@ -9317,6 +9357,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 压弹：腾空拉长、落地压扁，绕蹄线缩放，不做整图裁切
                 float sxF = 1f - (EaseOutCubic(rise) - 0.5f) * 0.045f * liveR * trotW;
                 float syF = 1f + (EaseOutCubic(rise) - 0.5f) * 0.030f * liveR * trotW;
+                // 落蹄压扁 1.3%、同时横里胀 0.9%：接触那一下体积守恒，看着才踩实了
+                sxF += 0.009f * rideImpulse * liveR;
+                syF -= 0.013f * rideImpulse * liveR;
+                rideImpulse *= (float)Math.Exp(-20f * dtR);
+                if (rideImpulse < 0.002f) rideImpulse = 0f;
                 int dwF = Math.Max(8, (int)Math.Round(fw)), dhF = Math.Max(8, (int)Math.Round(fh));
                 GraphicsState stF = g.Save();
                 // 蹄子落在脚下这条线上：底边对齐 y=0，和站姿立绘同一个落地基准
@@ -12399,7 +12444,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 194;
+    public const int APP_VER = 195;
 
     public static void Start()
     {

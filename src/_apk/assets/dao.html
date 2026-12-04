@@ -777,7 +777,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     var rise = Math.abs(Math.sin(ridePhaseM));
     var amp = TARGET_H * (0.008 + 0.030 * rideLiveM);
     var bob = (easeOutCubic(rise) - 0.62) * 1.7 * amp - TARGET_H * 0.012 * (0.35 + 0.65 * rideLiveM) * rideImpM;
-    rideCache = { bob: bob, sx: 1 + 0.009 * rideImpM * rideLiveM, sy: 1 - 0.013 * rideImpM * rideLiveM };
+    rideCache = { bob: bob, sx: 1 + 0.009 * rideImpM * rideLiveM, sy: 1 - 0.013 * rideImpM * rideLiveM, ph: ridePhaseM, live: rideLiveM };
     return rideCache;
   }  function mountGeom() {
     var mh = TARGET_H * 0.62;
@@ -969,7 +969,15 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
         var rmF = rideMotion();
         ctx.save();
         ctx.scale(rmF.sx, rmF.sy);          // 落蹄横向胀、纵向压，绕蹄线缩放
-        ctx.drawImage(fi0, -fww / 2, -fhh + rmF.bob, fww, fhh);
+        // 1.97：上身比胯慢半拍——按相位给最多 0.6% 身高的左右错位，越靠头越大、鞍线收为 0
+        var lagF = Math.sin(rmF.ph - 0.9) * TARGET_H * 0.006 * rmF.live;
+        var bandsF = 10, bhF = fhh / bandsF, shF = fi0.naturalHeight / bandsF;
+        for (var bf = 0; bf < bandsF; bf++) {
+          var fyB = (bf + 0.5) / bandsF;
+          var lagB = lagF * Math.max(0, 1 - fyB / 0.78);
+          ctx.drawImage(fi0, 0, bf * shF, fi0.naturalWidth, Math.min(shF + 1, fi0.naturalHeight - bf * shF),
+                        -fww / 2 + lagB, -fhh + bf * bhF, fww, bhF + 0.8);
+        }
         ctx.restore();
         drawActProps(true);
         ctx.restore();
@@ -1552,7 +1560,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '196';
+  var HTML_VER = '197';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

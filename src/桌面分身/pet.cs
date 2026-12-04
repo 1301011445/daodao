@@ -9378,7 +9378,25 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 g.SmoothingMode = SmoothingMode.None;
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.DrawImage(rf, new Rectangle(-(int)(fw / 2f), -(int)fh, dwF, dhF));
+                // 2026-12-04（1.97）：骑乘不再是一张钢板。上身比胯慢半拍：按相位给最多 0.6% 身高的
+                // 左右错位，越靠头越大、到鞍线（fy≈0.78）收为 0，腿和坐骑不动。
+                // 切成 10 条横带各画各的，条带之间源/目标各留 1px 重叠，不会露缝。
+                float lagR = (float)Math.Sin(ridePhase - 0.9f) * tHf * 0.006f * liveR * trotW;
+                const int bandsR = 10;
+                float bandHf = fh / bandsR;
+                float bandHs = rf.Height / (float)bandsR;
+                for (int bk2 = 0; bk2 < bandsR; bk2++)
+                {
+                    float fyB = (bk2 + 0.5f) / bandsR;              // 0 头顶 → 1 蹄线
+                    float lagB = lagR * Math.Max(0f, 1f - fyB / 0.78f);
+                    GraphicsState stB = g.Save();
+                    if (Math.Abs(lagB) > 0.05f) g.TranslateTransform(lagB, 0f);
+                    g.DrawImage(rf,
+                        new RectangleF(-fw / 2f, -(fh - bk2 * bandHf), fw, bandHf + 0.8f),
+                        new RectangleF(0f, bk2 * bandHs, rf.Width, Math.Min(bandHs + 1f, rf.Height - bk2 * bandHs)),
+                        GraphicsUnit.Pixel);
+                    g.Restore(stB);
+                }
                 g.Restore(stF);
                 return;
             }
@@ -12444,7 +12462,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 196;
+    public const int APP_VER = 197;
 
     public static void Start()
     {

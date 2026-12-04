@@ -33,7 +33,12 @@ def judge(path, name):
     mel = r[1]
     secs = r[2]
     levels = [s.get("level") for s in secs]
-    dur = max(s["t1"] for s in secs) / 1000.0
+    # 2026-12-04 修：原来写 max(t1)/1000.0，把「拍/480 tick」当成毫秒，长度全靠拍数凑，
+    # 跟真实时长无关（打工人歌实测 180.2 秒，这里算成 168.96 秒 → 误判总长 FAIL）。
+    # 长度必须按模块自己的 TEMPO 换算：秒 = tick / BEAT * 60 / TEMPO。
+    beat = float(getattr(m, "BEAT", 480))
+    tempo = float(getattr(m, "TEMPO", 84))
+    dur = max(s["t1"] for s in secs) / beat * 60.0 / tempo
 
     # 按段落级别取峰，不能靠 chorus 布尔：桥段/尾奏的句子不是主歌，混进去会把主歌峰抬高
     def peak_of(level):

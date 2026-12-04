@@ -71,8 +71,10 @@ PRECHORUS = [
     ('话到嘴边又咽回去', [0, 2, 4, 5, 4, 2, 4, 5]),
     ('再走一步就到家门', [2, 4, 5, 4, 4, 2, 5, 5]),
 ]
-BASE = {'PC': 62, 'V': 60, 'V2': 60, 'C1': 67, 'C2': 67, 'C3': 69, 'B': 64}
+BASE = {'PC': 62, 'V': 60, 'V2': 60, 'C1': 67, 'C2': 67, 'C3': 68, 'B': 64}
 BASE['PC'] = 62          # 预副歌：比主歌高 2 度，给副歌留一级台阶（第29类）
+# 2026-12-04：C3 从 +2 半音（69）收到 +1 半音（68）——副歌升幅判据 v1.0 实测全曲升 2 个半音，
+# 听感从"更激动"变"更紧"。抬情绪改由编配抬升层承担（add_lift_c3）。
 
 # 民谣循环：主歌 I-V-vi-IV；副歌 下属开场再回主音；桥段 vi-IV-I-V
 PROG_V = [('C', 3), ('G', 3), ('A', 3), ('F', 3)] * 2
@@ -90,7 +92,7 @@ def trans(name, octv, n):
 def trans_prog(prog, n):
     return [trans(nm, oc, n) for (nm, oc) in prog]
 
-PROG_C3 = trans_prog(PROG_C, 2)      # 副歌三：整段升 2 半音到 D 调
+PROG_C3 = trans_prog(PROG_C, 1)      # 副歌三：整段升 1 半音（原 +2，判据 ≤1 半音）
 
 # 节奏模板：(落拍位置, 时值)，每句 8 字
 RHY = {
@@ -157,7 +159,9 @@ def add_drums(notes, t, bars, level):
             notes.append(dict(t=ct + int(b * BEAT), dur=int(0.25 * BEAT), pitch=0, ch=3,
                               amp=amp * k, kind=kind))
         if level in ('chorus', 'mid'):
-            hit(0, 'k', 0.48); hit(1, 's', 0.24); hit(2, 'k', 0.42); hit(3, 's', 0.24)
+            # 2026-12-04：0.48/0.24/0.10 → 0.60/0.32/0.12 后占比 1.8%→2.5%，仍差 0.5 个点，
+            # 再抬军鼓与踩镲（踩镲在副歌每小节 4 记，鼓能量主要靠它），补到 3% 以上。
+            hit(0, 'k', 0.72); hit(1, 's', 0.44); hit(2, 'k', 0.62); hit(3, 's', 0.44)
         elif level == 'bridge':
             hit(0, 'k', 0.46); hit(2, 's', 0.28)
         elif level == 'verse':
@@ -168,7 +172,7 @@ def add_drums(notes, t, bars, level):
             hit(0, 'k', 0.26); hit(2, 'k', 0.26)
         for hb in (0.0, 1.0, 2.0, 3.0):
             if level in ('chorus', 'mid'):
-                hit(hb, 'h', 0.10)
+                hit(hb, 'h', 0.16)
             elif level in ('bridge', 'verse', 'fadeout', 'light', 'intro') and hb in (0.0, 2.0):
                 hit(hb, 'h', 0.05 if level != 'bridge' else 0.08)
     return notes
@@ -207,6 +211,18 @@ def add_hook_tease(notes, t, contour, base=67, amp=0.26):
         notes.append(dict(t=t + i * BEAT, dur=int(0.9 * BEAT), pitch=base + off, ch=0, amp=amp))
     return notes
 
+def add_lift_c3(notes, t, bars):
+    """第三遍副歌的编配抬升层：8 分反拍踩镲加密（每小节 +4 记），靠配器把人往前推。
+    判据（副歌升幅判据.py）：C3 打击乐音符数 ≥ C2 的 1.15 倍；这里 8→12 记/小节 = 1.5 倍。
+    只在第三遍加，前两遍不动——「同一段旋律，靠加层不靠升调」的落地。"""
+    for bi in range(bars):
+        ct = t + bi * 4 * BEAT
+        for hb in (0.5, 1.5, 2.5, 3.5):
+            notes.append(dict(t=ct + int(hb * BEAT), dur=int(0.12 * BEAT), pitch=0, ch=3,
+                              amp=0.055, kind='h'))
+    return notes
+
+
 def build():
     notes, mel_meta, secs = [], [], []
     t = 0
@@ -228,6 +244,8 @@ def build():
         start = t
         notes = add_harmony(notes, t, bars, prog, level)
         notes = add_drums(notes, t, bars, level)
+        if tag == 'C3':
+            notes = add_lift_c3(notes, t, bars)
         if tag == 'I1':
             notes = build_intro(notes, t)
         if kind == 'lyric':

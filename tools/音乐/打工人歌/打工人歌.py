@@ -53,7 +53,9 @@ BRIDGE = [
     ('一天更比一天更强', [0, 2, 4, 5, 7, 5, 2, 0]),
 ]
 BASE = {'V': 60, 'V2': 60, 'C': 67, 'B': 64}
-BASE['C1'], BASE['C2'], BASE['C3'] = 65, 67, 69   # 三遍副歌逐遍抬 2 度：峰 72/74/76（第30类）   # 主歌 C4 / 副歌 G4 / 桥段 E4
+BASE['C1'], BASE['C2'], BASE['C3'] = 65, 67, 68   # 三遍副歌抬 2/1 度：峰 72/74/75（第30类）
+# 2026-12-04：C3 从 +2 半音（69）收到 +1 半音（68），副歌升幅判据 v1.0 实测原来全曲升 2 个半音；
+# 抬情绪改由编配抬升层承担（add_lift_c3），不靠把整段旋律硬顶到音域边缘。
 
 PROG_V = [('C', 3), ('A', 3), ('F', 3), ('G', 3)] * 2
 PROG_C = [('F', 3), ('G', 3), ('E', 3), ('A', 3), ('D', 3), ('G', 3), ('C', 4), ('C', 4)]
@@ -108,7 +110,9 @@ def add_harmony(notes, t, bars, prog, level, ramp=1.0):
         if level in ('chorus', 'build', 'mid'):
             notes.append(dict(t=ct + 2 * BEAT, dur=2 * BEAT, pitch=tr[0], ch=1, amp=bass * 0.62 * k, kind='bass'))
         for q in tr:
-            notes.append(dict(t=ct, dur=4 * BEAT, pitch=q + 12, ch=2, amp=0.12 * thick * k))
+            # 2026-12-04：0.12 → 0.10。单轨电平判据 v1.1 实测和弦比人声高 1.8 dB，
+            # 主音被和声盖住（听感是"糊"，不是"厚"）。降 1.6 dB 回到人声之下。
+            notes.append(dict(t=ct, dur=4 * BEAT, pitch=q + 12, ch=2, amp=0.10 * thick * k))
         if level in ('chorus', 'build') and bi % 2 == 0:
             notes.append(dict(t=ct, dur=4 * BEAT, pitch=tr[2] + 24, ch=2, amp=0.05 * k))
         # 间奏/前奏/尾奏用分解和弦把空出来的旋律位填上（不抢人声位置，只在中高区轻点）
@@ -155,6 +159,17 @@ def add_hook_tease(notes, t, contour, base=67, amp=0.28):
         notes.append(dict(t=t + i * BEAT, dur=int(0.9 * BEAT), pitch=base + off, ch=0, amp=amp))
     return notes
 
+def add_lift_c3(notes, t, bars):
+    """第三遍副歌的编配抬升层：8 分反拍踩镲加密（每小节 +4 记）。
+    判据（副歌升幅判据.py）：C3 打击乐音符数 ≥ C2 的 1.15 倍；这里 8→12 记/小节 = 1.5 倍。"""
+    for bi in range(bars):
+        ct = t + bi * 4 * BEAT
+        for hb in (0.5, 1.5, 2.5, 3.5):
+            notes.append(dict(t=ct + int(hb * BEAT), dur=int(0.12 * BEAT), pitch=0, ch=3,
+                              amp=0.055, kind='h'))
+    return notes
+
+
 def build():
     notes, mel_meta, secs = [], [], []
     t = 0
@@ -174,6 +189,8 @@ def build():
         start = t
         notes = add_harmony(notes, t, bars, prog, level)
         notes = add_drums(notes, t, bars, level)
+        if tag == 'C3':
+            notes = add_lift_c3(notes, t, bars)
         if tag == 'I1':                      # 前奏：两小节立律动，再点钩子
             notes = add_hook_tease(notes, t + 2 * 4 * BEAT, CHORUS[0][1])
         if kind == 'lyric':

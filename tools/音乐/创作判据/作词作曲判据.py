@@ -16,6 +16,7 @@ W7 倒字率 ≤10%：普通话四声与旋律走向冲突
 W8 副歌句末开口韵：开口呼（a/o/e 起头或 a/ang/an/ai/ao/ei 结尾）≥3/4 句
 
 用法：python 作词作曲判据.py [--songs 名字] 
+      写词前先查：python 词库.py --check "词句" --contour 0,2,4,... （同一个口径，事前防倒字）
 输出：LRC|歌|句|字数|拍|落音|倒字|……；末行 SONGWRITE|fail=n|PASS/FAIL（rc 0/1）
 """
 import sys, os, io, importlib.util, re

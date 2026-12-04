@@ -67,7 +67,13 @@ def build():
 
 PEAK_DBFS = -1.0    # 母带峰值上限 -1.0 dBFS（行业标准 dBTP ≤ -1）
 
-def render(notes, path):
+def render(notes, path, only_ch=None, norm=True, want_sq=False):
+    """only_ch=None 照旧全轨混音；传集合如 {0,4,5} 只渲这一组通道（分轨电平用）。
+    norm=False 时按原幅值写出，不再拉到 PEAK_DBFS——分轨必须关归一化，否则每轨都被拉平，量不出平衡。
+    want_sq=True 时多返回 {通道: 平方和}，一次渲染就算出分轨 RMS，不用重复渲染。"""
+    if only_ch is not None:
+        notes = [n for n in notes if n['ch'] in only_ch]
+    sq = {}
     sec_tick = (60.0 / TEMPO) / PPQ
     total = max(n['t'] + n['dur'] for n in notes)
     length = int(total * sec_tick * SR) + SR // 5
@@ -77,6 +83,7 @@ def render(notes, path):
         ln = max(1, int(n['dur'] * sec_tick * SR))
         if n['ch'] == 3:                     # 打击乐：噪/低频脉冲
             kind = n['kind']
+            acc = 0.0
             for i in range(min(ln, length - st)):
                 tt = i / float(SR)
                 if kind == 'k':
@@ -86,21 +93,29 @@ def render(notes, path):
                     v = (rnd.uniform(-1, 1) * 0.8 + math.sin(2 * math.pi * 200 * tt) * 0.2) * math.exp(-tt / 0.06)
                 else:
                     v = rnd.uniform(-1, 1) * math.exp(-tt / 0.02)
-                buf[st + i] += n['amp'] * v
+                vv = n['amp'] * v
+                buf[st + i] += vv
+                acc += vv * vv
+            sq[3] = sq.get(3, 0.0) + acc
             continue
         f = 440.0 * (2.0 ** ((n['pitch'] - 69) / 12.0))
         harm = 0.28 if n['ch'] == 0 else 0.18
         if n['ch'] in (4, 5, 6):
             pass                             # 4/5 走下面的专属合成，不许再叠一遍通用音
         else:
+            acc = 0.0
             for i in range(min(ln, length - st)):
                 tt = i / float(SR)
                 env = min(1.0, i / 200.0) * min(1.0, (ln - i) / 400.0)
-                buf[st + i] += n['amp'] * env * (math.sin(2 * math.pi * f * tt) +
-                                                harm * math.sin(4 * math.pi * f * tt))
+                vv = n['amp'] * env * (math.sin(2 * math.pi * f * tt) +
+                                       harm * math.sin(4 * math.pi * f * tt))
+                buf[st + i] += vv
+                acc += vv * vv
+            sq[n['ch']] = sq.get(n['ch'], 0.0) + acc
         if n['ch'] == 4:                     # 自然声：谐波淡、起音慢、带气声与轻颤，不做修饰
             harm = 0.13
             atk = 460.0
+            acc = 0.0
             for i in range(min(ln, length - st)):
                 tt = i / float(SR)
                 env = min(1.0, i / atk) * min(1.0, (ln - i) / 520.0)
@@ -108,9 +123,13 @@ def render(notes, path):
                 voice = (math.sin(2 * math.pi * f * tt + vib) +
                          harm * math.sin(4 * math.pi * f * tt + 0.6 * vib))
                 breath = 0.045 * rnd.uniform(-1, 1) * min(1.0, (ln - i) / 200.0)
-                buf[st + i] += n['amp'] * env * (voice + breath)
+                vv = n['amp'] * env * (voice + breath)
+                buf[st + i] += vv
+                acc += vv * vv
+            sq[4] = sq.get(4, 0.0) + acc
             continue
         if n['ch'] == 6:                     # 电音：锯齿式谐波堆叠 + 轻微失谐双振荡器，短促起音
+            acc = 0.0
             for i in range(min(ln, length - st)):
                 tt = i / float(SR)
                 env = min(1.0, i / 12.0) * min(1.0, (ln - i) / 260.0)
@@ -119,10 +138,14 @@ def render(notes, path):
                 for h in range(1, 7):
                     sig += math.sin(2 * math.pi * f * h * tt) / h
                 sig += 0.6 * sum(math.sin(2 * math.pi * f * h * det * tt + 0.7) / h for h in range(1, 5))
-                buf[st + i] += n['amp'] * env * (sig / 2.0)
+                vv = n['amp'] * env * (sig / 2.0)
+                buf[st + i] += vv
+                acc += vv * vv
+            sq[6] = sq.get(6, 0.0) + acc
             continue
         if n['ch'] == 5:                     # 戏曲腔：字头重、奇次泛音亮、上滑入音、拖腔带大颤、尾音上扬
             atk = 38.0                       # 字头要快，才有「咬字」的劲（判据 P4 <=80ms）
+            acc = 0.0
             for i in range(min(ln, length - st)):
                 tt = i / float(SR)
                 # 起音 90ms 内从低 0.6 个半音滑到本音，模仿上滑入腔
@@ -138,14 +161,19 @@ def render(notes, path):
                          0.50 * math.sin(6 * math.pi * fnow * tt + 1.4 * vib) +
                          0.28 * math.sin(10 * math.pi * fnow * tt + 2.1 * vib))
                 lift = 1.0 + 0.02 * math.sin(2 * math.pi * 1.7 * tt)   # 轻微尾音上扬
-                buf[st + i] += n['amp'] * env * voice * lift
+                vv = n['amp'] * env * voice * lift
+                buf[st + i] += vv
+                acc += vv * vv
+            sq[5] = sq.get(5, 0.0) + acc
             continue
     peak = max(1e-9, max(abs(x) for x in buf))
     tgt = 10 ** (PEAK_DBFS / 20.0)          # 母带峰值目标，留够 headroom
-    g = (1.0 / peak) * tgt if peak > tgt else 1.0
+    g = (1.0 / peak) * tgt if (norm and peak > tgt) else 1.0
     w = wave.open(path, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes(b''.join(struct.pack('<h', int(max(-1, min(1, x * g)) * 32767)) for x in buf))
     w.close()
+    if want_sq:
+        return length, g, sq
     return length, g
 
 def rms_of(path):

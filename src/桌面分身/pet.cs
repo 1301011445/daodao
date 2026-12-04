@@ -375,6 +375,14 @@ public class DesktopPet : Form
     // 再逐跳平滑靠近，起步/停下都不会突然变速。
     float walkFpsCur = 11.6f;
     float moveSpeedPxPerSec = 0f;
+    // 2026-12-04（动作真实性·二段）：起步/收步的阻尼速度与亚像素累加器
+    float moveSmoothPx = 0f;   // 平滑后的每跳像素（可含小数）
+    float moveAccX = 0f;       // 还没兑现的横向像素
+    // 2026-12-04（表情动态化）：换脸时"落定"一下，之后每隔几秒头部轻轻一动，脸不是一张贴上去的纸
+    int exprShownKind = 0;     // 上一帧显示的表情种类（0=平常）
+    float exprPopT = -1f;      // 换脸那一刻的时间戳
+    float exprKickT = -1f;     // 最近一次微表情的时间戳
+    float exprKickNext = 0f;   // 下一次微表情的计划时间
     float walkPhase = 0f;     // 走路相位（0..8，一帧一格），自己累加，帧率变化也不会跳帧
     float walkLastT = -1f;
     // ==== 惯性层（2026-11-25 第4类 Flutter 动画曲线与内插落地）====
@@ -805,6 +813,9 @@ public class DesktopPet : Form
     // 动作本身（腾空、倾斜、换海边日落景）都不变。
     static readonly bool UseCape = false;
     Dictionary<int, Bitmap[]> exprMap = new Dictionary<int, Bitmap[]>();
+    // 2026-12-04（效率·二段）：表情图改后台加载，加载完置位；自检出图会等它
+    volatile bool exprReady = false;
+    static bool dumpWait = false;
     // 笑的动态帧：exprMap 里的 happy 只是第一帧，再补三帧凑成一圈，
     // 笑的时候四帧轮着换，嘴和眼睛才是真的在动，不是一张图定在那儿
     Dictionary<int, Bitmap[]> laughMap = new Dictionary<int, Bitmap[]>();
@@ -1097,7 +1108,27 @@ public class DesktopPet : Form
             // 2026-11-18（v58）：4/5/9/10 这四只重新按新人形立绘做了四套表情整图，
             // 五官是真改了（开心弯眼上扬、难过垂眼、生气压眉、睡着闭眼），不再贴任何符号，
             // 所以 12 只形象现在都能换表情整图了
-            string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
+                        // 2026-12-04（效率·二段）：表情整图 ~35 张解码 + 轮廓护栏要 ~110ms，本来是启动关键路径。
+            // 现在挪到后台线程：窗口先出来，表情没就绪时照常画平常脸（exprMap 为空就回落）。
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { LoadExprArt(); } catch { } });
+
+            if (map.Count == 0) return;
+            poseMap = map;
+            List<int> kinds = new List<int>();
+            foreach (int k in map.Keys) kinds.Add(k);
+            kinds.Sort();
+            poseKinds = kinds.ToArray();
+            ApplyPose(poseKinds[0]);
+        }
+        catch { }
+    }
+
+    // 2026-12-04（效率·二段）：表情整图与笑帧的后台加载体（原来是 LoadPoses 里的两段 for）
+    void LoadExprArt()
+    {
+        Dictionary<int, Bitmap[]> em = new Dictionary<int, Bitmap[]>();
+        Dictionary<int, Bitmap[]> lm = new Dictionary<int, Bitmap[]>();
+string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             // v0.107：表情图只在「同一个角色、同一画风、整身」的五只形象上换。
             // 0 橘猫 / 1 白兔 / 2 狐狸 / 3 熊猫的表情原来是动物卡通，6 蓝发和 11 机械是另一种画风，
             // 7 黑发只有头肩特写——这些一换表情就会"少女一秒变熊猫"，宁可不换。
@@ -1167,14 +1198,14 @@ public class DesktopPet : Form
                     }
                     ee[ei] = eb;
                 }
-                if (eok) exprMap[sp3] = ee;
+                if (eok) em[sp3] = ee;
             }
 
             // 笑要动：happy 那一张当第一帧，另配 laugh2/3/4，四帧齐了才登记
             for (int sp4 = 0; UseExprArt && sp4 < 12; sp4++)
             {
                 Bitmap[] la = new Bitmap[4];
-                if (exprMap.ContainsKey(sp4)) la[0] = exprMap[sp4][0];
+                if (em.ContainsKey(sp4)) la[0] = em[sp4][0];
                 if (la[0] == null) continue;
                 bool lok = true;
                 for (int li = 1; li < 4; li++)
@@ -1200,17 +1231,12 @@ public class DesktopPet : Form
                     if (lb == null) { lok = false; break; }
                     la[li] = lb;
                 }
-                if (lok) laughMap[sp4] = la;
+                if (lok) lm[sp4] = la;
             }
-            if (map.Count == 0) return;
-            poseMap = map;
-            List<int> kinds = new List<int>();
-            foreach (int k in map.Keys) kinds.Add(k);
-            kinds.Sort();
-            poseKinds = kinds.ToArray();
-            ApplyPose(poseKinds[0]);
-        }
-        catch { }
+            
+        exprMap = em;
+        laughMap = lm;
+        exprReady = true;
     }
 
     // 2026-12-04（效率）：八帧走路按形象懒加载。返回 null = 这只形象没有整套八帧。
@@ -3183,6 +3209,13 @@ public class DesktopPet : Form
         try { Location = new Point(Location.X, Location.Y - (int)Math.Round(JUMP_PAD * uiScale)); } catch { }
 
         BuildMenu();
+
+        // 2026-12-04（效率·二段）：自检出图模式下等后台表情加载完再画，判据口径跟以前一致
+        if (dumpWait)
+        {
+            int w0 = Environment.TickCount;
+            while (!exprReady && Environment.TickCount - w0 < 900) System.Threading.Thread.Sleep(20);
+        }
 
         anim = new Timer();
         // 2026-11-22 帧调度（第1类二轮）：实测请求 33ms 时真实间隔 p50=46.6ms、只有 21.5fps；
@@ -8022,7 +8055,7 @@ public class DesktopPet : Form
         if (walkTicks > 0) walkTicks -= (walkTargetX == -999999 ? 3 : 1);
         if (walkTicks < 0) walkTicks = 0;
         if (runTicks > 0) runTicks--;
-        if (walkTicks <= 0 && runTicks <= 0) moveSpeedPxPerSec = 0f;
+        if (walkTicks <= 0 && runTicks <= 0) { moveSpeedPxPerSec = 0f; moveSmoothPx = 0f; moveAccX = 0f; }
         if (thinkTicks > 0) thinkTicks--;
         if (moodTicks > 0) moodTicks--;
         else
@@ -8131,12 +8164,25 @@ public class DesktopPet : Form
                         if (spd < 2) spd = 2;
                         sypMax = farAway ? 6 : 3;
                     }
-                    int sxp = Math.Sign(dxw) * Math.Min(spd, Math.Abs(dxw));
+                    // 2026-12-04（动作真实性·二段）：起步/收步不再一帧到位。
+                    // 目标速度按剩余距离收口（最后 18px 渐减），再经 0.22 秒阻尼追上去；
+                    // 亚像素累加兑现，慢走时不足 1px 的那部分不会被取整吃掉（脚不再原地打滑）。
+                    float tgtPx = (float)spd * Math.Min(1f, Math.Abs(dxw) / 18f + 0.25f);
+                    if (tgtPx < 0.2f) tgtPx = 0.2f;
+                    float kR = dt / 0.22f; if (kR > 1f) kR = 1f;
+                    moveSmoothPx += (tgtPx - moveSmoothPx) * kR;
+                    if (moveSmoothPx < 0f) moveSmoothPx = 0f;
+                    moveAccX += moveSmoothPx;
+                    int advX = (int)moveAccX; moveAccX -= advX;
+                    if (advX > Math.Abs(dxw)) { advX = Math.Abs(dxw); moveAccX = 0f; }
+                    int sxp = Math.Sign(dxw) * advX;
                     int syp = Math.Sign(dyw) * Math.Min(sypMax, Math.Abs(dyw));
                     Location = new Point(curX + sxp, curY + syp);
                     walkTicks = 40;
-                    // 30 跳/秒：这一跳挪了 sxp 像素 → 每秒挪 |sxp|×30 像素
-                    moveSpeedPxPerSec = Math.Abs(sxp) / Math.Max(dt, 0.001f);   // 2026-11-25：用真实帧间隔，不再假设 30 跳/秒
+                    moveSpeedPxPerSec = Math.Abs(sxp) / Math.Max(dt, 0.001f);
+                    // 计划速度 ≥ 实挪速度：亚像素那几帧也要按计划推进步态相位，不然会一顿一顿
+                    float planSpd = moveSmoothPx / Math.Max(dt, 0.001f);
+                    if (planSpd > moveSpeedPxPerSec) moveSpeedPxPerSec = planSpd;
                     runTicks = farAway ? 46 : 0;
                     walkDirX = Math.Sign(dxw);
                     // 走着走着忽然蹦一下，像动画片里那样（飞在天上就别蹦了）
@@ -9412,6 +9458,22 @@ public class DesktopPet : Form
             }
         }
 
+        // 2026-12-04（表情动态化）：换脸那一下记时间戳，随后 0.20 秒里轻轻往下落一点再弹回；
+        // 表情持续期间每 2.4~4.4 秒给一次 1.2px 的头部微动（指数衰减），静止的脸也有呼吸。
+        if (exprKind != exprShownKind) { exprShownKind = exprKind; exprPopT = t; }
+        if (exprKind > 0 && t > exprKickNext)
+        {
+            exprKickT = t;
+            exprKickNext = t + 2.4f + (float)(rnd.Next(2000)) / 1000f;
+        }
+        float exprKickAmp = 0f;
+        if (exprKickT >= 0f)
+        {
+            float ek2 = t - exprKickT;
+            if (ek2 >= 0f && ek2 < 1.0f) exprKickAmp = 1.2f * (float)Math.Exp(-ek2 * 8f);
+            else if (ek2 >= 1.0f) exprKickT = -1f;
+        }
+
         bool running = runTicks > 0;
         bool walking = walkTicks > 0;
         bool waving = waveTicks > 0;
@@ -9559,6 +9621,13 @@ public class DesktopPet : Form
         // 2026-11-25：双三次会把alpha混成半透明，透明键窗口把两格之间那圈半透明染成洋红粉边。
         // 立绘本来就已缩到显示尺寸（188），这里只要不混色，边缘就是硬的；
         // 细线会不会丢，交给 NearestNeighbor 的半像素对齐来兜（PixelOffsetMode.None）。
+        // 表情落定：换脸后 0.20 秒内姿态往下压 2.2px 再回正，读起来是「表情落下来了」，不是图片瞬切
+        if (exprPopT >= 0f)
+        {
+            float ek = t - exprPopT;
+            if (ek >= 0.20f) exprPopT = -1f;
+            else bob += 2.2f * (1f - ek / 0.20f);
+        }
         g.InterpolationMode = InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = PixelOffsetMode.None;
 
@@ -9639,6 +9708,9 @@ public class DesktopPet : Form
             float addAcc = 0f;
             if (headAddAmp > 0.01f && fy < 0.24f)
                 addAcc += headAddAmp * ((0.24f - fy) / 0.24f) * (float)Math.Sin(t * 5.3f + 0.9f);
+            // 2026-12-04（表情动态化）：表情微动只碰头部条带，同样在 0.24 边界归零，颈上不留台阶
+            if (exprKickAmp > 0.01f && fy < 0.24f)
+                addAcc += exprKickAmp * ((0.24f - fy) / 0.24f);
             // 挂件余摆：只作用于发梢/衣摆这一段（fy>0.78），比主干晚 2.9 rad，停步后自己衰减
             if (swayTailA > 0.01f && fy > 0.78f)
             {
@@ -12073,6 +12145,8 @@ public class DesktopPet : Form
             // 2026-11-25：--dump / --dumpexpr 是自检出图模式，不能受单实例锁影响。
             // 以前道在桌面上跑着时开 --dump，进程拿到 isFirst=false 就静默退出，一张图都不出（A9 评审一直没图可看）。
             bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--perf");
+            // 2026-12-04（效率·二段）：自检出图要等后台表情加载完，判据口径才跟以前一致；--perf 不等，不然 loadMs 会把这 110ms 算回去
+            dumpWait = cliDump && args[0] != "--perf";
             try { singleLock = new System.Threading.Mutex(true, "DaoPetSingleInstance", out isFirst); }
             catch { isFirst = true; }
             if (!isFirst && !cliDump) return;
@@ -12281,7 +12355,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 191;
+    public const int APP_VER = 192;
 
     public static void Start()
     {

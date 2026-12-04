@@ -650,9 +650,16 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   function resize() {
     // 高分屏按 3x 画会让画布像素多 9 倍，手机卡到掉帧；封到 1.5 肉眼几乎无差
     dpr = Math.min(window.devicePixelRatio || 1, (Math.min(window.innerWidth, window.innerHeight) < 700 ? 1.25 : 1.5));
-    var sw = document.getElementById('stage').clientWidth;
-    var sh = document.getElementById('stage').clientHeight;
+    var stEl = document.getElementById('stage');
+    var sw = stEl ? stEl.clientWidth : 0;
+    var sh = stEl ? stEl.clientHeight : 0;
+    // 2026-12-04：首帧 stage 还没排完版时可能量到 0，scale 就成了 0，画布变成 0×0。
+    // 之后手机上不再触发 resize，人就一直画在一块看不见的画布上，还一句错都不报
+    // ——「形象凭空消失」就是这么来的。量到 0 就退回窗口尺寸，再不行给个保底值。
+    if (!(sw > 80)) sw = window.innerWidth || 390;
+    if (!(sh > 80)) sh = window.innerHeight || 780;
     scale = Math.min((sw * 1.45) / CW, (sh * 0.88) / CH);   // 2026-11-25 按要求缩小：原来放到 1.04 屏高，人顶到边、底部按钮被挤
+    if (!(scale > 0.2) || !isFinite(scale)) scale = Math.min((sw * 1.45) / CW, (sh * 0.88) / CH) || 1.2;
     var cssW = CW * scale, cssH = CH * scale;
     cv.style.width = cssW + 'px';
     cv.style.height = cssH + 'px';

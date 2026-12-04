@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""表情贴脸 v2（2026-12-04）——先按「头顶 + 头部横心」把生成图挪到位，再把头部椭圆贴回立绘。
+"""表情贴脸 v3（2026-12-04）——按「头顶 + 头部横心」把生成图挪到位，只把头部椭圆贴回立绘。
 
 v1 的错：按「脚底 + 脚心」对齐整图，人像比例一变，头就飘几十像素，贴上去是一块错位的头发。
-v2 只认头：先把两张图的头顶 y 与头段横心对上，再贴；剪影仍百分之百沿用立绘，
-所以渲染侧护栏（按整框比宽高）永远放行。
+v2 的错：用 paste(mask=L) 贴，L 掩膜只按灰度混 RGB，把生成图的黑底也糊上去了。
+v3：源图 alpha 与椭圆权重相乘后整体 alpha_composite；椭圆内再加一道「近黑不贴」，
+生成图是不透明黑底也不会带进来。剪影百分之百沿用立绘，所以渲染侧护栏永远放行。
 
-用法：python 表情贴脸.py --base <立绘> --in <生成图> --out <输出> [--feather 14] [--grow 1.0]
+用法：python 表情贴脸.py --base <立绘> --in <生成图> --out <输出> [--feather 12] [--black 56] [--grow 1.0]
 """
 import argparse, os
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 
 def mask(img, th=128):
@@ -35,7 +36,8 @@ def main():
     ap.add_argument('--base', required=True)
     ap.add_argument('--in', dest='inp', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--feather', type=int, default=14)
+    ap.add_argument('--feather', type=int, default=12)
+    ap.add_argument('--black', type=int, default=56)
     ap.add_argument('--grow', type=float, default=1.0)
     a = ap.parse_args()
 
@@ -59,6 +61,13 @@ def main():
     laid = Image.new('RGBA', (bw, bh), (0, 0, 0, 0))
     laid.alpha_composite(gen2, (dx, dy))
 
+    # 生成图常是不透明黑底：椭圆内「近黑」的像素不贴，免得头顶糊一块黑
+    arr = np.asarray(laid).copy()
+    rgb = arr[:, :, :3].astype(np.int16)
+    not_black = rgb.max(axis=2) > a.black
+    inner = Image.fromarray(np.where(not_black, 255, 0).astype(np.uint8), 'L')
+    laid.putalpha(ImageChops.multiply(laid.getchannel('A'), inner))
+
     # 椭圆：横 rx 取头宽 44%，纵 ry 取头宽 40%（眉到嘴都盖住），中心在头顶下 0.55 个头宽
     rx = int(bwid * 0.44)
     ry = int(bwid * 0.40)
@@ -70,7 +79,6 @@ def main():
 
     # 关键：不能 paste(laid, mask=m)——L 掩膜只按灰度混 RGB，会把透明区的黑色底也贴上去。
     # 先把「椭圆权重」乘进源图自己的 alpha，再整体 alpha_composite。
-    from PIL import ImageChops
     laid.putalpha(ImageChops.multiply(laid.getchannel('A'), m))
     out = Image.alpha_composite(base, laid)
     out.save(a.out)

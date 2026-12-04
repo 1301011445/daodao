@@ -549,17 +549,38 @@ public class DesktopPet : Form
         return r;
     }
 
+    // 2026-12-04（第3类二轮·Spine《权重》Bones 上限）：单顶点超过 4 根骨时丢最小影响，
+    // 轴值仍按 rigSum 归一、不把丢掉的权重补回别的骨——脚底那两条带只掉 0.5%~4.8% 幅度（判据同口径复算）。
+    // 数组复用不分配，渲染在 UI 线程单线程调用，不存在并发写。
+    static readonly float[] bsW = new float[16];
+    static readonly float[] bsL = new float[16];
+
     // 某个高度（0 脚底 ~ 1 头顶）被骨链推开多少，返回的是"幅值倍数"
     static float BoneSway(float fy, float ph)
     {
         LoadRig();
-        float s2 = 0f;
-        for (int b = 0; b < rigY.Length; b++)
+        int n = 0;
+        for (int b = 0; b < rigY.Length && n < 16; b++)
         {
             if (fy <= rigY[b]) break;
             float w2 = (fy - rigY[b]) / (1f - rigY[b]);
-            s2 += rigW[b] * w2 * w2 * (float)Math.Sin(ph - rigL[b]);
+            float cw = rigW[b] * w2 * w2;
+            if (cw <= 0.0001f) continue;
+            bsW[n] = cw;
+            bsL[n] = rigL[b];
+            n++;
         }
+        int keep = n;
+        while (keep > 4)
+        {
+            int mi = 0;
+            for (int i = 1; i < keep; i++) if (bsW[i] < bsW[mi]) mi = i;
+            bsW[mi] = bsW[keep - 1];
+            bsL[mi] = bsL[keep - 1];
+            keep--;
+        }
+        float s2 = 0f;
+        for (int i = 0; i < keep; i++) s2 += bsW[i] * (float)Math.Sin(ph - bsL[i]);
         return s2 / rigSum;
     }
 
@@ -9607,9 +9628,14 @@ public class DesktopPet : Form
 
             // 手臂：肩到腰这一段整条轻轻摆，站着不动也有一点摆幅，不然整只像块牌子。
             // 试过把肩到腰切成左右两半分别往外推，躯干中间会裂开一道缝，所以只能整条走
-            if (fy > 0.36f && fy < 0.66f && armAmp > 0.1f)
+            if (fy > 0.3333333f && fy < 0.6875f && armAmp > 0.1f)
             {
-                float w2 = (float)Math.Sin(Math.PI * (fy - 0.36f) / 0.30f);
+                float w2 = (float)Math.Sin(Math.PI * (fy - 0.3333333f) / 0.3541667f);
+                // 2026-12-04（第3类二轮·Spine 权重归一化）：正弦窗口原来切在 0.36/0.66，
+                // 条带中心是离散的（.635/.656），最外一格落不到零位，被硬切出 1.78px 台阶
+                // （蒙皮判据 S3 实测），手臂带错开躯干一格。现在把窗口边界直接对齐到条带分界
+                // （16/48=0.3333 ~ 33/48=0.6875），正弦在边界处天然为 0，跨度 0.354 把每格
+                // 位移差压到 1.48px 以内；两端不再另做淡出，免得淡出本身又造出新台阶。
                 if (w2 > 0f)
                 {
                     // 2026-12-02（第3类 Spine/Cubism 落地）：把正弦改成 |sin|^0.85 的保号缓动，
@@ -12158,7 +12184,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 188;
+    public const int APP_VER = 189;
 
     public static void Start()
     {

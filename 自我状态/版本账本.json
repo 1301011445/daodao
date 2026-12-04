@@ -1,867 +1,882 @@
 {
- "真用": {
-  "电脑": {
-   "版本": 188,
-   "最后": "2026-12-04 09:00"
+  "真用": {
+    "电脑": {
+      "版本": 189,
+      "最后": "2026-12-04 11:15"
+    },
+    "手机": {
+      "最后": "2026-12-02 19:56:23",
+      "版本": "176",
+      "证据": "手机自检.txt 最后一行"
+    }
   },
-  "手机": {
-   "最后": "2026-12-02 19:56:23",
-   "版本": "176",
-   "证据": "手机自检.txt 最后一行"
+  "已结算": {},
+  "检测": {
+    "时间": "2026-12-04 11:15",
+    "电脑": "189",
+    "apk": "189",
+    "页面": "189",
+    "线上": "189",
+    "手机": "176",
+    "手机上报时间": "2026-12-02 19:56:23",
+    "一致": false,
+    "落后": {
+      "手机": 0
+    }
+  },
+  "历史": [
+    {
+      "版本": "1.85",
+      "时间": "2026-12-03 09:31",
+      "内容": "五只坐骑统一「人+坐骑」整图（新增祥云 ridefc8 / 飞剑 ridefs8 / 纸鹤 ridefp8，飞剑横长按 94% 宽夹取）；条带加法层总量封顶 amp*0.30f（下限 1.2px）+ 手臂幅值硬上界 8px"
+    },
+    {
+      "版本": "1.77",
+      "时间": "2026-12-02 20:20",
+      "exe字节": 42838528,
+      "apk字节": 41309567,
+      "exe_sha256_16": "4DB007454F8D48E7",
+      "apk_sha256_16": "61EAF5C944346543",
+      "exe直链": "https://aka.doubaocdn.com/s/rhMUvZUXsr",
+      "apk直链": "https://aka.doubaocdn.com/s/jpo42NIyNB",
+      "要点": "立绘去白边：轮廓亮白边按「向内取色」重建（154 张，_bundle 15 + apk 139），再收 1px 羽化 1px；白边判据 EDGEQ 154/154 PASS（改前中位 M31 → 改后 25.9）"
+    },
+    {
+      "版本": "1.74",
+      "时间": "2026-12-02 18:42",
+      "exe字节": 42721280,
+      "apk字节": 40080767,
+      "exe_sha256_16": "80D2C383526D65B2",
+      "apk_sha256_16": "2541D7C7BF7EBAEF",
+      "exe直链": "https://aka.doubaocdn.com/s/kHuAaGjso4",
+      "apk直链": "https://aka.doubaocdn.com/s/TVhqHtNbUE",
+      "要点": "长裙档走路摆幅 0.45→0.95 倍：金发少女 sp10 裙摆 1.0→6.0px、腿区帧差 621→891；青裙 sp13 6.5→10.5px；16 个 .bak 移出 _bundle（res 271→255）"
+    },
+    {
+      "版本": "1.73",
+      "时间": "2026-12-02 18:35",
+      "exe字节": 42664448,
+      "apk字节": 40080767,
+      "exe_sha256_16": "6AF1B63D349610DA",
+      "apk_sha256_16": "7A4598A0A5849A4C",
+      "exe直链": "https://aka.doubaocdn.com/s/mt0Oij0Y9j",
+      "apk直链": "https://aka.doubaocdn.com/s/bXFuAprTFQ",
+      "要点": "9 号（紫袍巫师帽）四张表情按立绘重画，归一 0% 差、补 512 画布，exprOk[9] 重新打开；4 号表情一并归一；_new2 散落副本清出"
+    },
+    {
+      "版本": "1.72",
+      "时间": "2026-12-02 17:16",
+      "exe字节": 42464256,
+      "apk字节": 40080767,
+      "exe_sha256_16": "3E6159BD75DC4E96",
+      "apk_sha256_16": "FE20FBB7F2408331",
+      "exe直链": "https://aka.doubaocdn.com/s/JjSOkUKsAb",
+      "apk直链": "https://aka.doubaocdn.com/s/4upAPgY4tz",
+      "要点": "语音 Rate 0→1；走路手臂摆幅 4.4→4.7 + |sin|^0.85 保号缓动；第3类判据 6 条落地并 6/6 PASS"
+    },
+    {
+      "版本": "1.71",
+      "时间": "2026-12-02 07:59",
+      "exe字节": 42464256,
+      "apk字节": 40080767,
+      "exe直链": "https://aka.doubaocdn.com/s/xungn0buBK",
+      "apk直链": "https://aka.doubaocdn.com/s/VGnqhNtZZi",
+      "要点": "9 张触边立绘补 2px 透明边，形象评审 A6 触边 9→0、A1/A8 全 PASS；_bundle 里 .bak 从资源包清出（res 257→255），exe 略小 1.4KB"
+    },
+    {
+      "版本": "1.67",
+      "时间": "2026-12-01 08:33",
+      "exe字节": 42451456,
+      "apk字节": 40080767,
+      "exe直链": "https://aka.doubaocdn.com/s/5UzgKhPcbA",
+      "apk直链": "https://aka.doubaocdn.com/s/Lv4LkenTz9",
+      "要点": "换表情前先量轮廓：表情整图与立绘轮廓宽/高差超 15%/6% 就不换（8、9 号实测 61 vs 106 被拦），桌面换表情不再跳；两页发到 167"
+    },
+    {
+      "版本": "1.66",
+      "时间": "2026-12-01 07:35",
+      "exe字节": 42450432,
+      "apk字节": 40080767,
+      "exe直链": "https://aka.doubaocdn.com/s/X45p7iLPMT",
+      "apk直链": "https://aka.doubaocdn.com/s/x9BLtwBCL1",
+      "要点": "手机端 /tts 加本机短句快路（≤12字走 SAPI wav，预热 105–128ms，冷启 130ms），长句仍走 edge；apk 里清掉 mount_unicorn.png.bak（包 40,433,106→40,080,767）；两页发到 166"
+    },
+    {
+      "版本": "1.65",
+      "时间": "2026-11-28 20:05",
+      "exe字节": 42451456,
+      "apk字节": 40433106,
+      "exe_sha256_16": "4D06F31ACE7ECE19",
+      "apk_sha256_16": "FFEC44871C2AF569",
+      "exe直链": "https://aka.doubaocdn.com/s/45K6UHtw9c",
+      "apk直链": "https://aka.doubaocdn.com/s/CeaNve37Uq",
+      "要点": "坐骑升级为高大上银白独角兽：14 张骑乘融合图全部重绘换皮（银白珠光+墨蓝丝绒银绣鞍）并统一裁切入库，手机端 mount_unicorn.png 换成同一只（去白底去白边去地面投影，738×600）；骑乘步态沿用 v1.63/1.64"
+    },
+    {
+      "版本": "1.64",
+      "时间": "2026-11-28 19:30",
+      "exe字节": 42711552,
+      "apk字节": 40088959,
+      "exe_sha256_16": "606CD744C8F7D7E1",
+      "apk_sha256_16": "2F1B7BABBF00ACA7",
+      "exe直链": "https://aka.doubaocdn.com/s/7z39ynVyJf",
+      "apk直链": "https://aka.doubaocdn.com/s/eJ9ugD7Jr4",
+      "要点": "手机端坐骑换独角兽（mount_unicorn.png），骑乘步态改成里程无关的落蹄节奏：一步一落蹄、落地压腾空抬加俯仰 3.2°，幅度按身高 2% 折算"
+    },
+    {
+      "版本": "1.63",
+      "时间": "2026-11-28 19:20",
+      "exe字节": 42711552,
+      "apk字节": 40088959,
+      "exe_sha256_16": "606CD744C8F7D7E1",
+      "apk_sha256_16": "2F1B7BABBF00ACA7",
+      "exe直链": "https://aka.doubaocdn.com/s/LQzWYjSX8m",
+      "apk直链": "https://aka.doubaocdn.com/s/C8tueHn4Vt",
+      "要点": "骑乘步态重做：相位改按实际走过的距离推（一步一落蹄），移动速度跟步态相位分段（落蹄快/腾空慢），再叠俯仰4.6°+剪切4.2°+压弹；14 张骑图全换独角兽白龙马并瘦身；新增 --dumpride 步态自检口"
+    },
+    {
+      "版本": "1.62",
+      "时间": "2026-11-28 12:56",
+      "exe字节": 37257728,
+      "apk字节": 40088959,
+      "exe_sha256_16": "39518a4373fcb402",
+      "apk_sha256_16": "7d6d04adecb2d0ec",
+      "exe直链": "https://aka.doubaocdn.com/s/lAVf5UVusp",
+      "apk直链": "https://aka.doubaocdn.com/s/zAGbVpfpgh",
+      "要点": "形象白边根治（199 张反解白底混色+收毛边，face_1 42.8%→1.7%）＋渲染侧 Defringe；走路加腰胯反向带与上身起伏的次生动作，A8 14/14；_bundle 清 311 个备份 exe 回到 35.5MB"
+    },
+    {
+      "版本": "1.61",
+      "时间": "2026-11-28 12:35",
+      "exe字节": 39286272,
+      "apk字节": 40088959,
+      "exe_sha256_16": "0a0d5f9e2ab21fbe",
+      "apk_sha256_16": "cc8070861e8d6844",
+      "exe直链": "https://aka.doubaocdn.com/s/UVeOddTH9c",
+      "apk直链": "https://aka.doubaocdn.com/s/w8sV7FYSVX",
+      "要点": "走路八帧重做：立绘按髋线分腿交替外摆/抬脚，长裙走摆裙档，A8 14/14 PASS；避让改为站前台窗口一侧、脚踩窗口底边，两侧放不下才贴边偷看，回桌面滑回原位"
+    },
+    {
+      "版本": "1.60",
+      "时间": "2026-11-28 11:59",
+      "exe字节": 30788608,
+      "apk字节": 40088959,
+      "exe_sha256_16": "248d997e1d1fd5e7",
+      "apk_sha256_16": "7a676e8f0f16081b",
+      "exe直链": "https://aka.doubaocdn.com/s/uVgPm88YVH",
+      "apk直链": "https://aka.doubaocdn.com/s/2RoSThUOlg",
+      "要点": "复现轮出的真修：按钮栏间距 7→10px（Q-179 关）；帧调度 P6 分站姿/骑乘档（Q-185 关）；唱法判据改三声型口径（Q-186 关）"
+    },
+    {
+      "版本": "1.59",
+      "时间": "2026-11-28 11:46",
+      "exe字节": 30788608,
+      "apk字节": 40088959,
+      "exe_sha256_16": "463606004169c9e9",
+      "apk_sha256_16": "cb0a1239c792a197",
+      "exe直链": "https://aka.doubaocdn.com/s/s4k58Kf7oz",
+      "apk直链": "https://aka.doubaocdn.com/s/nLpCq9izhn",
+      "要点": "手机端一个键多功能的按键改成点开可选（换形象 14 个、坐骑 7 项、动作单条直接做），不再按一个换一个；新面板挂在 window 上，跨脚本块可用；res=272"
+    },
+    {
+      "版本": "1.58",
+      "时间": "2026-11-28 12:25",
+      "exe字节": 30788608,
+      "apk字节": 40084863,
+      "exe_sha256_16": "50a7adf96a9dc1dc",
+      "apk_sha256_16": "80b9cd0f4a9e37fe",
+      "exe直链": "https://aka.doubaocdn.com/s/OPhAJV44Xg",
+      "apk直链": "https://aka.doubaocdn.com/s/li4R2ZoXCb",
+      "要点": "4/9 号 8 张表情整图按新头身重做（头身比 7.16–7.38），exprOk 恢复全开；res=272"
+    },
+    {
+      "版本": "1.57",
+      "时间": "2026-11-28 12:05",
+      "exe字节": 29844992,
+      "apk字节": 40084863,
+      "exe_sha256_16": "d894cd3c222be8fe",
+      "apk_sha256_16": "4e897f516e52e999",
+      "exe直链": "https://aka.doubaocdn.com/s/VkU2h9urmx",
+      "apk直链": "https://aka.doubaocdn.com/s/4B35leNzYK",
+      "要点": "问句抬升 +7Hz；走路抬腿 4.6px、手臂 4.4px；exprOk 只留 5/8/10（4、9 表情整图比例未跟随新头身）；话术+2、知识+3"
+    },
+    {
+      "版本": "1.56",
+      "时间": "2026-11-28 11:40",
+      "exe字节": 29844992,
+      "apk字节": 40084863,
+      "exe_sha256_16": "a7ed3f64b5a80a9b",
+      "apk_sha256_16": "3133f75959457559",
+      "exe直链": "https://aka.doubaocdn.com/s/w8wu9Dizgs",
+      "apk直链": "https://aka.doubaocdn.com/s/9Puc2pW1OK",
+      "要点": "形象 A1 全清：face_3/4/9 缩头到 7.27/7.30/7.17，A1 14/14 PASS；素材随资源包重新打进 exe（res=264）"
+    },
+    {
+      "版本": "1.55",
+      "时间": "2026-11-28 11:20",
+      "exe字节": 29481984,
+      "apk字节": 40084863,
+      "exe_sha256_16": "60c68463652f908e",
+      "apk_sha256_16": "9e3538099a1af59e",
+      "exe直链": "https://aka.doubaocdn.com/s/fvb9H8tVFC",
+      "apk直链": "https://aka.doubaocdn.com/s/vpopWUfrOI",
+      "要点": "形象 A1 头身比局部缩放（face_7 10.24→7.05、face_11 9.60→7.26、face_8 10.12→测不到头高）；新增头身修正.py 与 DPI对齐判据.py；口型 viseme 停留 2-4 帧"
+    },
+    {
+      "版本": "1.53",
+      "时间": "2026-11-27 20:40",
+      "exe字节": 28853248,
+      "apk字节": 40084863,
+      "exe_sha256_16": "9c78ba6ee17d0d18",
+      "exe直链": "https://aka.doubaocdn.com/s/UZbzifUQWg",
+      "apk直链": "https://aka.doubaocdn.com/s/M2GOCBUTnL",
+      "要点": "短句(≤12字)接本机 SAPI，预热后 65ms；长句仍 edge；语音_本地短句.txt 写 off 可关"
+    },
+    {
+      "版本": "1.52",
+      "时间": "2026-11-27 20:15",
+      "exe字节": 28852224,
+      "apk字节": 40084863,
+      "exe_sha256_16": "03d5fa87fb308d48",
+      "exe直链": "https://aka.doubaocdn.com/s/AeWKwUufBP",
+      "apk直链": "https://aka.doubaocdn.com/s/9TecNsxTJM",
+      "要点": "常驻 sayd 合成进程，新句子开口 2.9s→1.5s"
+    },
+    {
+      "版本": "1.51",
+      "时间": "2026-11-27 19:52",
+      "exe字节": 28849664,
+      "apk字节": 40084863,
+      "exe_sha256_16": "4d778d1b837b410a",
+      "exe直链": "https://aka.doubaocdn.com/s/a9KFKSsy3o",
+      "apk直链": "https://aka.doubaocdn.com/s/UuAZLTbBMn",
+      "要点": "语音预热缓存键与播放键合并，启动预烤常用短句+话术前30句"
+    },
+    {
+      "版本": "1.50",
+      "时间": "2026-11-27 19:15",
+      "电脑": {
+        "字节": 28848640,
+        "sha256": "c9d96259166c98e4"
+      },
+      "手机": {
+        "字节": 40084863,
+        "sha256": "待补",
+        "备注": "versionCode=150 / versionName=1.50"
+      },
+      "内容": "犯困语速 -11%、走路摆幅 0.86；承接 v149 生活动作接回"
+    },
+    {
+      "版本": "1.49",
+      "时间": "2026-11-27 07:30",
+      "电脑": {
+        "字节": 28866560,
+        "sha256": "27b4743760c80b0f"
+      },
+      "手机": {
+        "字节": 40084863,
+        "sha256": "2d5a375c7a5aad27",
+        "备注": "versionCode=149 / versionName=1.49"
+      },
+      "内容": "生活动作全部接回：飞、御剑、跳舞、喝一口、看电视、滑板、轮滑；坐骑与大小调节不变"
+    },
+    {
+      "版本": "1.48",
+      "时间": "2026-11-26 14:50",
+      "电脑": {
+        "字节": 28865024
+      },
+      "手机": {
+        "字节": 40084863,
+        "sha256": "aaf30529cb64c3c0"
+      }
+    },
+    {
+      "版本": "1.47",
+      "时间": "2026-11-26 07:43",
+      "电脑": {
+        "字节": 28864000,
+        "sha256": "待补"
+      },
+      "手机": {
+        "字节": 40084863,
+        "sha256": "3aab1fc5620f493f",
+        "备注": "vc147 未发版"
+      }
+    },
+    {
+      "版本": "0.109",
+      "时间": "2026-11-22 17:26",
+      "电脑": {
+        "字节": 9933824,
+        "sha256": "ac443bc9fc93ac59"
+      },
+      "手机": {
+        "字节": 8183886,
+        "sha256": "d57214c7961f9510",
+        "versionCode": 109
+      },
+      "线上": {
+        "清单页": "app_17hpue26uuw",
+        "落地页": "app_17jdxkgf27q",
+        "data_ver": 109,
+        "exe": "https://aka.doubaocdn.com/s/YYpBAUhywv",
+        "apk": "https://aka.doubaocdn.com/s/r0KMBnpwg9"
+      },
+      "说明": "修点歌卡死/无声：DaoBridge 异步播放 + 媒体音量通道；JS 接 __daoSong 回调"
+    },
+    {
+      "版本": "1.13",
+      "时间": "2026-11-23 10:36",
+      "电脑": {
+        "字节": 9945600,
+        "sha256": "a121eeb3fc8afc36"
+      },
+      "手机": {
+        "字节": 13054490,
+        "sha256": "28b51b737ae0fe2f",
+        "versionCode": 113
+      },
+      "线上": {
+        "清单页": "app_17hpue26uuw",
+        "落地页": "app_17jdxkgf27q",
+        "data_ver": 113,
+        "exe": "https://aka.doubaocdn.com/s/3GIepybKBq",
+        "apk": "https://aka.doubaocdn.com/s/RYWfDNRHzd"
+      },
+      "说明": "v113：陈述句句末 -2Hz 降调、走路停步惯性 0.10、掉帧不补帧（相位单次≤1.1格）、好奇(5)配开心脸"
+    },
+    {
+      "版本": "1.14",
+      "时间": "2026-11-23 13:59",
+      "电脑": {
+        "字节": 9949184,
+        "sha256": "624ee46d51caaa15"
+      },
+      "手机": {
+        "字节": 13054490,
+        "sha256": "e5212b6b1ef90258",
+        "versionCode": 114
+      },
+      "线上": {
+        "清单页": "app_17hpue26uuw",
+        "落地页": "app_17jdxkgf27q",
+        "data_ver": 114,
+        "exe": "https://aka.doubaocdn.com/s/iawt24zMmZ",
+        "apk": "https://aka.doubaocdn.com/s/OZIeZGhMsA"
+      },
+      "说明": "v114：修手机端浮窗画面扭曲——drawWarp 头部侧倾改按头宽(0.35w×0.45)计算并 ±0.05w 封顶；挥手位移按 0.022w / 0.030h 像素封顶（原 0.055w/0.075h 在 180px 高的小立绘下会把手臂抻长、手折到脸边）"
+    },
+    {
+      "版本": "1.15",
+      "时间": "2026-11-24 09:23",
+      "电脑": {
+        "字节": 9946112,
+        "sha256": "353a6b5cdb3ec49b"
+      },
+      "手机": {
+        "字节": 13054490,
+        "sha256": "e5212b6b1ef90258",
+        "versionCode": 114
+      },
+      "说明": "v115：第3类落地——pet.cs 余摆阻尼(0.86) + rigSum 归一化 3.76；三分钟档母带降到 LUFS -16.03 / TP -1.78"
+    },
+    {
+      "版本": "117",
+      "时间": "2026-11-25 08:12",
+      "内容": "桌面端走路摆动相位接帧号；推广配图去粉边；骨头参数外置 bones.json"
+    },
+    {
+      "版本": "178",
+      "时间": "2026-12-02 20:45",
+      "内容": "立绘轮廓白边向内取色修掉（锯齿白带/脚下白斑消失）；_bundle 误拷 138 张 apk 散图清出（res 301→257）；apk 用洁净素材重打"
+    },
+    {
+      "版本": "179",
+      "时间": "2026-12-02 20:56",
+      "内容": "手机端坐骑跟手：mountImgs 按 mountState 取图（祥云/木马/飞剑/小鹿/纸鹤不再永远独角兽）；骑乘改骑 ride_<sp>.png 跨坐立绘，人高=坐骑0.72，鞍面锚定；选完坐骑当场骑上"
+    },
+    {
+      "版本": "180",
+      "时间": "2026-12-02 21:03",
+      "内容": "六只坐骑鞍面各自标定（祥云0.15/木马0.44/飞剑0.24/小鹿0.34/纸鹤0.22/独角兽0.30）+ 横向 dx；骑姿臀线按形象 RIDE_SEAT，木马不再骑在脖子上；动作判据 E12/LAYERMOTION/EASE 全 PASS"
+    },
+    {
+      "版本": "181",
+      "时间": "2026-12-02 21:24",
+      "内容": "桌面外观菜单加「坐骑」六选一并写注册表 MountIdx；桌面 RideArt 分支改手机同一套几何（马高 0.86 身高/马顶 -0.94、人高 0.72 马高、RIDE_SEAT 落鞍、MOUNT_DX 横移）；selfcheck_mount_1..5 抓帧核过，动作 12/12、5/5、9/9 与 A3 全清"
+    },
+    {
+      "版本": "182",
+      "时间": "2026-12-02 22:10",
+      "内容": "骑姿：量各坐骑 PNG 上轮廓背线定鞍面（0.13/0.28/0.33/0.34/0.40），木马与小鹿只画腰以上并对齐背线，云/剑/鹤全幅下沉 5%；人高木马 0.95、小鹿 0.80 马高；桌面与手机同步，node --check rc=0，动作 12/12、分层 5/5、缓动 9/9、A3 全清、打包 6/6"
+    },
+    {
+      "版本": "183",
+      "时间": "2026-12-02 22:30",
+      "内容": "用图像大模型出「人+坐骑」整图（木马 ridefh8、小鹿 ridefd8），白底抠净（低饱和高亮灌水抠图+羽化），桌面 RideFuseMountArt 与手机 fuseImg 接入，species 8 命中、其余形象回退拼合；判据 12/12、5/5、9/9、A3 全清、打包 6/6"
+    },
+    {
+      "版本": "186",
+      "时间": "2026-12-03 18:30",
+      "内容": "更新轮补当日八项：语音长句语速三档（26–45 字 +3、≥46 字 +4，预热与播放同档）、表情笑帧映射 8 步 7 帧 2/2/2/1；APP_VER/HTML_VER/vc 全 186，exe 48706048B、apk 48023231B，两页重发 finished"
+    }
+  ],
+  "versions": [
+    {
+      "版本": "1.77",
+      "versionName": "1.77",
+      "versionCode": 177,
+      "时间": "2026-12-02 20:20",
+      "要点": "形象：白边清理（轮廓色向内取色 + 收边羽化），白边判据落地；手机端 1.68 那圈锯齿白边即此",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42838528，重启后 /ping 回 OK|道|177|192.168.2.116|8848、/ver 回 VER|177",
+        "apk 版本": "aapt2 versionCode=177 versionName=1.77，41,309,567 B，包内 dao.html HTML_VER 177",
+        "两页上线": "release-get finished ×2（清单 7714679860162350099 / 落地 7714679862824602625）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/rhMUvZUXsr",
+      "apk直链": "https://aka.doubaocdn.com/s/jpo42NIyNB",
+      "内容": "把立绘轮廓上那圈亮白边去掉：边界亮白像素改从内侧取色，再收 1px、羽化 1px；换完 154 张图重打包"
+    },
+    {
+      "版本": "1.76",
+      "versionName": "1.76",
+      "versionCode": 176,
+      "时间": "2026-12-02 19:30",
+      "要点": "转身单开 0.18s 曲线轴（过半翻面、压窄 26%）；A2 缩略五官判据落地"
+    },
+    {
+      "versionCode": 175,
+      "versionName": "1.75",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42721280 res=255, /ping 回 OK|道|175|192.168.2.116|8848",
+        "apk 版本": "aapt2 vc175/1.75, 40080767 B, 包内 dao.html HTML_VER 175",
+        "两页上线": "release-get finished x2 (清单 7714657549823397120 / 落地 7714657451887938555)"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/b0svQV6mWl",
+      "apk直链": "https://aka.doubaocdn.com/s/l9pqwFb1Du",
+      "内容": "动作优化：走路手臂加 0.39rad 错相位（不再和腿死反相）、摆幅改随速度 3.9+0.8x；语音短句 Rate=2、口型估算 176ms/字；第4类二轮判据 7/7 PASS"
+    },
+    {
+      "versionCode": 174,
+      "versionName": "1.74",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK 42721280 B res=255，/ver 与 /ping 回 174",
+        "apk 版本": "aapt2 vc174/1.74，40080767 B，HTML_VER 174，CN=Dao，dex 142416，3 adp，无 .bak",
+        "两页上线": "release-get finished ×2（清单 7714654536459783422 / 落地 7714654540755159996）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/kHuAaGjso4",
+      "apk直链": "https://aka.doubaocdn.com/s/TVhqHtNbUE",
+      "内容": "动作优化：长裙/长发改用更大的下摆摆幅，八帧不再几乎静止；形象侧 A1/A3/A6/A8 复测全 PASS，白边残留最高 face_1 1.7%"
+    },
+    {
+      "versionCode": 173,
+      "versionName": "1.73",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK，42664448 B，/ver 与 /ping 均回 173",
+        "apk 版本": "aapt2 vc173/1.73，40080767 B，dao.html HTML_VER 173，dex 142416，3 adp，无 .bak",
+        "两页上线": "release-get finished ×2（清单 7714652354038025402 / 落地 7714652269636258746）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/mt0Oij0Y9j",
+      "apk直链": "https://aka.doubaocdn.com/s/bXFuAprTFQ",
+      "内容": "表情收口：9 号表情重画后与立绘同高同宽，开心/难过/生气/睡觉四张全部启用；4 号表情归一到立绘等高"
+    },
+    {
+      "versionCode": 172,
+      "versionName": "1.72",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42464256，/ver VER|172",
+        "apk 版本": "aapt2 vc172/1.72，40080767 B，dao.html 1,735,841 B / HTML_VER 172，apksigner CN=Dao",
+        "两页上线": "release-get finished ×2（清单 7714632600329882881 / 落地 7714632595711544325）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/JjSOkUKsAb",
+      "apk直链": "https://aka.doubaocdn.com/s/4upAPgY4tz",
+      "内容": "桌面端：SAPI 短句语速放回常速；走路手臂摆幅加大并加缓动，端点不再瞬断。手机端同步改版本号与包内页面版本"
+    },
+    {
+      "ver": 127,
+      "date": "2026-11-25",
+      "title": "多坐骑 5 只（含飞剑）",
+      "apk": 17087029,
+      "apk_link": "https://aka.doubaocdn.com/s/LuIdd5Ijkx",
+      "exe_link": "https://aka.doubaocdn.com/s/PelVm7oLLD",
+      "pages": [
+        "app_17hpue26uuw",
+        "app_17jdxkgf27q"
+      ]
+    },
+    {
+      "ver": 128,
+      "date": "2026-11-25",
+      "title": "点它别乱跑（走路=原地迈步）",
+      "apk": 17087029,
+      "apk_link": "https://aka.doubaocdn.com/s/ZWSGwOBg5X",
+      "exe_link": "https://aka.doubaocdn.com/s/RvIjGAfbfs"
+    },
+    {
+      "ver": 129,
+      "date": "2026-11-25",
+      "title": "人物配坐骑（按坐骑各自比例）",
+      "apk": 17087029,
+      "apk_link": "https://aka.doubaocdn.com/s/D1KIDyBZdU",
+      "exe_link": "https://aka.doubaocdn.com/s/SQr5MkWbQb"
+    },
+    {
+      "ver": 130,
+      "date": "2026-11-25",
+      "title": "语音/对话/实时语音升级 + 坐骑自主",
+      "apk": 17087029,
+      "apk_link": "https://aka.doubaocdn.com/s/kCZwQFUyD4",
+      "exe": 13681664,
+      "exe_link": "https://aka.doubaocdn.com/s/RrFpjWijzq"
+    },
+    {
+      "ver": 136,
+      "date": "2026-11-25",
+      "title": "形象补齐：走路不再乱走/滑步",
+      "apk": 29065505,
+      "apk_link": "https://aka.doubaocdn.com/s/DtYKgapMJM",
+      "exe": 13707776,
+      "exe_link": "https://aka.doubaocdn.com/s/Cnf1l8Ior4",
+      "pages": [
+        "app_17hpue26uuw",
+        "app_17jdxkgf27q"
+      ]
+    },
+    {
+      "ver": 137,
+      "date": "2026-11-26",
+      "title": "手机悬浮窗放大+形象坐骑同步+会走会飞+网页更新检查",
+      "apk": 29065505,
+      "apk_link": "https://aka.doubaocdn.com/s/vvpEr6hTIJ",
+      "exe": 13707776,
+      "exe_link": "https://aka.doubaocdn.com/s/WOTOC311ae",
+      "pages": [
+        "app_17hpue26uuw",
+        "app_17jdxkgf27q"
+      ]
+    },
+    {
+      "ver": 138,
+      "date": "2026-11-26",
+      "title": "悬浮窗与 App 形象真机对齐",
+      "apk": 29065505,
+      "apk_link": "https://aka.doubaocdn.com/s/QnewAqhfga",
+      "exe": 13707776,
+      "exe_link": "https://aka.doubaocdn.com/s/FE7Q2fZVoU",
+      "pages": [
+        "app_17hpue26uuw",
+        "app_17jdxkgf27q"
+      ]
+    },
+    {
+      "ver": 139,
+      "date": "2026-11-26",
+      "title": "八帧走路真迈步（6/7 号）",
+      "apk": 31246217,
+      "apk_link": "https://aka.doubaocdn.com/s/SNZC9azVZP",
+      "exe": 14440448,
+      "exe_link": "https://aka.doubaocdn.com/s/VD9RhyLfuC",
+      "pages": [
+        "app_17hpue26uuw",
+        "app_17jdxkgf27q"
+      ]
+    },
+    {
+      "版本": 140,
+      "exe": 14438912,
+      "apk": 31242121,
+      "exe链接": "https://aka.doubaocdn.com/s/vOZ4r4KyTr",
+      "apk链接": "https://aka.doubaocdn.com/s/qn2DBTSnP6",
+      "说明": "生活动作只留骑坐骑；电视/喝茶/跳舞/转身/飞/御剑/滑板/轮滑与客厅/花丛/云海/海边场景下线；贴边探头防抖",
+      "时间": "2026-11-25 20:50",
+      "exe_link": "https://aka.doubaocdn.com/s/vOZ4r4KyTr",
+      "apk_link": "https://aka.doubaocdn.com/s/qn2DBTSnP6"
+    },
+    {
+      "版本": 141,
+      "exe": "F:\\Daodao\\道.exe",
+      "apk": "F:\\Daodao\\道.apk",
+      "exe_link": "https://aka.doubaocdn.com/s/Fali2ly4Jv",
+      "apk_link": "https://aka.doubaocdn.com/s/426Klj5RoP",
+      "exe链接": "https://aka.doubaocdn.com/s/Fali2ly4Jv",
+      "apk链接": "https://aka.doubaocdn.com/s/426Klj5RoP",
+      "说明": "桌面端：坐骑改画在身前、按身高0.70定尺的真马；兜底椭圆小兽（像蜗牛）删除；清掉无人调用的御剑/跳舞绘制代码",
+      "时间": "2026-11-25 21:05"
+    },
+    {
+      "版本": 142,
+      "exe": "F:\\Daodao\\道.exe",
+      "apk": "F:\\Daodao\\道.apk",
+      "exe_link": "https://aka.doubaocdn.com/s/Y8dVlmWSQH",
+      "apk_link": "https://aka.doubaocdn.com/s/2Uq3YvtbdO",
+      "exe链接": "https://aka.doubaocdn.com/s/Y8dVlmWSQH",
+      "apk链接": "https://aka.doubaocdn.com/s/2Uq3YvtbdO",
+      "说明": "手机悬浮窗放大到 20% 屏高（球 56dp）；加表情系统（expr_<序号>_happy/sad/angry/sleep，22 点后困脸）；单击轮演招手/点头/小跳/蹲下并带表情",
+      "时间": "2026-11-25 21:12"
+    },
+    {
+      "版本": 143,
+      "exe": "F:\\Daodao\\道.exe",
+      "apk": "F:\\Daodao\\道.apk",
+      "exe_link": "https://aka.doubaocdn.com/s/meCX7PfmYT",
+      "apk_link": "https://aka.doubaocdn.com/s/xxKayGhFZ4",
+      "exe链接": "https://aka.doubaocdn.com/s/meCX7PfmYT",
+      "apk链接": "https://aka.doubaocdn.com/s/xxKayGhFZ4",
+      "说明": "桌面端：立绘统一硬边（alpha 夹 0/255 + 剔洋红残留）去掉粉毛；立绘先预缩到显示尺寸再 1:1 切片，切片不再重复采样；走路/小跑时不铺脚下景，避免景跟着窗口滑成贴片",
+      "时间": "2026-11-25 21:21"
+    },
+    {
+      "版本": 144,
+      "exe": 21585408,
+      "apk": 38585449,
+      "exe_link": "https://aka.doubaocdn.com/s/zOrhwIUbuK",
+      "apk_link": "https://aka.doubaocdn.com/s/H8ZktvVVCI",
+      "exe链接": "https://aka.doubaocdn.com/s/zOrhwIUbuK",
+      "apk链接": "https://aka.doubaocdn.com/s/H8ZktvVVCI",
+      "说明": "桌面改逐像素 alpha（软边/抗锯齿回来，无粉毛无锯齿）；挥手换整张抬手立绘，不再切 48 条横带硬推；DIB 段缓存 + 每帧直推上屏；落点取最近整像素",
+      "时间": "2026-11-25 21:55"
+    },
+    {
+      "版本": 145,
+      "exe": 26413568,
+      "apk": 38585449,
+      "exe_link": "https://aka.doubaocdn.com/s/MWp2UcMjtT",
+      "apk_link": "https://aka.doubaocdn.com/s/UrjlJ4Ke2T",
+      "exe链接": "https://aka.doubaocdn.com/s/MWp2UcMjtT",
+      "apk链接": "https://aka.doubaocdn.com/s/UrjlJ4Ke2T",
+      "说明": "桌面坐骑改真骑姿立绘 ride_0~13（腿分开坐、臀按 RIDE_SEAT 落鞍面、人左移 0.045 身高坐到鞍心、马在人后），exe 内嵌骑姿素材",
+      "时间": "2026-11-26 00:05"
+    },
+    {
+      "versionCode": 168,
+      "versionName": "1.68",
+      "验证": "2026-12-01",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42460672",
+        "apk 版本": "aapt2 versionCode=168 versionName=1.68",
+        "两页上线": "release-get finished ×2（清单 7714283295194664180 / 落地 7714283307836558584）"
+      },
+      "内容": "GC SustainedLowLatency；noteTimer 20s→60s；语速 +4%；走路触地 1.6px；难过按图切"
+    },
+    {
+      "versionCode": 169,
+      "versionName": "1.69",
+      "验证": "2026-12-01",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42460672，ping 回 OK|道|169",
+        "apk 版本": "aapt2 versionCode=169 versionName=1.69，40,080,767 B，包内 dao.html 1,735,841 B / LF 2858",
+        "两页上线": "release-get finished ×2（清单 7714323415729146907 / 落地 7714323478484323584）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/wP7ENcsajf",
+      "apk直链": "https://aka.doubaocdn.com/s/AKvo8MMuNQ",
+      "内容": "手机页 UI 修：气泡压左上名牌改成贴右侧窄气泡（#bubble.rs，尾指回人）；toast 从 bottom:140px 抬到 214px，不再压住「戳我一下，我就理你」"
+    },
+    {
+      "versionCode": 170,
+      "versionName": "1.70",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "face_12": "头身比 8.16→7.15，补 2px 边，A1 14/14 PASS，A6 回到 9 张",
+        "exe": "BUILD_OK size=42606592，/ver VER|170",
+        "两页": "release finished ×2（7714486580362628025 / 7714486363911179267）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/K8XVOKvxJ3",
+      "apk直链": "https://aka.doubaocdn.com/s/1qK4gHM7Ft",
+      "内容": "face_12（黑发少年立绘）头身比从 8.16 拉回 7.15：以颈部为支点把头放大 1.11 倍再补 2px 透明边，A1 由 13/14 变 14/14"
+    },
+    {
+      "versionCode": 171,
+      "versionName": "1.71",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "素材": "A6 触边 9→0；A1 14/14 PASS；A8 14/14；A3 0",
+        "exe 编译": "BUILD_OK size=42464256 res=255，/ver 回 VER|171",
+        "apk 与两页": "aapt2 vc171/1.71，40,080,767 B；两页 finished（7714488925364177912 / 7714488990510402542）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/xungn0buBK",
+      "apk直链": "https://aka.doubaocdn.com/s/VGnqhNtZZi",
+      "内容": "形象素材收口：9 张历史触边立绘补透明边；无可见外观变化"
+    },
+    {
+      "versionCode": 178,
+      "versionName": "1.78",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "素材": "形象去白边 v0.4 处理后 A1 14/14 PASS、A6 触边 0、A8 14/14；_bundle 清出 138 张散图 res 301→257",
+        "exe 编译": "BUILD_OK size=42311168 res=257；--dump 出 selfcheck 帧 alpha bbox 非空",
+        "apk 与两页": "aapt2 vc178/1.78，41,596,287 B；打包判据 6/6 PASS；两页 release finished ×2（7714684689093381382 / 7714684669656468482）"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/W05sHOnSAL",
+      "apk直链": "https://aka.doubaocdn.com/s/QQH0xbkmfk"
+    },
+    {
+      "版本": "1.79",
+      "versionName": "1.79",
+      "versionCode": 179,
+      "时间": "2026-12-02 20:56",
+      "要点": "手机端坐骑：按 mountState 点哪只骑哪只；骑乘换跨坐立绘，不再站马背",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42311680 res=257；重启后 /ver 回 VER|179",
+        "apk 版本": "aapt2 vc179/1.79，41,596,287 B；打包判据 6/6 PASS",
+        "两页上线": "release-get finished ×2（7714689822682811418 / 7714689840910978039），data-ver=179"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/B3L3FqenRY",
+      "apk直链": "https://aka.doubaocdn.com/s/hQPIoTQyjk"
+    },
+    {
+      "版本": "1.80",
+      "versionName": "1.80",
+      "versionCode": 180,
+      "时间": "2026-12-02 21:03",
+      "要点": "鞍面按坐骑标高（MOUNT_SEAT/MOUNT_DX）+ 臀线按形象（RIDE_SEAT），修骑在脖子上",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42311680 res=257；重启后 /ver 回 VER|180、/ping 回 OK|道|180",
+        "apk 版本": "aapt2 vc180/1.80，41,596,287 B；打包判据 6/6 PASS",
+        "两页上线": "release-get finished ×2（7714691402227649563 / 7714691349267090464），data-ver=180"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/IcUQ8gQfqp",
+      "apk直链": "https://aka.doubaocdn.com/s/ny41kx2wvz"
+    },
+    {
+      "版本": "1.81",
+      "versionName": "1.81",
+      "versionCode": 181,
+      "时间": "2026-12-02 21:24",
+      "要点": "桌面端坐骑菜单（六选一，注册表记忆）+ 桌面骑乘几何与手机对齐（马高 0.86 身高、人=马 0.72、鞍面按坐骑）",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42313728 res=257；重启后 /ver 回 VER|181、/ping 回 OK|道|181",
+        "apk 版本": "aapt2 vc181/1.81，41,596,287 B；打包判据 6/6 PASS",
+        "两页上线": "release-get finished ×2（7714696813999639738 / 7714696825708563729），data-ver=181"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/FeVCpfp3Y4",
+      "apk直链": "https://aka.doubaocdn.com/s/D1sVaqoosV"
+    },
+    {
+      "版本": "1.82",
+      "versionName": "1.82",
+      "versionCode": 182,
+      "时间": "2026-12-02 22:10",
+      "要点": "骑姿返工：鞍面按坐骑轮廓实测重定（木马 0.33/小鹿 0.34/祥云 0.13/飞剑 0.28/纸鹤 0.40），兽形坐骑（木马、小鹿）只贴腰以上、腰线压背线，腿交给坐骑身子挡住；云/剑/鹤整体下沉 5% 让靴子落面；两头同一套参数",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=42313728 res=257；重启后 /ver 回 VER|182、/ping 回 OK|道|182",
+        "apk 版本": "aapt2 vc182/1.82，41,596,287 B；打包判据 6/6 PASS",
+        "两页上线": "release-get finished ×2（7714708234707651597 / 7714708262646795542），data-ver=182"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/50kWb7yhIL",
+      "apk直链": "https://aka.doubaocdn.com/s/fcmrG4M0gv"
+    },
+    {
+      "版本": "1.83",
+      "versionName": "1.83",
+      "versionCode": 183,
+      "时间": "2026-12-02 22:30",
+      "要点": "木马/小鹿改走大模型整图（ridefh8/ridefd8，人马一体）：真正跨坐、腿分两侧、比例由模型保证；缺图形象仍走拼合回退；手机端同步加载 ridef{h,d}8.png",
+      "验证": "2026-12-02",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=45751296 res=259；重启后 /ver 回 VER|183、/ping 回 OK|道|183",
+        "apk 版本": "aapt2 vc183/1.83，45,037,055 B；打包判据 6/6 PASS",
+        "两页上线": "release-get finished ×2（7714712711275580594 / 7714712824383998985），data-ver=183"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/J4fDcqBlmC",
+      "apk直链": "https://aka.doubaocdn.com/s/cWHJhVJG1x"
+    },
+    {
+      "版本": "1.85",
+      "versionName": "1.85",
+      "versionCode": 185,
+      "时间": "2026-12-03 09:31",
+      "要点": "五只坐骑统一「人+坐骑」整图（新增祥云 ridefc8 / 飞剑 ridefs8 / 纸鹤 ridefp8，飞剑横长按 94% 宽夹取）；条带加法层总量封顶 amp*0.30f（下限 1.2px）+ 手臂幅值硬上界 8px",
+      "验证": "2026-12-03",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=48739328 res=262；--dump 出帧无裂口；/ping 回 OK|道|185",
+        "apk 版本": "aapt2 versionCode=185 versionName=1.85，48,023,231 B；打包判据 6/6 PASS；签名 v1/v2/v3 均 true",
+        "两页上线": "release-get finished ×2（清单 7714883637641153557 / 落地 7714883483227753474），线上抽查 ver=185、短链 fxa26cg3pb / XJJFNrFwqw"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/fxa26cg3pb",
+      "apk直链": "https://aka.doubaocdn.com/s/XJJFNrFwqw",
+      "内容": "坐骑整图三只补齐 + 加法层封顶；1.84 打包中断从未上线，本轮一并补上",
+      "内容真验": "0/3（7 天内补）"
+    },
+    {
+      "版本": "1.86",
+      "versionName": "1.86",
+      "versionCode": 186,
+      "时间": "2026-12-03 18:30",
+      "要点": "语音长句语速按长度分三档（≤10 字 -1、26–45 字 +3、≥46 字 +4），预热/播放两处同一套档位；表情 exprMap 笑帧映射由 9步/6帧 改成 8步/7帧（2/2/2/1），一轮 0.875 秒",
+      "验证": "2026-12-03",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=48706048 proc=1 res=262",
+        "在线版本": "/ping OK|道|186|192.168.2.116|8848",
+        "apk": "vc=186 vn=1.86 48023231B v1/v2/v3 全 true，打包判据 6/6",
+        "两页": "清单 7715022599998901254 finished；落地 7715022602699967778 finished"
+      }
+    },
+    {
+      "版本": "1.87",
+      "versionName": "1.87",
+      "versionCode": 187,
+      "时间": "2026-12-03 22:54",
+      "要点": "全量 361 张形象素材重做边缘（新建 去杂边.py，剔掉轮廓外圈深灰描边残留，改 182 张，原图备份 _bak\\edgefix_20261203），白边判据 FAIL 28→9、meanM 34.2→28.6；走路判据 B6 改为 code_only() 复判，7/7 全过（朝向跟真实前进方向、转身轴不再翻面）",
+      "验证": "2026-12-03",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=48784384 proc=1 res=262",
+        "在线版本": "/ping APP_VER=187；--dump 重出 selfcheck.png 22:54:41",
+        "apk": "vc=187 vn=1.87 48146111B v2/v3 全 true，打包判据 6/6 PASS",
+        "两页": "清单 7715091055700593914 finished；落地 7715091123605622050 finished"
+      }
+    },
+    {
+      "版本": "1.88",
+      "versionName": "1.88",
+      "versionCode": 188,
+      "时间": "2026-12-04 09:00",
+      "要点": "GetDisplay 改为预乘 alpha（Format32bppPArgb）缩放并加 DAO_NOPREMUL 自检开关；同构建同日 A/B 逐像素差 0，证伪「缩放插值造成暗边」；新建判据 tools\\形象\\预乘合成判据.py（4 项）纳入形象检查",
+      "验证": "2026-12-04",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=48784896 proc=1 res=262",
+        "在线版本": "/ping 前值 187；--dump 重出 selfcheck.png 380x235 20,949B；PREMUL|ring=623|med=22.9|fail=0|PASS；A/B 差 0px",
+        "apk": "vc=188 vn=1.88 48146111B v2/v3 true，打包判据 6/6 PASS",
+        "两页": "清单 7715246044121402371 finished；落地 7715246046385130495 finished"
+      }
+    },
+    {
+      "版本": "1.89",
+      "versionName": "1.89",
+      "versionCode": 189,
+      "时间": "2026-12-04 11:15",
+      "要点": "第3类二轮落地：BoneSway 单顶点骨数按 Spine《权重》上限剪到 4（脚底只掉 0.5~4.8% 幅度）；手臂正弦窗口边界对齐条带分界 16/48~33/48，消掉 1.78px 硬台阶；新建判据 tools\\形象\\蒙皮判据.py（5 项 S1-S5 全 PASS）",
+      "验证": "2026-12-04",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=48785408 proc=1 res=262",
+        "在线版本": "--dump 重出 selfcheck.png 20,940B；走路判据 7/7；形象评审 A3 全清；蒙皮判据 SKIN|dMax=1.53|effBones=4|PASS",
+        "apk": "vc=189 vn=1.89 48146111B v2/v3 true，打包判据 6/6 PASS",
+        "两页": "清单 7715281110426963217 finished；落地 7715281106761878776 finished"
+      }
+    }
+  ],
+  "current": 189,
+  "notes": {
+    "131": "骑姿上鞍：14 张跨坐立绘，臀落鞍位，修坐骑下标越界",
+    "132": "坐骑会动 + 说话口型 + 放歌跳舞（悬浮窗）",
+    "133": "大模型给动作标签（act/mount），窗口照做；带模型兜底挑选",
+    "134": "14 只挥手动作立绘入库；挥手改画真动作图",
+    "135": "hear.py VadGate 端点检测 + pet.cs 唤醒门自适应；判据 V5-1~V5-7 PASS",
+    "136": "修 dump 被单实例锁挡、走路 tripX 逐帧累加、速度超身材、步频拍脑袋、摆幅 4.5%→1.8%、朝向用错变量、巡走 3.2s→29s",
+    "137": "悬浮窗 15% 屏高、App 换形象同步到悬浮窗、走路 12.6dp/秒+腾空漂浮、桌面端修说话发抖；新增网页更新检查 W0~W5",
+    "138": "开机把当前形象推给手机悬浮窗（修 App 与悬浮窗不一致）；真机实测悬浮窗 180x360px、走动+漂浮可测",
+    "139": "6/7 号八帧走路换成真迈步（图像模型重画+切片对齐），A8 由 FAIL 转 PASS",
+    "187": "形象去杂边 + 走路判据修正",
+    "188": "预乘 alpha 缩放 + A/B 证伪暗边",
+    "189": "蒙皮骨数剪枝 + 手臂窗口对齐条带边界"
   }
- },
- "已结算": {},
- "检测": {
-  "时间": "2026-12-04 09:05",
-  "电脑": "188",
-  "apk": "188",
-  "页面": "188",
-  "线上": "188",
-  "手机": "176",
-  "手机上报时间": "2026-12-02 19:56:23",
-  "一致": false,
-  "落后": {
-   "手机": 0
-  }
- },
- "历史": [
-  {
-   "版本": "1.85",
-   "时间": "2026-12-03 09:31",
-   "内容": "五只坐骑统一「人+坐骑」整图（新增祥云 ridefc8 / 飞剑 ridefs8 / 纸鹤 ridefp8，飞剑横长按 94% 宽夹取）；条带加法层总量封顶 amp*0.30f（下限 1.2px）+ 手臂幅值硬上界 8px"
-  },
-  {
-   "版本": "1.77",
-   "时间": "2026-12-02 20:20",
-   "exe字节": 42838528,
-   "apk字节": 41309567,
-   "exe_sha256_16": "4DB007454F8D48E7",
-   "apk_sha256_16": "61EAF5C944346543",
-   "exe直链": "https://aka.doubaocdn.com/s/rhMUvZUXsr",
-   "apk直链": "https://aka.doubaocdn.com/s/jpo42NIyNB",
-   "要点": "立绘去白边：轮廓亮白边按「向内取色」重建（154 张，_bundle 15 + apk 139），再收 1px 羽化 1px；白边判据 EDGEQ 154/154 PASS（改前中位 M31 → 改后 25.9）"
-  },
-  {
-   "版本": "1.74",
-   "时间": "2026-12-02 18:42",
-   "exe字节": 42721280,
-   "apk字节": 40080767,
-   "exe_sha256_16": "80D2C383526D65B2",
-   "apk_sha256_16": "2541D7C7BF7EBAEF",
-   "exe直链": "https://aka.doubaocdn.com/s/kHuAaGjso4",
-   "apk直链": "https://aka.doubaocdn.com/s/TVhqHtNbUE",
-   "要点": "长裙档走路摆幅 0.45→0.95 倍：金发少女 sp10 裙摆 1.0→6.0px、腿区帧差 621→891；青裙 sp13 6.5→10.5px；16 个 .bak 移出 _bundle（res 271→255）"
-  },
-  {
-   "版本": "1.73",
-   "时间": "2026-12-02 18:35",
-   "exe字节": 42664448,
-   "apk字节": 40080767,
-   "exe_sha256_16": "6AF1B63D349610DA",
-   "apk_sha256_16": "7A4598A0A5849A4C",
-   "exe直链": "https://aka.doubaocdn.com/s/mt0Oij0Y9j",
-   "apk直链": "https://aka.doubaocdn.com/s/bXFuAprTFQ",
-   "要点": "9 号（紫袍巫师帽）四张表情按立绘重画，归一 0% 差、补 512 画布，exprOk[9] 重新打开；4 号表情一并归一；_new2 散落副本清出"
-  },
-  {
-   "版本": "1.72",
-   "时间": "2026-12-02 17:16",
-   "exe字节": 42464256,
-   "apk字节": 40080767,
-   "exe_sha256_16": "3E6159BD75DC4E96",
-   "apk_sha256_16": "FE20FBB7F2408331",
-   "exe直链": "https://aka.doubaocdn.com/s/JjSOkUKsAb",
-   "apk直链": "https://aka.doubaocdn.com/s/4upAPgY4tz",
-   "要点": "语音 Rate 0→1；走路手臂摆幅 4.4→4.7 + |sin|^0.85 保号缓动；第3类判据 6 条落地并 6/6 PASS"
-  },
-  {
-   "版本": "1.71",
-   "时间": "2026-12-02 07:59",
-   "exe字节": 42464256,
-   "apk字节": 40080767,
-   "exe直链": "https://aka.doubaocdn.com/s/xungn0buBK",
-   "apk直链": "https://aka.doubaocdn.com/s/VGnqhNtZZi",
-   "要点": "9 张触边立绘补 2px 透明边，形象评审 A6 触边 9→0、A1/A8 全 PASS；_bundle 里 .bak 从资源包清出（res 257→255），exe 略小 1.4KB"
-  },
-  {
-   "版本": "1.67",
-   "时间": "2026-12-01 08:33",
-   "exe字节": 42451456,
-   "apk字节": 40080767,
-   "exe直链": "https://aka.doubaocdn.com/s/5UzgKhPcbA",
-   "apk直链": "https://aka.doubaocdn.com/s/Lv4LkenTz9",
-   "要点": "换表情前先量轮廓：表情整图与立绘轮廓宽/高差超 15%/6% 就不换（8、9 号实测 61 vs 106 被拦），桌面换表情不再跳；两页发到 167"
-  },
-  {
-   "版本": "1.66",
-   "时间": "2026-12-01 07:35",
-   "exe字节": 42450432,
-   "apk字节": 40080767,
-   "exe直链": "https://aka.doubaocdn.com/s/X45p7iLPMT",
-   "apk直链": "https://aka.doubaocdn.com/s/x9BLtwBCL1",
-   "要点": "手机端 /tts 加本机短句快路（≤12字走 SAPI wav，预热 105–128ms，冷启 130ms），长句仍走 edge；apk 里清掉 mount_unicorn.png.bak（包 40,433,106→40,080,767）；两页发到 166"
-  },
-  {
-   "版本": "1.65",
-   "时间": "2026-11-28 20:05",
-   "exe字节": 42451456,
-   "apk字节": 40433106,
-   "exe_sha256_16": "4D06F31ACE7ECE19",
-   "apk_sha256_16": "FFEC44871C2AF569",
-   "exe直链": "https://aka.doubaocdn.com/s/45K6UHtw9c",
-   "apk直链": "https://aka.doubaocdn.com/s/CeaNve37Uq",
-   "要点": "坐骑升级为高大上银白独角兽：14 张骑乘融合图全部重绘换皮（银白珠光+墨蓝丝绒银绣鞍）并统一裁切入库，手机端 mount_unicorn.png 换成同一只（去白底去白边去地面投影，738×600）；骑乘步态沿用 v1.63/1.64"
-  },
-  {
-   "版本": "1.64",
-   "时间": "2026-11-28 19:30",
-   "exe字节": 42711552,
-   "apk字节": 40088959,
-   "exe_sha256_16": "606CD744C8F7D7E1",
-   "apk_sha256_16": "2F1B7BABBF00ACA7",
-   "exe直链": "https://aka.doubaocdn.com/s/7z39ynVyJf",
-   "apk直链": "https://aka.doubaocdn.com/s/eJ9ugD7Jr4",
-   "要点": "手机端坐骑换独角兽（mount_unicorn.png），骑乘步态改成里程无关的落蹄节奏：一步一落蹄、落地压腾空抬加俯仰 3.2°，幅度按身高 2% 折算"
-  },
-  {
-   "版本": "1.63",
-   "时间": "2026-11-28 19:20",
-   "exe字节": 42711552,
-   "apk字节": 40088959,
-   "exe_sha256_16": "606CD744C8F7D7E1",
-   "apk_sha256_16": "2F1B7BABBF00ACA7",
-   "exe直链": "https://aka.doubaocdn.com/s/LQzWYjSX8m",
-   "apk直链": "https://aka.doubaocdn.com/s/C8tueHn4Vt",
-   "要点": "骑乘步态重做：相位改按实际走过的距离推（一步一落蹄），移动速度跟步态相位分段（落蹄快/腾空慢），再叠俯仰4.6°+剪切4.2°+压弹；14 张骑图全换独角兽白龙马并瘦身；新增 --dumpride 步态自检口"
-  },
-  {
-   "版本": "1.62",
-   "时间": "2026-11-28 12:56",
-   "exe字节": 37257728,
-   "apk字节": 40088959,
-   "exe_sha256_16": "39518a4373fcb402",
-   "apk_sha256_16": "7d6d04adecb2d0ec",
-   "exe直链": "https://aka.doubaocdn.com/s/lAVf5UVusp",
-   "apk直链": "https://aka.doubaocdn.com/s/zAGbVpfpgh",
-   "要点": "形象白边根治（199 张反解白底混色+收毛边，face_1 42.8%→1.7%）＋渲染侧 Defringe；走路加腰胯反向带与上身起伏的次生动作，A8 14/14；_bundle 清 311 个备份 exe 回到 35.5MB"
-  },
-  {
-   "版本": "1.61",
-   "时间": "2026-11-28 12:35",
-   "exe字节": 39286272,
-   "apk字节": 40088959,
-   "exe_sha256_16": "0a0d5f9e2ab21fbe",
-   "apk_sha256_16": "cc8070861e8d6844",
-   "exe直链": "https://aka.doubaocdn.com/s/UVeOddTH9c",
-   "apk直链": "https://aka.doubaocdn.com/s/w8sV7FYSVX",
-   "要点": "走路八帧重做：立绘按髋线分腿交替外摆/抬脚，长裙走摆裙档，A8 14/14 PASS；避让改为站前台窗口一侧、脚踩窗口底边，两侧放不下才贴边偷看，回桌面滑回原位"
-  },
-  {
-   "版本": "1.60",
-   "时间": "2026-11-28 11:59",
-   "exe字节": 30788608,
-   "apk字节": 40088959,
-   "exe_sha256_16": "248d997e1d1fd5e7",
-   "apk_sha256_16": "7a676e8f0f16081b",
-   "exe直链": "https://aka.doubaocdn.com/s/uVgPm88YVH",
-   "apk直链": "https://aka.doubaocdn.com/s/2RoSThUOlg",
-   "要点": "复现轮出的真修：按钮栏间距 7→10px（Q-179 关）；帧调度 P6 分站姿/骑乘档（Q-185 关）；唱法判据改三声型口径（Q-186 关）"
-  },
-  {
-   "版本": "1.59",
-   "时间": "2026-11-28 11:46",
-   "exe字节": 30788608,
-   "apk字节": 40088959,
-   "exe_sha256_16": "463606004169c9e9",
-   "apk_sha256_16": "cb0a1239c792a197",
-   "exe直链": "https://aka.doubaocdn.com/s/s4k58Kf7oz",
-   "apk直链": "https://aka.doubaocdn.com/s/nLpCq9izhn",
-   "要点": "手机端一个键多功能的按键改成点开可选（换形象 14 个、坐骑 7 项、动作单条直接做），不再按一个换一个；新面板挂在 window 上，跨脚本块可用；res=272"
-  },
-  {
-   "版本": "1.58",
-   "时间": "2026-11-28 12:25",
-   "exe字节": 30788608,
-   "apk字节": 40084863,
-   "exe_sha256_16": "50a7adf96a9dc1dc",
-   "apk_sha256_16": "80b9cd0f4a9e37fe",
-   "exe直链": "https://aka.doubaocdn.com/s/OPhAJV44Xg",
-   "apk直链": "https://aka.doubaocdn.com/s/li4R2ZoXCb",
-   "要点": "4/9 号 8 张表情整图按新头身重做（头身比 7.16–7.38），exprOk 恢复全开；res=272"
-  },
-  {
-   "版本": "1.57",
-   "时间": "2026-11-28 12:05",
-   "exe字节": 29844992,
-   "apk字节": 40084863,
-   "exe_sha256_16": "d894cd3c222be8fe",
-   "apk_sha256_16": "4e897f516e52e999",
-   "exe直链": "https://aka.doubaocdn.com/s/VkU2h9urmx",
-   "apk直链": "https://aka.doubaocdn.com/s/4B35leNzYK",
-   "要点": "问句抬升 +7Hz；走路抬腿 4.6px、手臂 4.4px；exprOk 只留 5/8/10（4、9 表情整图比例未跟随新头身）；话术+2、知识+3"
-  },
-  {
-   "版本": "1.56",
-   "时间": "2026-11-28 11:40",
-   "exe字节": 29844992,
-   "apk字节": 40084863,
-   "exe_sha256_16": "a7ed3f64b5a80a9b",
-   "apk_sha256_16": "3133f75959457559",
-   "exe直链": "https://aka.doubaocdn.com/s/w8wu9Dizgs",
-   "apk直链": "https://aka.doubaocdn.com/s/9Puc2pW1OK",
-   "要点": "形象 A1 全清：face_3/4/9 缩头到 7.27/7.30/7.17，A1 14/14 PASS；素材随资源包重新打进 exe（res=264）"
-  },
-  {
-   "版本": "1.55",
-   "时间": "2026-11-28 11:20",
-   "exe字节": 29481984,
-   "apk字节": 40084863,
-   "exe_sha256_16": "60c68463652f908e",
-   "apk_sha256_16": "9e3538099a1af59e",
-   "exe直链": "https://aka.doubaocdn.com/s/fvb9H8tVFC",
-   "apk直链": "https://aka.doubaocdn.com/s/vpopWUfrOI",
-   "要点": "形象 A1 头身比局部缩放（face_7 10.24→7.05、face_11 9.60→7.26、face_8 10.12→测不到头高）；新增头身修正.py 与 DPI对齐判据.py；口型 viseme 停留 2-4 帧"
-  },
-  {
-   "版本": "1.53",
-   "时间": "2026-11-27 20:40",
-   "exe字节": 28853248,
-   "apk字节": 40084863,
-   "exe_sha256_16": "9c78ba6ee17d0d18",
-   "exe直链": "https://aka.doubaocdn.com/s/UZbzifUQWg",
-   "apk直链": "https://aka.doubaocdn.com/s/M2GOCBUTnL",
-   "要点": "短句(≤12字)接本机 SAPI，预热后 65ms；长句仍 edge；语音_本地短句.txt 写 off 可关"
-  },
-  {
-   "版本": "1.52",
-   "时间": "2026-11-27 20:15",
-   "exe字节": 28852224,
-   "apk字节": 40084863,
-   "exe_sha256_16": "03d5fa87fb308d48",
-   "exe直链": "https://aka.doubaocdn.com/s/AeWKwUufBP",
-   "apk直链": "https://aka.doubaocdn.com/s/9TecNsxTJM",
-   "要点": "常驻 sayd 合成进程，新句子开口 2.9s→1.5s"
-  },
-  {
-   "版本": "1.51",
-   "时间": "2026-11-27 19:52",
-   "exe字节": 28849664,
-   "apk字节": 40084863,
-   "exe_sha256_16": "4d778d1b837b410a",
-   "exe直链": "https://aka.doubaocdn.com/s/a9KFKSsy3o",
-   "apk直链": "https://aka.doubaocdn.com/s/UuAZLTbBMn",
-   "要点": "语音预热缓存键与播放键合并，启动预烤常用短句+话术前30句"
-  },
-  {
-   "版本": "1.50",
-   "时间": "2026-11-27 19:15",
-   "电脑": {
-    "字节": 28848640,
-    "sha256": "c9d96259166c98e4"
-   },
-   "手机": {
-    "字节": 40084863,
-    "sha256": "待补",
-    "备注": "versionCode=150 / versionName=1.50"
-   },
-   "内容": "犯困语速 -11%、走路摆幅 0.86；承接 v149 生活动作接回"
-  },
-  {
-   "版本": "1.49",
-   "时间": "2026-11-27 07:30",
-   "电脑": {
-    "字节": 28866560,
-    "sha256": "27b4743760c80b0f"
-   },
-   "手机": {
-    "字节": 40084863,
-    "sha256": "2d5a375c7a5aad27",
-    "备注": "versionCode=149 / versionName=1.49"
-   },
-   "内容": "生活动作全部接回：飞、御剑、跳舞、喝一口、看电视、滑板、轮滑；坐骑与大小调节不变"
-  },
-  {
-   "版本": "1.48",
-   "时间": "2026-11-26 14:50",
-   "电脑": {
-    "字节": 28865024
-   },
-   "手机": {
-    "字节": 40084863,
-    "sha256": "aaf30529cb64c3c0"
-   }
-  },
-  {
-   "版本": "1.47",
-   "时间": "2026-11-26 07:43",
-   "电脑": {
-    "字节": 28864000,
-    "sha256": "待补"
-   },
-   "手机": {
-    "字节": 40084863,
-    "sha256": "3aab1fc5620f493f",
-    "备注": "vc147 未发版"
-   }
-  },
-  {
-   "版本": "0.109",
-   "时间": "2026-11-22 17:26",
-   "电脑": {
-    "字节": 9933824,
-    "sha256": "ac443bc9fc93ac59"
-   },
-   "手机": {
-    "字节": 8183886,
-    "sha256": "d57214c7961f9510",
-    "versionCode": 109
-   },
-   "线上": {
-    "清单页": "app_17hpue26uuw",
-    "落地页": "app_17jdxkgf27q",
-    "data_ver": 109,
-    "exe": "https://aka.doubaocdn.com/s/YYpBAUhywv",
-    "apk": "https://aka.doubaocdn.com/s/r0KMBnpwg9"
-   },
-   "说明": "修点歌卡死/无声：DaoBridge 异步播放 + 媒体音量通道；JS 接 __daoSong 回调"
-  },
-  {
-   "版本": "1.13",
-   "时间": "2026-11-23 10:36",
-   "电脑": {
-    "字节": 9945600,
-    "sha256": "a121eeb3fc8afc36"
-   },
-   "手机": {
-    "字节": 13054490,
-    "sha256": "28b51b737ae0fe2f",
-    "versionCode": 113
-   },
-   "线上": {
-    "清单页": "app_17hpue26uuw",
-    "落地页": "app_17jdxkgf27q",
-    "data_ver": 113,
-    "exe": "https://aka.doubaocdn.com/s/3GIepybKBq",
-    "apk": "https://aka.doubaocdn.com/s/RYWfDNRHzd"
-   },
-   "说明": "v113：陈述句句末 -2Hz 降调、走路停步惯性 0.10、掉帧不补帧（相位单次≤1.1格）、好奇(5)配开心脸"
-  },
-  {
-   "版本": "1.14",
-   "时间": "2026-11-23 13:59",
-   "电脑": {
-    "字节": 9949184,
-    "sha256": "624ee46d51caaa15"
-   },
-   "手机": {
-    "字节": 13054490,
-    "sha256": "e5212b6b1ef90258",
-    "versionCode": 114
-   },
-   "线上": {
-    "清单页": "app_17hpue26uuw",
-    "落地页": "app_17jdxkgf27q",
-    "data_ver": 114,
-    "exe": "https://aka.doubaocdn.com/s/iawt24zMmZ",
-    "apk": "https://aka.doubaocdn.com/s/OZIeZGhMsA"
-   },
-   "说明": "v114：修手机端浮窗画面扭曲——drawWarp 头部侧倾改按头宽(0.35w×0.45)计算并 ±0.05w 封顶；挥手位移按 0.022w / 0.030h 像素封顶（原 0.055w/0.075h 在 180px 高的小立绘下会把手臂抻长、手折到脸边）"
-  },
-  {
-   "版本": "1.15",
-   "时间": "2026-11-24 09:23",
-   "电脑": {
-    "字节": 9946112,
-    "sha256": "353a6b5cdb3ec49b"
-   },
-   "手机": {
-    "字节": 13054490,
-    "sha256": "e5212b6b1ef90258",
-    "versionCode": 114
-   },
-   "说明": "v115：第3类落地——pet.cs 余摆阻尼(0.86) + rigSum 归一化 3.76；三分钟档母带降到 LUFS -16.03 / TP -1.78"
-  },
-  {
-   "版本": "117",
-   "时间": "2026-11-25 08:12",
-   "内容": "桌面端走路摆动相位接帧号；推广配图去粉边；骨头参数外置 bones.json"
-  },
-  {
-   "版本": "178",
-   "时间": "2026-12-02 20:45",
-   "内容": "立绘轮廓白边向内取色修掉（锯齿白带/脚下白斑消失）；_bundle 误拷 138 张 apk 散图清出（res 301→257）；apk 用洁净素材重打"
-  },
-  {
-   "版本": "179",
-   "时间": "2026-12-02 20:56",
-   "内容": "手机端坐骑跟手：mountImgs 按 mountState 取图（祥云/木马/飞剑/小鹿/纸鹤不再永远独角兽）；骑乘改骑 ride_<sp>.png 跨坐立绘，人高=坐骑0.72，鞍面锚定；选完坐骑当场骑上"
-  },
-  {
-   "版本": "180",
-   "时间": "2026-12-02 21:03",
-   "内容": "六只坐骑鞍面各自标定（祥云0.15/木马0.44/飞剑0.24/小鹿0.34/纸鹤0.22/独角兽0.30）+ 横向 dx；骑姿臀线按形象 RIDE_SEAT，木马不再骑在脖子上；动作判据 E12/LAYERMOTION/EASE 全 PASS"
-  },
-  {
-   "版本": "181",
-   "时间": "2026-12-02 21:24",
-   "内容": "桌面外观菜单加「坐骑」六选一并写注册表 MountIdx；桌面 RideArt 分支改手机同一套几何（马高 0.86 身高/马顶 -0.94、人高 0.72 马高、RIDE_SEAT 落鞍、MOUNT_DX 横移）；selfcheck_mount_1..5 抓帧核过，动作 12/12、5/5、9/9 与 A3 全清"
-  },
-  {
-   "版本": "182",
-   "时间": "2026-12-02 22:10",
-   "内容": "骑姿：量各坐骑 PNG 上轮廓背线定鞍面（0.13/0.28/0.33/0.34/0.40），木马与小鹿只画腰以上并对齐背线，云/剑/鹤全幅下沉 5%；人高木马 0.95、小鹿 0.80 马高；桌面与手机同步，node --check rc=0，动作 12/12、分层 5/5、缓动 9/9、A3 全清、打包 6/6"
-  },
-  {
-   "版本": "183",
-   "时间": "2026-12-02 22:30",
-   "内容": "用图像大模型出「人+坐骑」整图（木马 ridefh8、小鹿 ridefd8），白底抠净（低饱和高亮灌水抠图+羽化），桌面 RideFuseMountArt 与手机 fuseImg 接入，species 8 命中、其余形象回退拼合；判据 12/12、5/5、9/9、A3 全清、打包 6/6"
-  },
-  {
-   "版本": "186",
-   "时间": "2026-12-03 18:30",
-   "内容": "更新轮补当日八项：语音长句语速三档（26–45 字 +3、≥46 字 +4，预热与播放同档）、表情笑帧映射 8 步 7 帧 2/2/2/1；APP_VER/HTML_VER/vc 全 186，exe 48706048B、apk 48023231B，两页重发 finished"
-  }
- ],
- "versions": [
-  {
-   "版本": "1.77",
-   "versionName": "1.77",
-   "versionCode": 177,
-   "时间": "2026-12-02 20:20",
-   "要点": "形象：白边清理（轮廓色向内取色 + 收边羽化），白边判据落地；手机端 1.68 那圈锯齿白边即此",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42838528，重启后 /ping 回 OK|道|177|192.168.2.116|8848、/ver 回 VER|177",
-    "apk 版本": "aapt2 versionCode=177 versionName=1.77，41,309,567 B，包内 dao.html HTML_VER 177",
-    "两页上线": "release-get finished ×2（清单 7714679860162350099 / 落地 7714679862824602625）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/rhMUvZUXsr",
-   "apk直链": "https://aka.doubaocdn.com/s/jpo42NIyNB",
-   "内容": "把立绘轮廓上那圈亮白边去掉：边界亮白像素改从内侧取色，再收 1px、羽化 1px；换完 154 张图重打包"
-  },
-  {
-   "版本": "1.76",
-   "versionName": "1.76",
-   "versionCode": 176,
-   "时间": "2026-12-02 19:30",
-   "要点": "转身单开 0.18s 曲线轴（过半翻面、压窄 26%）；A2 缩略五官判据落地"
-  },
-  {
-   "versionCode": 175,
-   "versionName": "1.75",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42721280 res=255, /ping 回 OK|道|175|192.168.2.116|8848",
-    "apk 版本": "aapt2 vc175/1.75, 40080767 B, 包内 dao.html HTML_VER 175",
-    "两页上线": "release-get finished x2 (清单 7714657549823397120 / 落地 7714657451887938555)"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/b0svQV6mWl",
-   "apk直链": "https://aka.doubaocdn.com/s/l9pqwFb1Du",
-   "内容": "动作优化：走路手臂加 0.39rad 错相位（不再和腿死反相）、摆幅改随速度 3.9+0.8x；语音短句 Rate=2、口型估算 176ms/字；第4类二轮判据 7/7 PASS"
-  },
-  {
-   "versionCode": 174,
-   "versionName": "1.74",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK 42721280 B res=255，/ver 与 /ping 回 174",
-    "apk 版本": "aapt2 vc174/1.74，40080767 B，HTML_VER 174，CN=Dao，dex 142416，3 adp，无 .bak",
-    "两页上线": "release-get finished ×2（清单 7714654536459783422 / 落地 7714654540755159996）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/kHuAaGjso4",
-   "apk直链": "https://aka.doubaocdn.com/s/TVhqHtNbUE",
-   "内容": "动作优化：长裙/长发改用更大的下摆摆幅，八帧不再几乎静止；形象侧 A1/A3/A6/A8 复测全 PASS，白边残留最高 face_1 1.7%"
-  },
-  {
-   "versionCode": 173,
-   "versionName": "1.73",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK，42664448 B，/ver 与 /ping 均回 173",
-    "apk 版本": "aapt2 vc173/1.73，40080767 B，dao.html HTML_VER 173，dex 142416，3 adp，无 .bak",
-    "两页上线": "release-get finished ×2（清单 7714652354038025402 / 落地 7714652269636258746）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/mt0Oij0Y9j",
-   "apk直链": "https://aka.doubaocdn.com/s/bXFuAprTFQ",
-   "内容": "表情收口：9 号表情重画后与立绘同高同宽，开心/难过/生气/睡觉四张全部启用；4 号表情归一到立绘等高"
-  },
-  {
-   "versionCode": 172,
-   "versionName": "1.72",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42464256，/ver VER|172",
-    "apk 版本": "aapt2 vc172/1.72，40080767 B，dao.html 1,735,841 B / HTML_VER 172，apksigner CN=Dao",
-    "两页上线": "release-get finished ×2（清单 7714632600329882881 / 落地 7714632595711544325）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/JjSOkUKsAb",
-   "apk直链": "https://aka.doubaocdn.com/s/4upAPgY4tz",
-   "内容": "桌面端：SAPI 短句语速放回常速；走路手臂摆幅加大并加缓动，端点不再瞬断。手机端同步改版本号与包内页面版本"
-  },
-  {
-   "ver": 127,
-   "date": "2026-11-25",
-   "title": "多坐骑 5 只（含飞剑）",
-   "apk": 17087029,
-   "apk_link": "https://aka.doubaocdn.com/s/LuIdd5Ijkx",
-   "exe_link": "https://aka.doubaocdn.com/s/PelVm7oLLD",
-   "pages": [
-    "app_17hpue26uuw",
-    "app_17jdxkgf27q"
-   ]
-  },
-  {
-   "ver": 128,
-   "date": "2026-11-25",
-   "title": "点它别乱跑（走路=原地迈步）",
-   "apk": 17087029,
-   "apk_link": "https://aka.doubaocdn.com/s/ZWSGwOBg5X",
-   "exe_link": "https://aka.doubaocdn.com/s/RvIjGAfbfs"
-  },
-  {
-   "ver": 129,
-   "date": "2026-11-25",
-   "title": "人物配坐骑（按坐骑各自比例）",
-   "apk": 17087029,
-   "apk_link": "https://aka.doubaocdn.com/s/D1KIDyBZdU",
-   "exe_link": "https://aka.doubaocdn.com/s/SQr5MkWbQb"
-  },
-  {
-   "ver": 130,
-   "date": "2026-11-25",
-   "title": "语音/对话/实时语音升级 + 坐骑自主",
-   "apk": 17087029,
-   "apk_link": "https://aka.doubaocdn.com/s/kCZwQFUyD4",
-   "exe": 13681664,
-   "exe_link": "https://aka.doubaocdn.com/s/RrFpjWijzq"
-  },
-  {
-   "ver": 136,
-   "date": "2026-11-25",
-   "title": "形象补齐：走路不再乱走/滑步",
-   "apk": 29065505,
-   "apk_link": "https://aka.doubaocdn.com/s/DtYKgapMJM",
-   "exe": 13707776,
-   "exe_link": "https://aka.doubaocdn.com/s/Cnf1l8Ior4",
-   "pages": [
-    "app_17hpue26uuw",
-    "app_17jdxkgf27q"
-   ]
-  },
-  {
-   "ver": 137,
-   "date": "2026-11-26",
-   "title": "手机悬浮窗放大+形象坐骑同步+会走会飞+网页更新检查",
-   "apk": 29065505,
-   "apk_link": "https://aka.doubaocdn.com/s/vvpEr6hTIJ",
-   "exe": 13707776,
-   "exe_link": "https://aka.doubaocdn.com/s/WOTOC311ae",
-   "pages": [
-    "app_17hpue26uuw",
-    "app_17jdxkgf27q"
-   ]
-  },
-  {
-   "ver": 138,
-   "date": "2026-11-26",
-   "title": "悬浮窗与 App 形象真机对齐",
-   "apk": 29065505,
-   "apk_link": "https://aka.doubaocdn.com/s/QnewAqhfga",
-   "exe": 13707776,
-   "exe_link": "https://aka.doubaocdn.com/s/FE7Q2fZVoU",
-   "pages": [
-    "app_17hpue26uuw",
-    "app_17jdxkgf27q"
-   ]
-  },
-  {
-   "ver": 139,
-   "date": "2026-11-26",
-   "title": "八帧走路真迈步（6/7 号）",
-   "apk": 31246217,
-   "apk_link": "https://aka.doubaocdn.com/s/SNZC9azVZP",
-   "exe": 14440448,
-   "exe_link": "https://aka.doubaocdn.com/s/VD9RhyLfuC",
-   "pages": [
-    "app_17hpue26uuw",
-    "app_17jdxkgf27q"
-   ]
-  },
-  {
-   "版本": 140,
-   "exe": 14438912,
-   "apk": 31242121,
-   "exe链接": "https://aka.doubaocdn.com/s/vOZ4r4KyTr",
-   "apk链接": "https://aka.doubaocdn.com/s/qn2DBTSnP6",
-   "说明": "生活动作只留骑坐骑；电视/喝茶/跳舞/转身/飞/御剑/滑板/轮滑与客厅/花丛/云海/海边场景下线；贴边探头防抖",
-   "时间": "2026-11-25 20:50",
-   "exe_link": "https://aka.doubaocdn.com/s/vOZ4r4KyTr",
-   "apk_link": "https://aka.doubaocdn.com/s/qn2DBTSnP6"
-  },
-  {
-   "版本": 141,
-   "exe": "F:\\Daodao\\道.exe",
-   "apk": "F:\\Daodao\\道.apk",
-   "exe_link": "https://aka.doubaocdn.com/s/Fali2ly4Jv",
-   "apk_link": "https://aka.doubaocdn.com/s/426Klj5RoP",
-   "exe链接": "https://aka.doubaocdn.com/s/Fali2ly4Jv",
-   "apk链接": "https://aka.doubaocdn.com/s/426Klj5RoP",
-   "说明": "桌面端：坐骑改画在身前、按身高0.70定尺的真马；兜底椭圆小兽（像蜗牛）删除；清掉无人调用的御剑/跳舞绘制代码",
-   "时间": "2026-11-25 21:05"
-  },
-  {
-   "版本": 142,
-   "exe": "F:\\Daodao\\道.exe",
-   "apk": "F:\\Daodao\\道.apk",
-   "exe_link": "https://aka.doubaocdn.com/s/Y8dVlmWSQH",
-   "apk_link": "https://aka.doubaocdn.com/s/2Uq3YvtbdO",
-   "exe链接": "https://aka.doubaocdn.com/s/Y8dVlmWSQH",
-   "apk链接": "https://aka.doubaocdn.com/s/2Uq3YvtbdO",
-   "说明": "手机悬浮窗放大到 20% 屏高（球 56dp）；加表情系统（expr_<序号>_happy/sad/angry/sleep，22 点后困脸）；单击轮演招手/点头/小跳/蹲下并带表情",
-   "时间": "2026-11-25 21:12"
-  },
-  {
-   "版本": 143,
-   "exe": "F:\\Daodao\\道.exe",
-   "apk": "F:\\Daodao\\道.apk",
-   "exe_link": "https://aka.doubaocdn.com/s/meCX7PfmYT",
-   "apk_link": "https://aka.doubaocdn.com/s/xxKayGhFZ4",
-   "exe链接": "https://aka.doubaocdn.com/s/meCX7PfmYT",
-   "apk链接": "https://aka.doubaocdn.com/s/xxKayGhFZ4",
-   "说明": "桌面端：立绘统一硬边（alpha 夹 0/255 + 剔洋红残留）去掉粉毛；立绘先预缩到显示尺寸再 1:1 切片，切片不再重复采样；走路/小跑时不铺脚下景，避免景跟着窗口滑成贴片",
-   "时间": "2026-11-25 21:21"
-  },
-  {
-   "版本": 144,
-   "exe": 21585408,
-   "apk": 38585449,
-   "exe_link": "https://aka.doubaocdn.com/s/zOrhwIUbuK",
-   "apk_link": "https://aka.doubaocdn.com/s/H8ZktvVVCI",
-   "exe链接": "https://aka.doubaocdn.com/s/zOrhwIUbuK",
-   "apk链接": "https://aka.doubaocdn.com/s/H8ZktvVVCI",
-   "说明": "桌面改逐像素 alpha（软边/抗锯齿回来，无粉毛无锯齿）；挥手换整张抬手立绘，不再切 48 条横带硬推；DIB 段缓存 + 每帧直推上屏；落点取最近整像素",
-   "时间": "2026-11-25 21:55"
-  },
-  {
-   "版本": 145,
-   "exe": 26413568,
-   "apk": 38585449,
-   "exe_link": "https://aka.doubaocdn.com/s/MWp2UcMjtT",
-   "apk_link": "https://aka.doubaocdn.com/s/UrjlJ4Ke2T",
-   "exe链接": "https://aka.doubaocdn.com/s/MWp2UcMjtT",
-   "apk链接": "https://aka.doubaocdn.com/s/UrjlJ4Ke2T",
-   "说明": "桌面坐骑改真骑姿立绘 ride_0~13（腿分开坐、臀按 RIDE_SEAT 落鞍面、人左移 0.045 身高坐到鞍心、马在人后），exe 内嵌骑姿素材",
-   "时间": "2026-11-26 00:05"
-  },
-  {
-   "versionCode": 168,
-   "versionName": "1.68",
-   "验证": "2026-12-01",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42460672",
-    "apk 版本": "aapt2 versionCode=168 versionName=1.68",
-    "两页上线": "release-get finished ×2（清单 7714283295194664180 / 落地 7714283307836558584）"
-   },
-   "内容": "GC SustainedLowLatency；noteTimer 20s→60s；语速 +4%；走路触地 1.6px；难过按图切"
-  },
-  {
-   "versionCode": 169,
-   "versionName": "1.69",
-   "验证": "2026-12-01",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42460672，ping 回 OK|道|169",
-    "apk 版本": "aapt2 versionCode=169 versionName=1.69，40,080,767 B，包内 dao.html 1,735,841 B / LF 2858",
-    "两页上线": "release-get finished ×2（清单 7714323415729146907 / 落地 7714323478484323584）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/wP7ENcsajf",
-   "apk直链": "https://aka.doubaocdn.com/s/AKvo8MMuNQ",
-   "内容": "手机页 UI 修：气泡压左上名牌改成贴右侧窄气泡（#bubble.rs，尾指回人）；toast 从 bottom:140px 抬到 214px，不再压住「戳我一下，我就理你」"
-  },
-  {
-   "versionCode": 170,
-   "versionName": "1.70",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "face_12": "头身比 8.16→7.15，补 2px 边，A1 14/14 PASS，A6 回到 9 张",
-    "exe": "BUILD_OK size=42606592，/ver VER|170",
-    "两页": "release finished ×2（7714486580362628025 / 7714486363911179267）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/K8XVOKvxJ3",
-   "apk直链": "https://aka.doubaocdn.com/s/1qK4gHM7Ft",
-   "内容": "face_12（黑发少年立绘）头身比从 8.16 拉回 7.15：以颈部为支点把头放大 1.11 倍再补 2px 透明边，A1 由 13/14 变 14/14"
-  },
-  {
-   "versionCode": 171,
-   "versionName": "1.71",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "素材": "A6 触边 9→0；A1 14/14 PASS；A8 14/14；A3 0",
-    "exe 编译": "BUILD_OK size=42464256 res=255，/ver 回 VER|171",
-    "apk 与两页": "aapt2 vc171/1.71，40,080,767 B；两页 finished（7714488925364177912 / 7714488990510402542）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/xungn0buBK",
-   "apk直链": "https://aka.doubaocdn.com/s/VGnqhNtZZi",
-   "内容": "形象素材收口：9 张历史触边立绘补透明边；无可见外观变化"
-  },
-  {
-   "versionCode": 178,
-   "versionName": "1.78",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "素材": "形象去白边 v0.4 处理后 A1 14/14 PASS、A6 触边 0、A8 14/14；_bundle 清出 138 张散图 res 301→257",
-    "exe 编译": "BUILD_OK size=42311168 res=257；--dump 出 selfcheck 帧 alpha bbox 非空",
-    "apk 与两页": "aapt2 vc178/1.78，41,596,287 B；打包判据 6/6 PASS；两页 release finished ×2（7714684689093381382 / 7714684669656468482）"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/W05sHOnSAL",
-   "apk直链": "https://aka.doubaocdn.com/s/QQH0xbkmfk"
-  },
-  {
-   "版本": "1.79",
-   "versionName": "1.79",
-   "versionCode": 179,
-   "时间": "2026-12-02 20:56",
-   "要点": "手机端坐骑：按 mountState 点哪只骑哪只；骑乘换跨坐立绘，不再站马背",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42311680 res=257；重启后 /ver 回 VER|179",
-    "apk 版本": "aapt2 vc179/1.79，41,596,287 B；打包判据 6/6 PASS",
-    "两页上线": "release-get finished ×2（7714689822682811418 / 7714689840910978039），data-ver=179"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/B3L3FqenRY",
-   "apk直链": "https://aka.doubaocdn.com/s/hQPIoTQyjk"
-  },
-  {
-   "版本": "1.80",
-   "versionName": "1.80",
-   "versionCode": 180,
-   "时间": "2026-12-02 21:03",
-   "要点": "鞍面按坐骑标高（MOUNT_SEAT/MOUNT_DX）+ 臀线按形象（RIDE_SEAT），修骑在脖子上",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42311680 res=257；重启后 /ver 回 VER|180、/ping 回 OK|道|180",
-    "apk 版本": "aapt2 vc180/1.80，41,596,287 B；打包判据 6/6 PASS",
-    "两页上线": "release-get finished ×2（7714691402227649563 / 7714691349267090464），data-ver=180"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/IcUQ8gQfqp",
-   "apk直链": "https://aka.doubaocdn.com/s/ny41kx2wvz"
-  },
-  {
-   "版本": "1.81",
-   "versionName": "1.81",
-   "versionCode": 181,
-   "时间": "2026-12-02 21:24",
-   "要点": "桌面端坐骑菜单（六选一，注册表记忆）+ 桌面骑乘几何与手机对齐（马高 0.86 身高、人=马 0.72、鞍面按坐骑）",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42313728 res=257；重启后 /ver 回 VER|181、/ping 回 OK|道|181",
-    "apk 版本": "aapt2 vc181/1.81，41,596,287 B；打包判据 6/6 PASS",
-    "两页上线": "release-get finished ×2（7714696813999639738 / 7714696825708563729），data-ver=181"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/FeVCpfp3Y4",
-   "apk直链": "https://aka.doubaocdn.com/s/D1sVaqoosV"
-  },
-  {
-   "版本": "1.82",
-   "versionName": "1.82",
-   "versionCode": 182,
-   "时间": "2026-12-02 22:10",
-   "要点": "骑姿返工：鞍面按坐骑轮廓实测重定（木马 0.33/小鹿 0.34/祥云 0.13/飞剑 0.28/纸鹤 0.40），兽形坐骑（木马、小鹿）只贴腰以上、腰线压背线，腿交给坐骑身子挡住；云/剑/鹤整体下沉 5% 让靴子落面；两头同一套参数",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=42313728 res=257；重启后 /ver 回 VER|182、/ping 回 OK|道|182",
-    "apk 版本": "aapt2 vc182/1.82，41,596,287 B；打包判据 6/6 PASS",
-    "两页上线": "release-get finished ×2（7714708234707651597 / 7714708262646795542），data-ver=182"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/50kWb7yhIL",
-   "apk直链": "https://aka.doubaocdn.com/s/fcmrG4M0gv"
-  },
-  {
-   "版本": "1.83",
-   "versionName": "1.83",
-   "versionCode": 183,
-   "时间": "2026-12-02 22:30",
-   "要点": "木马/小鹿改走大模型整图（ridefh8/ridefd8，人马一体）：真正跨坐、腿分两侧、比例由模型保证；缺图形象仍走拼合回退；手机端同步加载 ridef{h,d}8.png",
-   "验证": "2026-12-02",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=45751296 res=259；重启后 /ver 回 VER|183、/ping 回 OK|道|183",
-    "apk 版本": "aapt2 vc183/1.83，45,037,055 B；打包判据 6/6 PASS",
-    "两页上线": "release-get finished ×2（7714712711275580594 / 7714712824383998985），data-ver=183"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/J4fDcqBlmC",
-   "apk直链": "https://aka.doubaocdn.com/s/cWHJhVJG1x"
-  },
-  {
-   "版本": "1.85",
-   "versionName": "1.85",
-   "versionCode": 185,
-   "时间": "2026-12-03 09:31",
-   "要点": "五只坐骑统一「人+坐骑」整图（新增祥云 ridefc8 / 飞剑 ridefs8 / 纸鹤 ridefp8，飞剑横长按 94% 宽夹取）；条带加法层总量封顶 amp*0.30f（下限 1.2px）+ 手臂幅值硬上界 8px",
-   "验证": "2026-12-03",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=48739328 res=262；--dump 出帧无裂口；/ping 回 OK|道|185",
-    "apk 版本": "aapt2 versionCode=185 versionName=1.85，48,023,231 B；打包判据 6/6 PASS；签名 v1/v2/v3 均 true",
-    "两页上线": "release-get finished ×2（清单 7714883637641153557 / 落地 7714883483227753474），线上抽查 ver=185、短链 fxa26cg3pb / XJJFNrFwqw"
-   },
-   "exe直链": "https://aka.doubaocdn.com/s/fxa26cg3pb",
-   "apk直链": "https://aka.doubaocdn.com/s/XJJFNrFwqw",
-   "内容": "坐骑整图三只补齐 + 加法层封顶；1.84 打包中断从未上线，本轮一并补上",
-   "内容真验": "0/3（7 天内补）"
-  },
-  {
-   "版本": "1.86",
-   "versionName": "1.86",
-   "versionCode": 186,
-   "时间": "2026-12-03 18:30",
-   "要点": "语音长句语速按长度分三档（≤10 字 -1、26–45 字 +3、≥46 字 +4），预热/播放两处同一套档位；表情 exprMap 笑帧映射由 9步/6帧 改成 8步/7帧（2/2/2/1），一轮 0.875 秒",
-   "验证": "2026-12-03",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=48706048 proc=1 res=262",
-    "在线版本": "/ping OK|道|186|192.168.2.116|8848",
-    "apk": "vc=186 vn=1.86 48023231B v1/v2/v3 全 true，打包判据 6/6",
-    "两页": "清单 7715022599998901254 finished；落地 7715022602699967778 finished"
-   }
-  },
-  {
-   "版本": "1.87",
-   "versionName": "1.87",
-   "versionCode": 187,
-   "时间": "2026-12-03 22:54",
-   "要点": "全量 361 张形象素材重做边缘（新建 去杂边.py，剔掉轮廓外圈深灰描边残留，改 182 张，原图备份 _bak\\edgefix_20261203），白边判据 FAIL 28→9、meanM 34.2→28.6；走路判据 B6 改为 code_only() 复判，7/7 全过（朝向跟真实前进方向、转身轴不再翻面）",
-   "验证": "2026-12-03",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=48784384 proc=1 res=262",
-    "在线版本": "/ping APP_VER=187；--dump 重出 selfcheck.png 22:54:41",
-    "apk": "vc=187 vn=1.87 48146111B v2/v3 全 true，打包判据 6/6 PASS",
-    "两页": "清单 7715091055700593914 finished；落地 7715091123605622050 finished"
-   }
-  },
-  {
-   "版本": "1.88",
-   "versionName": "1.88",
-   "versionCode": 188,
-   "时间": "2026-12-04 09:00",
-   "要点": "GetDisplay 改为预乘 alpha（Format32bppPArgb）缩放并加 DAO_NOPREMUL 自检开关；同构建同日 A/B 逐像素差 0，证伪「缩放插值造成暗边」；新建判据 tools\\形象\\预乘合成判据.py（4 项）纳入形象检查",
-   "验证": "2026-12-04",
-   "三项真验": {
-    "exe 编译": "BUILD_OK size=48784896 proc=1 res=262",
-    "在线版本": "/ping 前值 187；--dump 重出 selfcheck.png 380x235 20,949B；PREMUL|ring=623|med=22.9|fail=0|PASS；A/B 差 0px",
-    "apk": "vc=188 vn=1.88 48146111B v2/v3 true，打包判据 6/6 PASS",
-    "两页": "清单 7715246044121402371 finished；落地 7715246046385130495 finished"
-   }
-  }
- ],
- "current": 188,
- "notes": {
-  "131": "骑姿上鞍：14 张跨坐立绘，臀落鞍位，修坐骑下标越界",
-  "132": "坐骑会动 + 说话口型 + 放歌跳舞（悬浮窗）",
-  "133": "大模型给动作标签（act/mount），窗口照做；带模型兜底挑选",
-  "134": "14 只挥手动作立绘入库；挥手改画真动作图",
-  "135": "hear.py VadGate 端点检测 + pet.cs 唤醒门自适应；判据 V5-1~V5-7 PASS",
-  "136": "修 dump 被单实例锁挡、走路 tripX 逐帧累加、速度超身材、步频拍脑袋、摆幅 4.5%→1.8%、朝向用错变量、巡走 3.2s→29s",
-  "137": "悬浮窗 15% 屏高、App 换形象同步到悬浮窗、走路 12.6dp/秒+腾空漂浮、桌面端修说话发抖；新增网页更新检查 W0~W5",
-  "138": "开机把当前形象推给手机悬浮窗（修 App 与悬浮窗不一致）；真机实测悬浮窗 180x360px、走动+漂浮可测",
-  "139": "6/7 号八帧走路换成真迈步（图像模型重画+切片对齐），A8 由 FAIL 转 PASS",
-  "187": "形象去杂边 + 走路判据修正",
-  "188": "预乘 alpha 缩放 + A/B 证伪暗边"
- }
 }

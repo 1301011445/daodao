@@ -9304,6 +9304,27 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-11-26：骑坐骑时整只换骑姿立绘（腿分开坐、臀落鞍面），不再叠站姿站到马背上。
         // 注意不能加 walkTicks<=0 的限制：骑坐骑的时候本来就在走路（tick 里每跳都会置 walkTicks=40），
         // 加上这个条件就永远进不来，只能退回"站姿立绘压扁 + 马叠在下面"的老路子。
+        // 2026-12-05：御剑整图以前只当"别再画第二把剑"的开关（DrawActProps 里那句 return），
+        // 图本身从来没画到桌面 —— sp8 的像素御剑图、sp10 新出的御剑图都用不上。
+        // 这里补上整图绘制：人剑一体、按身高缩放、离地轻浮、整体前倾一点点。
+        if (actKind == 2 && actAmt > 0.25f && swordFly != null && !sitting && lieAmt < 0.02f)
+        {
+            float tHs = fc.Height;
+            float fhs = tHs * 0.98f;
+            float fws = fhs * swordFly.Width / Math.Max(1f, swordFly.Height);
+            if (fws > W * 0.94f) { float kfs = W * 0.94f / fws; fws *= kfs; fhs *= kfs; }
+            float bobS = (float)Math.Sin(t * 3.4f) * tHs * 0.016f;
+            float tiltS = -4.5f + (float)Math.Sin(t * 2.0f) * 1.4f;
+            GraphicsState stS = g.Save();
+            g.TranslateTransform(SnapX(cx), SnapX(cy + 66f + bobS));
+            g.RotateTransform(tiltS);
+            g.SmoothingMode = SmoothingMode.None;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(swordFly, new RectangleF(-fws * 0.5f, -fhs, fws, fhs));
+            g.Restore(stS);
+            return;
+        }
         if (actKind == 3 && actAmt > 0.25f && !sitting && lieAmt < 0.02f)
         {
             // 优先走大模型出的整张骑乘合成图：人马一体、遮挡与比例天生正确
@@ -10950,8 +10971,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-11-25：坐骑只画在身前：贴真马（骨架\mount.png 或 exe 目录 mount.png），
         // 让马身盖住人物脚踝以下，看上去才是"骑在马上"；没有贴图就什么都不画，
         // 兜底那只椭圆小兽（像蜗牛）已经彻底删掉。
-        if (front)
+        if (front && actKind == 3)
         {
+            // 2026-12-05：以前这里只要 front 就画坐骑，御剑/喝茶/滑板时独角兽也跟着冒出来；
+            // 坐骑只在骑乘（actKind==3）时画。
             Bitmap mt = GetMountArt();
             if (mt != null)
             {
@@ -12339,7 +12362,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             bool isFirst = true;
             // 2026-11-25：--dump / --dumpexpr 是自检出图模式，不能受单实例锁影响。
             // 以前道在桌面上跑着时开 --dump，进程拿到 isFirst=false 就静默退出，一张图都不出（A9 评审一直没图可看）。
-            bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--dumpsp10" || args[0] == "--perf");
+            bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--dumpwalk" || args[0] == "--dumpfly" || args[0] == "--dumpsp10" || args[0] == "--perf");
             // 2026-12-04（效率·二段）：自检出图要等后台表情加载完，判据口径才跟以前一致；--perf 不等，不然 loadMs 会把这 110ms 算回去
             dumpWait = cliDump && args[0] != "--perf";
             try { singleLock = new System.Threading.Mutex(true, "DaoPetSingleInstance", out isFirst); }
@@ -12457,7 +12480,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             {
                 string rd2 = Path.GetDirectoryName(Application.ExecutablePath);
                 DesktopPet rp = new DesktopPet();
+                // 2026-12-05：--dumpride [形象号] 可指定形象，默认还是 8
                 rp.species = 8;
+                if (args.Length > 1) { int spTry; if (int.TryParse(args[1], out spTry) && spTry >= 0 && spTry <= 13) rp.species = spTry; }
                 try { rp.ApplyPose(rp.species); } catch { }
                 rp.sitting = false; rp.lying = false; rp.lieAmt = 0f;
                 rp.actKind = 3; rp.actHold = 460; rp.actAmt = 1f; rp.walkTicks = 40;
@@ -12479,6 +12504,36 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 {
                     rp.t += 1f / 30f;
                     DumpOne(rp, Path.Combine(rd2, "_ride_idle" + ri.ToString("00") + ".png"));
+                }
+                return;
+            }
+            // 2026-12-05 走路 / 御剑自检：--dumpwalk [形象号] / --dumpfly [形象号]
+            if (args.Length > 0 && (args[0] == "--dumpwalk" || args[0] == "--dumpfly"))
+            {
+                string wd2 = Path.GetDirectoryName(Application.ExecutablePath);
+                int wsp = 10;
+                if (args.Length > 1) { int wt; if (int.TryParse(args[1], out wt) && wt >= 0 && wt <= 13) wsp = wt; }
+                DesktopPet wp = new DesktopPet();
+                wp.species = wsp;
+                try { wp.ApplyPose(wsp); } catch { }
+                wp.sitting = false; wp.lying = false; wp.lieAmt = 0f;
+                if (args[0] == "--dumpwalk")
+                {
+                    wp.walkTicks = 80; wp.walkDirX = 1;
+                    for (int wi = 0; wi < 8; wi++)
+                    {
+                        wp.t = 0.36f + wi * 0.09f;
+                        DumpOne(wp, Path.Combine(wd2, "_walkmvv" + wi.ToString("00") + ".png"));
+                    }
+                }
+                else
+                {
+                    wp.actKind = 2; wp.actHold = 460; wp.actAmt = 1f;
+                    for (int wi = 0; wi < 4; wi++)
+                    {
+                        wp.t = 0.40f + wi * 0.10f;
+                        DumpOne(wp, Path.Combine(wd2, "_flyv" + wi.ToString("00") + ".png"));
+                    }
                 }
                 return;
             }
@@ -12572,7 +12627,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 201;
+    public const int APP_VER = 202;
 
     public static void Start()
     {

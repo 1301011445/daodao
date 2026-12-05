@@ -1,4 +1,4 @@
-# 程序版本：v0.1 | 2026-12-03 | 结构判据：预副歌/高点句数/尾奏 三合一，Q-210 补齐
+# 程序版本：v0.2 | 2026-12-05 | 补记 2026-12-04 结构判据改动（当时未登记升版）
 # 用法：python 结构判据.py [歌曲模块.py ...]
 # 末行：STRUCT|pre=..|high=..|outro=PASS/FAIL|PASS/FAIL
 import importlib.util

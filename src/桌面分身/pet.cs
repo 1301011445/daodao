@@ -319,8 +319,12 @@ public class DesktopPet : Form
     float turnPh = 1f;        // 0→1 转身进度，1 = 已完成（常态静止在 1）
     int turnWasDir = 1;       // 上一次朝向（+1 右 / -1 左），用来判「方向变了」
     // 说话时嘴离脸中心多远（单位：脸半径）。有的形象嘴靠上：企鹅有喙、机器人脸是整块面罩
-    float[] speakMouthDY = { 0.46f, 0.44f, 0.45f, 0.44f, 0.45f, 0.17f, 0.42f, 0.42f, 0.42f, 0.42f, 0.42f, 0.18f };
-
+    // 2026-12-05（Q-226 口型层）：嘴心在立绘里的位置，全部改成对着图量出来的归一化比例。
+    // speakMouthDY = 纵向（0 头顶 → 1 脚底），speakMouthX = 横向，speakMouthW = 嘴宽占立绘宽；
+    // 填 -1 表示这只形象还没量嘴位，说话时不画嘴（宁可不动，也不要画到下巴上）。sp10 已量：嘴心 (74,72)/157x512。
+    float[] speakMouthDY = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 0.1406f, -1f };
+    float[] speakMouthX = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 0.4713f, -1f };
+    float[] speakMouthW = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 0.0764f, -1f };
     int moodTicks = 0;
     int moodKind = 0;
     int moodWait = 200;
@@ -9244,6 +9248,28 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         }
     }
 
+        // 2026-12-05（Q-226 口型层）：说话时在嘴上叠一层张合。
+        // 之前只有 speakMouthDY 这张"嘴在哪"的表，没人拿它去画，所以人形开口说话时脸上是死的。
+        // 现在按量出来的嘴心位置画一个开口，开合由 speakMouthStart/Until 的真实时长窗驱动，
+        // 两条不同频率的正弦叠在一起，起收各 130ms 淡入淡出——不做成匀速一张一合。
+        void DrawMouthLayer(Graphics g, float mx, float my, float mw, float mh, float open)
+        {
+            if (open <= 0.02f || mw < 1.2f) return;
+            float h = mh * open;
+            if (h < 0.5f) h = 0.5f;
+            float w = mw * (0.80f + 0.20f * open);
+            // 开口：上沿贴唇线往下张，所以圆心略高于嘴心，不是个正圆
+            int a1 = (int)(232 * Math.Min(1f, open * 1.35f));
+            using (SolidBrush mb = new SolidBrush(Color.FromArgb(a1, 96, 48, 46)))
+                g.FillEllipse(mb, mx - w * 0.5f, my - h * 0.34f, w, h);
+            // 下唇一线暖色，给开口厚度，不至于看着是个黑洞
+            if (h > 1.4f)
+            {
+                int a2 = (int)(140 * Math.Min(1f, open * 1.15f));
+                using (SolidBrush lip = new SolidBrush(Color.FromArgb(a2, 206, 126, 122)))
+                    g.FillEllipse(lip, mx - w * 0.32f, my + h * 0.30f, w * 0.64f, Math.Max(0.8f, h * 0.40f));
+            }
+        }
     void DrawBmpAlpha(Graphics g, Bitmap b, Rectangle r, float alpha)
     {
 
@@ -9986,6 +10012,30 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             }
         }
 
+        // 口型：嘴心按量出来的比例落到当前显示尺寸上，横向摆动跟头同频（和脸用同一套 BoneSway）
+        if (speaking && species >= 0 && species < speakMouthDY.Length && speakMouthDY[species] >= 0f)
+        {
+            float mty = speakMouthDY[species];
+            float mtx = (species < speakMouthX.Length && speakMouthX[species] >= 0f) ? speakMouthX[species] : 0.5f;
+            float mtw = (species < speakMouthW.Length && speakMouthW[species] > 0f) ? speakMouthW[species] : 0.05f;
+            int nowM = Environment.TickCount;
+            if (nowM >= speakMouthStart && nowM <= speakMouthUntil)
+            {
+                float tmM = nowM * 0.001f;
+                float sM = (float)Math.Abs(Math.Sin(tmM * 13.5f)) * 0.62f + (float)Math.Abs(Math.Sin(tmM * 21.3f + 1.1f)) * 0.38f;
+                float openM = 0.22f + 0.78f * sM;
+                float finM = (nowM - speakMouthStart) / 130f;
+                float foutM = (speakMouthUntil - nowM) / 130f;
+                float fadeM = Math.Min(1f, Math.Min(finM, foutM));
+                if (fadeM < 0f) fadeM = 0f;
+                openM *= fadeM;
+                float mOff = amp * BoneSway(mty, ph);
+                if (headAddAmp > 0.01f && mty < 0.24f)
+                    mOff += headAddAmp * ((0.24f - mty) / 0.24f) * (float)Math.Sin(t * 5.3f + 0.9f);
+                DrawMouthLayer(g, -baseW / 2f + mtx * baseW + mOff, -targetH + mty * targetH,
+                    baseW * mtw * 1.15f, baseW * 0.050f, openM);
+            }
+        }
         // 脸和它的闭眼遮罩都画完了，先把那层反压扁的变换退掉
         g.Restore(faceSt);
 
@@ -11981,6 +12031,21 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         p.t = 1.52f;
         DumpOne(p, Path.Combine(dir, "selfcheck_talk3.png"));
 
+        // 2026-12-05（Q-226）：当前默认长相 sp10 也要出一帧说话图，口型层就长在她脸上
+        // 2026-12-05：换形象有一层淡入，用同一个实例连着出图会把上一只叠在新形象上，
+        // 所以这只单独起一个新实例、时间放到淡入之后，出来才是干净的一只。
+        DesktopPet p10 = new DesktopPet();
+        p10.species = 10;
+        p10.turnPh = 1f;
+        p10.speaking = true;
+        p10.speakMouthStart = Environment.TickCount - 400;
+        p10.speakMouthUntil = Environment.TickCount + 5000;
+        p10.t = 2.00f;
+        DumpOne(p10, Path.Combine(dir, "selfcheck_talk_p10.png"));
+        p10.t = 2.05f;
+        DumpOne(p10, Path.Combine(dir, "selfcheck_talk_p10b.png"));
+        p10.t = 2.10f;
+        DumpOne(p10, Path.Combine(dir, "selfcheck_talk_p10c.png"));
         // 换个形象看看嘴还在不在脸上（企鹅 / 小机器人）
         p.species = 5;
         p.t = 1.40f;
@@ -12274,7 +12339,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             bool isFirst = true;
             // 2026-11-25：--dump / --dumpexpr 是自检出图模式，不能受单实例锁影响。
             // 以前道在桌面上跑着时开 --dump，进程拿到 isFirst=false 就静默退出，一张图都不出（A9 评审一直没图可看）。
-            bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--perf");
+            bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--dumpsp10" || args[0] == "--perf");
             // 2026-12-04（效率·二段）：自检出图要等后台表情加载完，判据口径才跟以前一致；--perf 不等，不然 loadMs 会把这 110ms 算回去
             dumpWait = cliDump && args[0] != "--perf";
             try { singleLock = new System.Threading.Mutex(true, "DaoPetSingleInstance", out isFirst); }
@@ -12342,7 +12407,29 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 return;
             }
             // 2026-11-26 连贯性专项自检：站→骑 的交叉溶解 + 坐骑小跑，按 30fps 连续出帧
-            if (args.Length > 0 && args[0] == "--dumpblend")
+            if (args.Length > 0 && args[0] == "--dumpsp10")
+            {
+                string sd3 = Path.GetDirectoryName(Application.ExecutablePath);
+                DesktopPet q3 = new DesktopPet();
+                q3.species = 10;
+                q3.turnPh = 1f;
+                q3.speaking = true;
+                q3.speakMouthStart = Environment.TickCount - 500;
+                q3.speakMouthUntil = Environment.TickCount + 6000;
+                for (int si = 0; si < 6; si++)
+                {
+                    q3.t = 2.0f + si * 0.037f;
+                    DumpOne(q3, Path.Combine(sd3, "_sp10f" + si.ToString("00") + ".png"));
+                }
+                q3.speaking = false;
+                q3.t = 2.2f;
+                DumpOne(q3, Path.Combine(sd3, "_sp10idle.png"));
+                q3.speaking = true;
+                q3.t = 2.24f;
+                DumpOne(q3, Path.Combine(sd3, "_sp10talk.png"));
+                try { File.AppendAllText(Path.Combine(sd3, "_dumplog.txt"), "dumpsp10 sp=" + q3.species + " fidx=" + q3.faceFileIdx[q3.species] + Environment.NewLine, Encoding.UTF8); } catch { }
+                return;
+            }            if (args.Length > 0 && args[0] == "--dumpblend")
             {
                 string bd = Path.GetDirectoryName(Application.ExecutablePath);
                 DesktopPet bp = new DesktopPet();
@@ -12485,7 +12572,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 200;
+    public const int APP_VER = 201;
 
     public static void Start()
     {

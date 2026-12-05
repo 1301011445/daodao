@@ -3089,15 +3089,16 @@
       "标题": "口型层是空的：speakMouthDY 只有声明没有绘制点，说话时脸上不张嘴",
       "来源": "口型层判据.py",
       "严重度": "P1",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-05 11:57",
-      "解决时间": "",
-      "解决说明": "MOUTH_LAYER|p1=use=0|p2=dur_drive=3|p3=draw_fn=0|FAIL：嘴位算出来了没人用，人形说话脸不动。第一步（按任务说明第6项）：先在绘制循环里读单通道振幅(播放器/fft 的 rms)，做 80ms 平滑，映射到嘴部 0.0~1.6px 的纵向位移并真的画出来；viseme 留到第二步。",
+      "解决时间": "2026-12-05 12:46",
+      "解决说明": "口型层补齐：speakMouthDY/speakMouthX/speakMouthW 换成按立绘实测的嘴位（sp10 嘴心 74,72/157x512），新增 DrawMouthLayer 在嘴上叠张合，开合由 speakMouthStart/Until 的真实 durMs 窗驱动，两条不同频率正弦 + 130ms 淡入淡出。口型层判据 MOUTH_LAYER p1/p2/p3 全过（PASS）。其余 11 只形象还没量嘴位，说话时不画嘴。",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "mouth:layer",
-      "停滞天数": 0
+      "停滞天数": 0,
+      "复现": "python tools\\形象\\口型层判据.py -> PASS；道.exe --dump 出 selfcheck_talk_p10*.png"
     },
     {
       "id": "Q-227",

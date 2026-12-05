@@ -472,6 +472,12 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   walkSheet.onerror = function () { walkSheetOk = false; };
   walkSheet.src = 'walk8.png';
 
+  // 2026-12-05（2.03）：十号古风少女也有八帧走路了，单独一张 walk8_10.png，跟 6 号那张并存
+  var walkS10 = new Image(), walkS10Ok = false;
+  walkS10.onload = function () { walkS10Ok = true; if (typeof redraw === 'function') redraw(); };
+  walkS10.onerror = function () { walkS10Ok = false; };
+  walkS10.src = 'walk8_10.png';
+
   // 2026-12-02：坐骑按选哪只就贴哪只（0 不骑 / 1 祥云 / 2 木马 / 3 飞剑 / 4 小鹿 / 5 纸鹤）
   // 以前不管点哪个都画同一只独角兽，等于选择没生效
   var MOUNT_FILES = ['', 'mount_cloud.png', 'mount_horse.png', 'mount_sword.png', 'mount_deer.png', 'mount_crane.png'];
@@ -1066,14 +1072,18 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     }
 
     // 有八帧走路素材的形象：直接换整张帧图，不再用切条变形伪造步态
-    if (walkSheetOk && species === WALK_SP && (mode === 'walk' || mode === 'run') &&
+    // 2026-12-05（2.03）：按形象取对应的那张——6 号用 walk8.png，10 号用 walk8_10.png
+    var wsheet = null;
+    if (walkSheetOk && species === WALK_SP) wsheet = walkSheet;
+    else if (walkS10Ok && species === 10) wsheet = walkS10;
+    if (wsheet && (mode === 'walk' || mode === 'run') &&
         Math.abs(animSqY - 1) < 0.06) {
-      var fw = walkSheet.naturalWidth / 8, fh = walkSheet.naturalHeight;
+      var fw = wsheet.naturalWidth / 8, fh = wsheet.naturalHeight;
       var fwD = TARGET_H * (fw / fh);
       var fi = walkF * fw;
       ctx.save();
       if (walkDir < 0) ctx.scale(-1, 1);                 // 朝左走就整帧镜像
-      ctx.drawImage(SPR(walkSheet), fi, 0, fw, fh, -fwD / 2, -TARGET_H, fwD, TARGET_H);
+      ctx.drawImage(SPR(wsheet), fi, 0, fw, fh, -fwD / 2, -TARGET_H, fwD, TARGET_H);
       ctx.restore();
       ctx.restore();
       return;
@@ -1693,7 +1703,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '202';
+  var HTML_VER = '203';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

@@ -9307,7 +9307,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-12-05：御剑整图以前只当"别再画第二把剑"的开关（DrawActProps 里那句 return），
         // 图本身从来没画到桌面 —— sp8 的像素御剑图、sp10 新出的御剑图都用不上。
         // 这里补上整图绘制：人剑一体、按身高缩放、离地轻浮、整体前倾一点点。
-        if (actKind == 2 && actAmt > 0.25f && swordFly != null && !sitting && lieAmt < 0.02f)
+        // 2026-12-05（2.04）：御剑/坐骑这类整图道具按 actAmt 淡入淡出，
+        // 以前是一跨过阈值就整张蹦出来，看着就是"闪一下跳出来"。
+        if (actKind == 2 && actAmt > 0.02f && swordFly != null && !sitting && lieAmt < 0.02f)
         {
             float tHs = fc.Height;
             float fhs = tHs * 0.98f;
@@ -9315,13 +9317,14 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (fws > W * 0.94f) { float kfs = W * 0.94f / fws; fws *= kfs; fhs *= kfs; }
             float bobS = (float)Math.Sin(t * 3.4f) * tHs * 0.016f;
             float tiltS = -4.5f + (float)Math.Sin(t * 2.0f) * 1.4f;
+            float daS = actAmt; if (daS > 1f) daS = 1f;
             GraphicsState stS = g.Save();
             g.TranslateTransform(SnapX(cx), SnapX(cy + 66f + bobS));
             g.RotateTransform(tiltS);
             g.SmoothingMode = SmoothingMode.None;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.DrawImage(swordFly, new RectangleF(-fws * 0.5f, -fhs, fws, fhs));
+            DrawBmpAlpha(g, swordFly, Rectangle.Round(new RectangleF(-fws * 0.5f, -fhs, fws, fhs)), daS);
             g.Restore(stS);
             return;
         }
@@ -10995,7 +10998,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 g.CompositingMode = CompositingMode.SourceOver;
                 g.InterpolationMode = InterpolationMode.NearestNeighbor;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
-                g.DrawImageUnscaled(mtS, (int)Math.Round(lx2), (int)Math.Round(-mh * 0.94f + bob2));
+                // 2026-12-05（2.04）：坐骑也按 actAmt 淡入淡出，不然一骑上就整只马蹦出来
+                DrawBmpAlpha(g, mtS, new Rectangle((int)Math.Round(lx2), (int)Math.Round(-mh * 0.94f + bob2), mtS.Width, mtS.Height), a);
                 g.PixelOffsetMode = PixelOffsetMode.None;
                 mtS.Dispose();
             }
@@ -12627,7 +12631,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 203;
+    public const int APP_VER = 204;
 
     public static void Start()
     {

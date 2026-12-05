@@ -14,7 +14,9 @@ from PIL import Image
 
 ROOT = r'F:\Daodao\src\桌面分身'
 BUN = os.path.join(ROOT, '_bundle')
-EXPR = os.path.join(ROOT, '_expr')
+# 2026-12-05：渲染侧先读 AppDir()\_expr（=F:\Daodao\_expr），那里才是运行时会加载的那一份；
+# src\桌面分身\_expr 只是打包用的暂存，旧图不更新会让判据 PASS 而屏幕上是旧脸。
+EXPR = r'F:\Daodao\_expr' if os.path.isdir(r'F:\Daodao\_expr') else os.path.join(ROOT, '_expr')
 KEYS = ('happy', 'sad', 'angry', 'sleep')
 # 与 pet.cs 的 exprOk 保持一致：只有这几只开了表情
 ENABLED = [4, 5, 8, 9, 10]

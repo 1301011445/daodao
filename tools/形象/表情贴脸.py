@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""表情贴脸 v3（2026-12-04）——按「头顶 + 头部横心」把生成图挪到位，只把头部椭圆贴回立绘。
+"""表情贴脸 v4（2026-12-05，v3 + 近白不贴：白底生成图不再糊出光圈）——按「头顶 + 头部横心」把生成图挪到位，只把头部椭圆贴回立绘。
 
 v1 的错：按「脚底 + 脚心」对齐整图，人像比例一变，头就飘几十像素，贴上去是一块错位的头发。
 v2 的错：用 paste(mask=L) 贴，L 掩膜只按灰度混 RGB，把生成图的黑底也糊上去了。
@@ -65,7 +65,10 @@ def main():
     arr = np.asarray(laid).copy()
     rgb = arr[:, :, :3].astype(np.int16)
     not_black = rgb.max(axis=2) > a.black
-    inner = Image.fromarray(np.where(not_black, 255, 0).astype(np.uint8), 'L')
+    # 2026-12-05：生成图若是白底（这次青衫少女出图是白底），椭圆里会把白底糊成一圈白光。
+    # 近白且低饱和（三通道都 ≥238 且彼此差 ≤8）的像素不贴；皮肤高光通常带色偏，不会被挖掉。
+    not_white = ~((rgb.min(axis=2) >= 238) & ((rgb.max(axis=2) - rgb.min(axis=2)) <= 8))
+    inner = Image.fromarray(np.where(not_black & not_white, 255, 0).astype(np.uint8), 'L')
     laid.putalpha(ImageChops.multiply(laid.getchannel('A'), inner))
 
     # 椭圆：横 rx 取头宽 44%，纵 ry 取头宽 40%（眉到嘴都盖住），中心在头顶下 0.55 个头宽

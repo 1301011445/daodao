@@ -684,6 +684,96 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     redraw();
   }
 
+  // 2026-12-04 画面自检：手机上万一又「人不见」，把原因直接写到提示行上，
+  // 不用连电脑也知道是画布 0×0、还是图没到、还是态不对。
+  function daoCanvasDiag() {
+    try {
+      var h = document.getElementById('hint');
+      if (!h) return '';
+      var stEl = document.getElementById('stage');
+      var sp0 = (typeof species === 'number') ? species : -1;
+      var im = imgs[sp0];
+      var ok = !!(im && im.complete && im.naturalWidth);
+      var line = 'SC2|stage=' + (stEl ? stEl.clientWidth + 'x' + stEl.clientHeight : '-') +
+                 '|cv=' + cv.width + 'x' + cv.height + '|scale=' + (Math.round(scale * 100) / 100) +
+                 '|sp=' + sp0 + '|img=' + (ok ? 'ok' : 'no') +
+                 '|emo=' + emo + '|mount=' + mountState + '|act=' + actKind + '/' + (Math.round(actAmt * 100) / 100) +
+                 (_drawErr ? '|err=' + _drawErr : '');
+      try { localStorage.setItem('dao_sc2', line); } catch (e) {}
+      return line;
+    } catch (e) { return ''; }
+  }
+  function daoWatchdog() {
+    try {
+      var stEl0 = document.getElementById('stage');
+      // 容器塌了：给它一个最小高度，别让画布被装进 0 高的盒子里（画了也看不见）
+      if (stEl0 && stEl0.clientHeight < 80) {
+        stEl0.style.minHeight = '58vh';
+        _lastStage = '';
+        resize();
+      }
+      if (cv.width < 8 || cv.height < 8) {
+        // 画布自己塌了：无条件重量一次，量不到就按窗口铺满
+        resize();
+      }
+      if (cv.width < 8 || cv.height < 8) {
+        cv.width = Math.max(8, Math.round((window.innerWidth || 390)));
+        cv.height = Math.max(8, Math.round((window.innerHeight || 780)));
+        try { ctx.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {}
+        redraw();
+        var hh = document.getElementById('hint');
+        if (hh) hh.textContent = '画面自己修好了（原来画布是 0×0）';
+      }
+      var h = document.getElementById('hint');
+      if (h && !h.dataset.dbgOn) {
+        h.dataset.dbgOn = '1';
+        h.title = daoCanvasDiag();
+      }
+      // 3 秒里一次都没重画 = 循环卡住；直接把状态写到字上，别让画面无声变空
+      if (_dc === _dcLast) { _dcStill++; } else { _dcStill = 0; _dcLast = _dc; }
+      if (_selfTicks++ > 3 && _dcStill >= 3) {
+        var h2 = document.getElementById('hint');
+        if (h2) { if (!_hint0) _hint0 = h2.textContent; h2.textContent = '画面没动：' + daoCanvasDiag(); }
+      }
+      // 画了但人是空的（画到画面外 / 全透明）：抽中间一块看有没有像素
+      try {
+        var gw = Math.min(220, cv.width | 0), gh = Math.min(220, cv.height | 0);
+        if (gw > 8 && gh > 8) {
+          var px = ctx.getImageData(Math.floor((cv.width - gw) / 2), Math.floor((cv.height - gh) * 0.42), gw, gh).data;
+          var mx = 0;
+          for (var i3 = 3; i3 < px.length; i3 += 4 * 7) { if (px[i3] > mx) mx = px[i3]; }
+          if (mx < 8) { _empty++; } else { _empty = 0; }
+          if (_selfTicks > 3 && _empty >= 4) {
+            var h3 = document.getElementById('hint');
+            if (h3) { if (!_hint0) _hint0 = h3.textContent; h3.textContent = '人没画出来：' + daoCanvasDiag(); }
+          } else if (mx >= 8 && _hint0) {
+            var h4 = document.getElementById('hint');
+            if (h4 && /^(人没画出来|画面没动|画面出错)/.test(h4.textContent)) h4.textContent = _hint0;
+          }
+        }
+      } catch (e3) {}
+    } catch (e) {}
+  }
+
+  // 手机上首帧量不到尺寸、或者返回前台后布局变了，都要重量一次；量到 0 的不算数
+  var _lastStage = '';
+  function stageChanged() {
+    var s = document.getElementById('stage');
+    if (!s) return false;
+    var k = s.clientWidth + 'x' + s.clientHeight;
+    if (k === _lastStage) return false;
+    if (s.clientWidth < 80 || s.clientHeight < 80) return false;
+    _lastStage = k;
+    return true;
+  }
+  setTimeout(function () { if (stageChanged()) resize(); daoWatchdog(); }, 350);
+  setTimeout(function () { if (stageChanged()) resize(); daoWatchdog(); }, 1500);
+  window.addEventListener('pageshow', function () { setTimeout(function () { if (stageChanged()) resize(); }, 120); });
+  try {
+    new ResizeObserver(function () { if (stageChanged()) resize(); }).observe(document.getElementById('stage'));
+  } catch (e) { }
+  setInterval(daoWatchdog, 1500);
+
   // 2026-11-18：程序画眉眼嘴的 face() 和 tear() 已经整段删掉——那层线稿贴在立绘脸上就是
   // 「插上去的笑脸哭脸」。表情一律走形象本身（整张表情图与肢体动作），脸上不叠任何线稿。
   // 桌面端 pet.cs 同步删了 DrawFaceExpr。
@@ -862,11 +952,18 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     if (emo < 0 && (Date.now() - lastTouch) > emoSleepAt) setEmo('sleep', 1e9);
   }
 
+  var _dc = 0, _dcLast = -1, _dcStill = 0, _empty = 0, _drawErr = '', _selfTicks = 0, _hint0 = '';
   function redraw() {
     ctx.clearRect(0, 0, CW, CH);
+    _dc++;
     drawScene();
     if (sceneIdx >= 0) drawSceneLife();
     var img = spriteFor(species);
+    // 2026-12-04：当前形象图没就绪时，先退到 0 号顶着，别整只不出现
+    if (!img || !img.complete || !img.naturalWidth) {
+      img = imgs[0];
+      if (imgs[species] && imgs[species].complete && imgs[species].naturalWidth) img = imgs[species];
+    }
     if (!img || !img.complete || !img.naturalWidth) return;
 
     var ratio = img.naturalWidth / img.naturalHeight;
@@ -1275,7 +1372,15 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       moodLeft = 2.4;
     }
 
-    redraw();
+    // 2026-12-04：单帧画崩了不能把整个循环带走（原来异常一抛，rAF 不再排下一帧，
+    // 画面就永久停在空白上，还不报错）。这里兜住，并把原因写进提示行。
+    try {
+      redraw();
+    } catch (e) {
+      _drawErr = (e && e.message ? e.message : ('' + e));
+      var hE = document.getElementById('hint');
+      if (hE) hE.textContent = '画面出错：' + _drawErr + '｜' + daoCanvasDiag();
+    }
     requestAnimationFrame(tick);
   }
 
@@ -3025,5 +3130,6 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
 
 </body>
 </html>
+
 
 

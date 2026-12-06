@@ -5117,11 +5117,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             else if (zc >= 46) rate = NudgeRate(rate, 4);
             else if (zc >= 26) rate = NudgeRate(rate, 3);
             string pitch = CurPitch(t2);
+            bool seg = UsePauseSeg(t2, hasFx, zc);
             string dir = VoiceDir();
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-            string seed = t2 + "|" + voice + "|" + (hasFx ? fx : "") + "|" + rate + "|" + pitch;
+            string seed = t2 + "|" + voice + "|" + (hasFx ? fx : "") + "|" + rate + "|" + pitch + (seg ? "|pz" : "");
             string key = Math.Abs(seed.GetHashCode()).ToString();
-            string mp3 = Path.Combine(dir, key + (hasFx ? ".wav" : ".mp3"));
+            string mp3 = Path.Combine(dir, key + ((hasFx || seg) ? ".wav" : ".mp3"));
             if (File.Exists(mp3) && new FileInfo(mp3).Length > 2048) return;
             string py = Path.Combine(dir, "say.py");
             if (!File.Exists(py))
@@ -5138,6 +5139,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             }
             string txt = Path.Combine(dir, key + ".txt");
             File.WriteAllText(txt, t2, new System.Text.UTF8Encoding(false));
+            bool segOk = false;
+            if (seg) segOk = PauseSynth(t2, mp3, voice, rate, pitch);
+            if (seg && !segOk) mp3 = Path.ChangeExtension(mp3, ".mp3");
+            if (segOk) return;
             if (TtsdSynth(t2, mp3, voice, rate, pitch)) return;
             ProcessStartInfo pi = new ProcessStartInfo();
             pi.FileName = PyExe();
@@ -5209,6 +5214,40 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         }
     }
 
+    // 2026-12-06 第6类四轮：逗号级停顿。长句里有逗号/顿号时走分句合成，
+    // 句间插 0.4p=120ms、句末 300ms 静音，拼成 wav（play_audio.py 用 soundfile，wav 直接吃）。
+    // 不这么做整句一次合成，句内停顿全靠模型自己断，四十字以上的解释听着像一口气念完。
+    static bool UsePauseSeg(string t2, bool hasFx, int zc)
+    {
+        if (hasFx) return false;
+        if (zc < 14) return false;
+        return t2.IndexOf('，') >= 0 || t2.IndexOf('、') >= 0
+            || t2.IndexOf('；') >= 0 || t2.IndexOf(',') >= 0;
+    }
+
+    // 分句合成落盘；失败返回 false，调用方退回整句一次合成，不许把话吞了
+    bool PauseSynth(string t2, string outp, string voice, string rate, string pitch)
+    {
+        try
+        {
+            string tool = Path.Combine(AppDir(), @"tools\语音\分句停顿.py");
+            if (!File.Exists(tool)) return false;
+            string txt = Path.ChangeExtension(outp, ".txt");
+            File.WriteAllText(txt, t2, new System.Text.UTF8Encoding(false));
+            ProcessStartInfo pi = new ProcessStartInfo();
+            pi.FileName = PyExe();
+            pi.Arguments = "-X utf8 \"" + tool + "\" \"" + txt + "\" \"" + outp
+                + "\" --voice \"" + voice + "\" --rate \"" + rate + "\" --pitch \"" + pitch + "\"";
+            pi.UseShellExecute = false;
+            pi.CreateNoWindow = true;
+            pi.WindowStyle = ProcessWindowStyle.Hidden;
+            Process p = Process.Start(pi);
+            p.WaitForExit(45000);
+            return File.Exists(outp) && new FileInfo(outp).Length > 2048;
+        }
+        catch { return false; }
+    }
+
     void PlayOne(SpeakJob job)
     {
         string t2 = job.text;
@@ -5238,9 +5277,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             else if (zc >= 46) rate = NudgeRate(rate, 4);
             else if (zc >= 26) rate = NudgeRate(rate, 3);
             string pitch = CurPitch(t2);
-            string seed = t2 + "|" + voice + "|" + (hasFx ? fx : "") + "|" + rate + "|" + pitch;
+            bool seg = UsePauseSeg(t2, hasFx, zc);
+            string seed = t2 + "|" + voice + "|" + (hasFx ? fx : "") + "|" + rate + "|" + pitch + (seg ? "|pz" : "");
             string key = Math.Abs(seed.GetHashCode()).ToString();
-            string mp3 = Path.Combine(dir, key + (hasFx ? ".wav" : ".mp3"));
+            string mp3 = Path.Combine(dir, key + ((hasFx || seg) ? ".wav" : ".mp3"));
             string txt = Path.Combine(dir, key + ".txt");
                 string py = Path.Combine(dir, "say.py");
                 string play = Path.Combine(dir, "play.ps1");
@@ -5288,7 +5328,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     if (!hasFx && zc <= 12 && SapiOn() && SapiSay(t2, voice)) return;
                     File.WriteAllText(txt, t2, new System.Text.UTF8Encoding(false));
                     bool ttsdOk = false;
-                    if (!hasFx) ttsdOk = TtsdSynth(t2, mp3, voice, rate, pitch);
+                    if (seg)
+                    {
+                        if (PauseSynth(t2, mp3, voice, rate, pitch)) ttsdOk = true;
+                        else mp3 = Path.ChangeExtension(mp3, ".mp3");   // 分句失败退回整句，不留半条坏 wav
+                    }
+                    if (!ttsdOk && !hasFx) ttsdOk = TtsdSynth(t2, mp3, voice, rate, pitch);
                     if (!ttsdOk)
                     {
                     ProcessStartInfo pi = new ProcessStartInfo();

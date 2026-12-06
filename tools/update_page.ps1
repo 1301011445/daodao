@@ -1,9 +1,9 @@
-﻿# 每天把下载页的版本号、体积、日期对齐本机真实安装包，然后发布
+# 每天把下载页的版本号、体积、日期对齐本机真实安装包，然后发布
 $ErrorActionPreference = 'Continue'
 $src = 'F:\Daodao\引导页_src'
 $page = Join-Path $src 'index.html'
 $repo = 'F:\Daodao'
-$appId = 'app_17hnj8acgs2'
+$appId = 'app_17jdxkgf27q'
 $log = Join-Path $repo 'github_sync.log'
 
 function L($m) {

@@ -107,8 +107,12 @@ def main():
     for s, dd in runs:
         if s + dd >= endms - 1:
             tail = dd
-    res.append(("P5", "首尾留白 ≥50ms", head >= 50 or tail >= 50,
-                "首 %.0fms / 尾 %.0fms / 总长 %.3fs" % (head, tail, len(y) / sr)))
+    # v1.1 2026-12-06：原来写 head>=50 or tail>=50，首 5ms 也能过 —— 标题说「首尾」却用 or，
+    # 是假 PASS。按口径拆成两条：首留白只求不削掉 3ms 淡入；尾留白要盖住 120ms 尾巴。
+    res.append(("P5a", "首留白 ≥3ms（不削淡入）", head >= 3,
+                "首 %.0fms" % head))
+    res.append(("P5b", "尾留白 ≥100ms", tail >= 100,
+                "尾 %.0fms / 总长 %.3fs" % (tail, len(y) / sr)))
 
     npass = sum(1 for r in res if r[2])
     for k, name, ok, detail in res:

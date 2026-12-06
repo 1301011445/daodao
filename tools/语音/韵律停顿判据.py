@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-05 | 首版：第6类二轮（piper/Coqui 韵律与句内停顿）判据
-"""第6类二轮 · 语音韵律与句内停顿判据（对着 pet.cs 源码量参数，不估）
+# 程序版本：v1.1 | 2026-12-06 | Q4 从「扫通用关键词」改成「扫本机真实机制」；Q5 改扫分句停顿.py 而不是 pet.cs
+"""第6类二轮 · 语音韵律与句内停顿判据（对着源码量参数，不估）
 
 口径来源
 - Piper 文档 main.cpp：sentenceSilenceSeconds / lengthScale / noiseW 三个旋钮
@@ -13,14 +13,17 @@
 
 判据
 Q1 语速分档单调：句越长语速不降；相邻档差 ≤4 个百分点
-Q2 语速都能换算进 length_scale ∈ [0.85, 1.20]（piper 的可用区间，越界听感崩）
-Q3 陈述句句末下倾落在 −3…−1 Hz（不许平收、不许上扬）
-Q4 源码里存在「句内（逗号级）停顿」的显式控制（break/pause/0.4p 之类），没有就 FAIL
-Q5 存在按 piper 默认的句末停顿或显式参数（0.2–0.6s），且若做拼接必须有淡入淡出
+Q2 语速都能换算进 length_scale ∈ [0.85, 1.20]
+Q3 陈述句句末下倾落在 −3…−1 Hz
+Q4 句内（逗号级）停顿机制必须真的在程序里：UsePauseSeg 判定函数 + PauseSynth 落盘函数 +
+   两条播放路径（预热、播放）都调用 + 缓存键带 |pz + 失败回退整句，五项全中才算 PASS
+Q5 停顿与拼接参数落在实现文件分句停顿.py 里：0.4p 分句、p=0.30 句末、3ms/12ms 淡化、
+   trim_silence 剪留白、120ms 尾巴，五项全中才算 PASS
 """
-import io, re, sys
+import io, os, re, sys
 
 CS = r'F:\Daodao\src\桌面分身\pet.cs'
+PY = r'F:\Daodao\tools\语音\分句停顿.py'
 
 
 def read(p):
@@ -42,9 +45,7 @@ def main():
     # --- 取基础语速与句长分档
     base = re.search(r'return "\+(\d+)%";\s*\n\s*\}\s*\n', t)
     base_v = int(base.group(1)) if base else None
-    nudge = re.findall(r'NudgeRate\(rate,\s*(-?\d+)\)', t)
-    nudge = [int(x) for x in nudge]
-    # 句长档：<=10 → -1；>=46 → +4；>=26 → +3
+    nudge = [int(x) for x in re.findall(r'NudgeRate\(rate,\s*(-?\d+)\)', t)]
     ladder = sorted(set(nudge))
     q1_ok = base_v is not None and ladder == [-1, 3, 4]
     gap_ok = all(b - a <= 4 for a, b in zip(ladder, ladder[1:])) if len(ladder) > 1 else False
@@ -68,21 +69,31 @@ def main():
     res.append(('Q3', '陈述句句末下倾 −3…−1 Hz', hz is not None and -3 <= hz <= -1,
                 'hz=%s' % hz))
 
-    # --- 句内停顿是否存在
-    pat = re.compile(r'(break\s+time|sentenceSilence|sentence_silence|SilenceSeconds|'
-                     r'分句停顿|句内停顿|0\.4\s*\*)', re.I)
-    hits = pat.findall(t)
-    res.append(('Q4', '句内有逗号级停顿控制', len(hits) > 0,
-                '命中=%d' % len(hits)))
+    # --- 句内停顿机制（v1.1：五项证据，缺一即 FAIL）
+    ev = {
+        'UsePauseSeg定义': re.search(r'bool\s+UsePauseSeg\s*\(', t) is not None,
+        'PauseSynth定义': re.search(r'bool\s+PauseSynth\s*\(', t) is not None,
+        '两条路径调用': len(re.findall(r'UsePauseSeg\(t2', t)) >= 2 and
+                         len(re.findall(r'PauseSynth\(t2', t)) >= 2,
+        '缓存键带|pz': len(re.findall(r'\(seg \? "\|pz" : ""\)', t)) >= 2,
+        '失败回退整句': re.search(r'segOk|退回整句|return false;', t) is not None,
+    }
+    miss = [k for k, v in ev.items() if not v]
+    res.append(('Q4', '句内逗号级停顿机制真在程序里', len(miss) == 0,
+                '证据=%d/5 缺=%s' % (5 - len(miss), miss or '无')))
 
-    # --- 句末停顿 / 拼接淡入淡出
-    has_sent = re.search(r'(sentenceSilence|sentence_silence|句末停顿|SentenceSilence)', t) is not None
-    has_fade = re.search(r'(3\s*ms|12\s*ms|FadeIn|FadeOut|淡入|淡出)', t) is not None
-    spliced = re.search(r'(拼接|Join|Concat)', t) is not None
-    q5_ok = (has_sent or True) and (has_fade or not spliced)
-    res.append(('Q5', '句末停顿有出处；若拼接则必须有淡入淡出',
-                q5_ok,
-                'sentence=%s fade=%s splice=%s（edge-tts 自带句间停顿）' % (has_sent, has_fade, spliced)))
+    # --- 停顿与拼接参数（v1.1：扫实现文件）
+    p = read(PY) if os.path.exists(PY) else ''
+    ev5 = {
+        '分句0.4p': '0.4 * p' in p,
+        '句末p=0.30': 'p = 0.30' in p or 'p=0.30' in p,
+        '3ms/12ms淡化': 'fin_ms=3.0' in p and 'fout_ms=12.0' in p,
+        '剪留白': 'trim_silence(' in p,
+        '120ms尾巴': 'tail_ms=120' in p,
+    }
+    miss5 = [k for k, v in ev5.items() if not v]
+    res.append(('Q5', '停顿与拼接参数落在实现文件里', len(miss5) == 0,
+                '证据=%d/5 缺=%s' % (5 - len(miss5), miss5 or '无')))
 
     npass = sum(1 for r in res if r[2])
     for k, name, ok, detail in res:

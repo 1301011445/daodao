@@ -8835,7 +8835,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-11-24：左右摆整只平移，脚底也跟着滑，看着像"贴着地溜"，肢体不协调。
         // 已停用（保留 0 值），要动上半身得切角色骨骼，不能整张平移。
         float swayX = 0f;
-        float footY = cy + 68f;
+        float footY = cy + 62f;   // 2026-12-06 Q-235：脚底线 68→62，画布底稳定留 4px 安全边（实测 68 时有形象压到 0px 贴底）
         float targetH = pb.Height;
         float baseW = pb.Width;
         // 2026-11-25：走路时不铺脚下的景。景是画在同一个窗口里的，窗口一挪，
@@ -8909,7 +8909,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             bob -= 34f * lieAmt;
         }
 
-        float footY = cy + 68f;
+        float footY = cy + 62f;   // 2026-12-06 Q-235：脚底线 68→62，画布底稳定留 4px 安全边（实测 68 时有形象压到 0px 贴底）
         // 尺寸归一：整套姿势图只有 126 高，和 188 的站姿差一大截，先按 alpha 包围盒放到 186
         Bitmap pb = NormArt(poses[poseIdx], 186f);
         // 这个形象配了八帧走路：走起来直接换帧，手脚是画出来的
@@ -9746,7 +9746,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         float targetH = 188f;
         float ratio = bmp.Width / (float)bmp.Height;
         float baseW = targetH * ratio;
-        float footY = cy + 68f;
+        float footY = cy + 62f;   // 2026-12-06 Q-235：脚底线 68→62，画布底稳定留 4px 安全边（实测 68 时有形象压到 0px 贴底）
 
         // 蹦跳：整只腾空。落地压扁原来靠 sy 缩放，但透明键窗口一缩放就出粉边，
         // 常态已经禁掉缩放了，压扁改成"切条行距收紧"（vScale<1 时条与条重叠变多，画面被压矮，

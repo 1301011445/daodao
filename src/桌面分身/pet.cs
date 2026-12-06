@@ -8852,6 +8852,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         int hw = (int)baseW / 2;
         int hh = (int)targetH;
         Rectangle r = new Rectangle(-hw, -hh, (int)baseW, hh);
+        try { if (SysDiagnose()) DiagWalk(species, fi, pb.Width, pb.Height, bob, footY); } catch { }
         walkPhaseHint = ph * (float)(Math.PI / 4.0);   // 一轮 8 帧 = 2π
         DrawBmpAlpha(g, pb, r, 1f);
         walkPhaseHint = -1f;
@@ -12370,6 +12371,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         p.species = 0;
         p.speaking = false;
     }
+
+    static bool SysDiagnose() { try { string[] a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length; i++) if (a[i] == "--dump") return true; } catch { } return false; }
+
+    static void DiagWalk(int sp, int fi, int w, int h, float bob, float fy) { try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "walkdiag.txt"), sp + "|" + fi + "|" + w + "|" + h + "|" + bob.ToString("F2") + "|" + fy.ToString("F1") + "\r\n"); } catch { } }
 
     static void DumpOne(DesktopPet p, string path)
     {

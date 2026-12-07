@@ -1100,6 +1100,27 @@
           "证据": "app_17hpue26uuw / app_17jdxkgf27q 两次 release finished；GET 线上 data-ver=210、短链 T6J2q9ZL5N / ssuZWkPJ9p"
         }
       ]
+    },
+    "211": {
+      "立项": "2026-12-07",
+      "目标": 3,
+      "项": [
+        {
+          "项": "电脑端 exe 2.11 真跑",
+          "验证": "2026-12-07",
+          "证据": "build_exe.ps1 → BUILD_OK size=56988160 proc=1；GET /ping → OK|道|211|192.168.2.116|8848"
+        },
+        {
+          "项": "手机安装包 2.11",
+          "验证": "2026-12-07",
+          "证据": "道.apk 51,758,913 字节，MD5 5326453B…（与 210 包不同）；7z 取 assets\\dao.html 1,838,880 字节，含 var liftPx 与 HTML_VER=211；apksigner verify 三项通过；包内无 .bak"
+        },
+        {
+          "项": "两页线上 2.11",
+          "验证": "2026-12-07",
+          "证据": "清单页 app_17hpue26uuw、落地页 app_17jdxkgf27q 两次 release finished；GET 线上两页 data-ver=211，短链 liGjEcngta / oSVF2frUjX"
+        }
+      ]
     }
   },
   "items": [

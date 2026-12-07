@@ -897,8 +897,16 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     if (rideImpM < 0.002) rideImpM = 0;
     var rise = Math.abs(Math.sin(ridePhaseM));
     var amp = TARGET_H * (0.008 + 0.030 * rideLiveM);
-    var bob = (easeOutCubic(rise) - 0.62) * 1.7 * amp - TARGET_H * 0.012 * (0.35 + 0.65 * rideLiveM) * rideImpM;
-    rideCache = { bob: bob, sx: 1 + 0.009 * rideImpM * rideLiveM, sy: 1 - 0.013 * rideImpM * rideLiveM, ph: ridePhaseM, live: rideLiveM };
+    // 2026-12-07（2.11）：跟电脑端 2.10 的"支撑相钉地"同一套口径。
+    // 原来 bob = (easeOutCubic(rise)-0.62)*1.7*amp 是对称摆，落蹄附近为负、整只上下飘，
+    // 蹄线永远踩不住地。改成 rise<=0.40 抬升为 0（蹄线钉地），0.40→0.70 才平滑抬起来。
+    var liftN = (rise - 0.40) / 0.30;
+    if (liftN < 0) liftN = 0; else if (liftN > 1) liftN = 1;
+    liftN = liftN * liftN * (3 - 2 * liftN);
+    var liftPx = liftN * amp * 1.25;
+    liftPx -= TARGET_H * 0.012 * 0.30 * (0.35 + 0.65 * rideLiveM) * rideImpM;
+    if (liftPx < 0) liftPx = 0;
+    rideCache = { bob: -liftPx, lift: liftPx, sx: 1 + 0.009 * rideImpM * rideLiveM, sy: 1 - 0.013 * rideImpM * rideLiveM, ph: ridePhaseM, live: rideLiveM };
     return rideCache;
   }  function mountGeom() {
     var mh = TARGET_H * 0.62;
@@ -1105,13 +1113,16 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
         var lagF = Math.sin(rmF.ph - 0.9) * TARGET_H * 0.006 * rmF.live;
         // 1.98：头还随步频上下点头（比横扫早 1.2 弧度、最多 0.5% 身高，肩线以上才给）
         var nodF = Math.sin(rmF.ph - 2.1) * TARGET_H * 0.005 * rmF.live;
+        // 2.11：整图（人+坐骑一张）原来完全没有竖直起伏，走起来只有挤压，看着像贴着地面平移；
+        // 加上支撑相钉地的抬升：接地帧不动，摆动相整幅离地 ≤10px，八帧里能看出"马蹄在抬"。
+        var liftF = rmF.lift || 0;
         var bandsF = 10, bhF = fhh / bandsF, shF = fi0.naturalHeight / bandsF;
         for (var bf = 0; bf < bandsF; bf++) {
           var fyB = (bf + 0.5) / bandsF;
           var lagB = lagF * Math.max(0, 1 - fyB / 0.78);
           var lagYB = nodF * Math.max(0, 1 - fyB / 0.62);
           ctx.drawImage(fi0, 0, bf * shF, fi0.naturalWidth, Math.min(shF + 1, fi0.naturalHeight - bf * shF),
-                        -fww / 2 + lagB, -fhh + bf * bhF + lagYB, fww, bhF + 0.8);
+                        -fww / 2 + lagB, -fhh + bf * bhF + lagYB - liftF, fww, bhF + 0.8);
         }
         ctx.restore();
         drawActProps(true);
@@ -1703,7 +1714,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '210';
+  var HTML_VER = '211';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

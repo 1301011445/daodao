@@ -529,6 +529,20 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   var swayX = 0;   // 重心左右转移（走路交替落脚），不动画本身只加位移
   // 走动：人往前走，场景往后退，看着就像真的在场景里走了一大段
   var walkX = 0, camX = 0, walkDir = 1;
+  // 2026-12-07（2.12）：走路帧原来按固定 11 帧/秒换，跟走了多远无关，脚必滑。
+  // 改成按位移推相位，步频由「一循环走两步」反算。
+  // 步幅是量的八帧脚底中心极差占素材高的比例（tools\形象\_measure_stride.py）：
+  // 6 号 1.69%（腿几乎不动）、8 号 9.11%、10 号 3.68%。6 号那套素材本身不迈步，靠改代码救不了，已登记重出。
+  var walkPhaseD = 0, walkPhaseD2 = 0;
+  var WALK_STRIDE = { 6: 0.0169, 8: 0.0911, 10: 0.0368 };
+  var WALK_CYC_LO = 0.7, WALK_CYC_HI = 3.8;      // 循环/秒（一循环=两步；上限防"抽筋"，下限防"放慢镜头"）
+  function walkCycPerSec(sp, spd) {
+    var two = (WALK_STRIDE[sp] || 0.06) * 2 * TARGET_H;
+    var c = spd / two;
+    if (c < WALK_CYC_LO) c = WALK_CYC_LO;
+    if (c > WALK_CYC_HI) c = WALK_CYC_HI;
+    return c;
+  }
   function actOfMode(m) {
     return m === 'ride' ? 3 : 0;
   }
@@ -1272,7 +1286,9 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       walkPhase += dt;
       dx = 0;
       // 一个 8 帧循环 = 两步：p 从 0 到 1，接触在 0/0.5，最低点在 0.125/0.625，最高点在 0.375/0.875
-      var pW = (t * 11 / 8) % 1;
+      // 2.12：相位按实际走过的位移推（26px/s），不再按秒数推——八帧循环正好走完"两步"
+      walkPhaseD += walkCycPerSec(species, 26) * dt;
+      var pW = walkPhaseD % 1;
       // 主沉浮按两步一循环（4π），落地那一下再叠一层二次谐波（8π）：接触帧更"实"
       animBob = -2.6 * Math.sin(4 * Math.PI * pW) - 0.75 * Math.sin(8 * Math.PI * pW) + 0.6;
       animSqY = 1 - 0.016 * Math.sin(4 * Math.PI * pW) - 0.007 * Math.abs(Math.sin(8 * Math.PI * pW));
@@ -1284,7 +1300,9 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     } else if (mode === 'run') {
       walkPhase += dt * 1.9;
       dx = 0;
-      var pR = (t * 14 / 8) % 1;
+      var spR = 40;
+      walkPhaseD2 += walkCycPerSec(species, spR) * dt;
+      var pR = walkPhaseD2 % 1;
       animBob = -5.0 * Math.sin(4 * Math.PI * pR) - 1.4 * Math.sin(8 * Math.PI * pR) + 1.2;
       animSqY = 1 - 0.030 * Math.sin(4 * Math.PI * pR) - 0.012 * Math.abs(Math.sin(8 * Math.PI * pR));
       animSqX = 1 + 0.022 * Math.sin(4 * Math.PI * pR);
@@ -1344,7 +1362,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
 
     // 走动：人往前走，场景往后退；走到画面边上了就转身往回走
     if (mode === 'walk' || mode === 'run') {
-      var sp = (mode === 'run') ? 52 : 26;
+      var sp = (mode === 'run') ? 40 : 26;
       walkX += walkDir * sp * dt;
       camX -= walkDir * sp * dt * 2.4;
       if (walkX > 52) { walkX = 52; walkDir = -1; }
@@ -1714,7 +1732,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '211';
+  var HTML_VER = '212';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

@@ -1121,6 +1121,27 @@
           "证据": "清单页 app_17hpue26uuw、落地页 app_17jdxkgf27q 两次 release finished；GET 线上两页 data-ver=211，短链 liGjEcngta / oSVF2frUjX"
         }
       ]
+    },
+    "212": {
+      "立项": "2026-12-07",
+      "目标": 3,
+      "项": [
+        {
+          "项": "电脑端 exe 2.12 真跑",
+          "验证": "2026-12-07",
+          "证据": "build_exe.ps1 → BUILD_OK size=56988160 proc=1"
+        },
+        {
+          "项": "手机安装包 2.12",
+          "验证": "2026-12-07",
+          "证据": "道.apk 51,758,913 字节 MD5 3B44007F…；包内 assets\\dao.html 1,843,179 字节（含 WALK_STRIDE 与 walkCycPerSec）；签名通过"
+        },
+        {
+          "项": "两页线上 2.12",
+          "验证": "2026-12-07",
+          "证据": "两次 DEPLOY_OK finished；线上 data-ver=212、短链 vd7p3TUQE4 / InmH3OrdfN"
+        }
+      ]
     }
   },
   "items": [

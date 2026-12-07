@@ -382,6 +382,9 @@ public class DesktopPet : Form
     // 2026-12-07：自检专用的"真停骑"开关。dump 里没有真实窗口位移，引擎 tick 又会按帧间隔算出速度，
     // 结果 liveR 被顶到 0.3，量到的是走路不是停骑。这个开关只在 dump 的骑乘段打开。
     bool rideIdleTest = false;
+    // 2026-12-07（第3类四轮·四足步态接触相）：自检专用"骑乘走起来"开关。dump 里窗口不动，
+    // 只有这个开关打开时才按固定速度喂步幅，让 8 帧覆盖一整个步态周期，好量"落蹄帧蹄线是否回到地面基准线"。
+    bool rideMoveTest = false;
     // 2026-12-04（动作真实性·二段）：起步/收步的阻尼速度与亚像素累加器
     float moveSmoothPx = 0f;   // 平滑后的每跳像素（可含小数）
     float moveAccX = 0f;       // 还没兑现的横向像素
@@ -9476,6 +9479,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 float stepR = Math.Max((float)Math.Sqrt(mdxR * mdxR + mdyR * mdyR), moveSpeedPxPerSec * dtR);
                 if (stepR > tHf * 0.60f) stepR = 0f;                 // 换位、瞬移不当成步幅
                 if (rideIdleTest) { stepR = 0f; rideDist = 0f; ridePhase = 0f; }   // 2026-12-07 自检：钉死成停骑
+                // 2026-12-07 自检：喂一个恒定速度（0.9 身高/秒），运动强度直接顶到 1，不经过 0.16 秒阻尼，
+                // 这样第一帧就是"走顺了"的稳态，8 帧跨一整个步态周期（相位步进约 1.15rad）
+                if (rideMoveTest) { stepR = tHf * 0.90f * dtR; rideLiveSm = 1f; }
                 rideDist += stepR;
                 float strideR = Math.Max(8f, tHf * 0.32f);           // 半个步幅一个落蹄，按身高折算
                 ridePhase = rideDist / strideR * (float)Math.PI;
@@ -9527,10 +9533,22 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 float rise = (float)Math.Abs(Math.Sin(ridePhase));    // 0 落地 → 1 腾空
                 // 幅度按身高：站着也有 1% 的呼吸起伏，跑起来放大到 5.5%，原来的 1.2% 根本看不见
                 float ampR = tHf * (0.008f + 0.030f * liveR) * trotW;
-                float bobF = (EaseOutCubic(rise) - 0.62f) * 1.7f * ampR;
-                // 落蹄那一下往下压 1.2% 身高，跑得越快压得越实：蹄子着地有重量，不是匀速飘
+                // 2026-12-07（第3类四轮·接触相钉地）：原来 bobF = (EaseOutCubic(rise)-0.62)*1.7*ampR，
+                // 这条曲线在落蹄附近是负的、在腾空是正的，整只在基准线上下摆 —— 实测 8 帧里只有 2 帧
+                // 踩在基准线上，其余在天上飘 2~8px（RIDEWALK 接地帧 25%，FAIL），眼睛看到的就是"飘着走"。
+                // GDC 2016 的讲法：四足最怕 foot sliding / 悬空，接触相里 root 必须停在支撑面上。
+                // 所以改成"支撑相钉地、摆动相抬升"：rise ≤0.40 时抬升为 0（整图压在基准线上），
+                // 0.40→0.70 用 smoothstep 抬起来，跑得越快抬得越高。
+                float liftN = (rise - 0.40f) / 0.30f;
+                if (liftN < 0f) liftN = 0f;
+                if (liftN > 1f) liftN = 1f;
+                liftN = liftN * liftN * (3f - 2f * liftN);
+                float bobF = liftN * ampR * 1.25f;
+                // 落蹄那一下往下压 1.2% 身高，跑得越快压得越实：蹄子着地有重量，不是匀速飘。
+                // 但下压量只留三成走位移（全量会让蹄子陷到地面线下 2px 以上，判据直接判穿地），
+                // 其余交给下面的 sxF/syF 压扁，体积守恒、看着仍是踩实了。
                 float shockR = tHf * 0.012f * (0.35f + 0.65f * liveR) * trotW;
-                bobF -= shockR * rideImpulse;
+                bobF -= shockR * 0.30f * rideImpulse;
                 // 俯仰故意跟起伏错开 1.15 弧度：落蹄抬头、腾空回正，两条曲线不同步才像活的
                 // 停骑不加整体俯仰：绕蹄线转 2.6°，这幅 160px 宽的图底角会跟着上下 ±4px，
                 // 截图里就是蹄子离地，反而不像站着。停骑的活气全交给 syF 呼吸 + 剪切 + 上身延迟 + 点头
@@ -12358,6 +12376,28 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             }
             catch { }
         }
+        // 2026-12-07（第3类四轮）：骑乘"走起来"自检。停骑那 6 帧只看上身活不活，
+        // 走起来的真问题是落蹄那一下整图会陷到地面线以下（bobF 负值没有基准线补偿），
+        // 八帧刚好盖住一整圈步态，用来量蹄线穿透/抬升/接地帧占比。
+        p.rideIdleTest = false;
+        p.rideMoveTest = true;
+        p.rideDist = 0f;
+        p.ridePhase = 0f;
+        p.rideLiveSm = 1f;
+        for (int rj = 0; rj < 8; rj++)
+        {
+            p.t = 1.2f + rj * 0.13f;
+            DumpOne(p, Path.Combine(dir, "selfcheck_ridewalk_" + rj + ".png"));
+            try
+            {
+                if (rj == 0) File.WriteAllText(Path.Combine(dir, "_ridewalk_phase.txt"), "");
+                File.AppendAllText(Path.Combine(dir, "_ridewalk_phase.txt"),
+                    string.Format("rj={0} t={1:F2} liveSm={2:F3} phase={3:F3} dist={4:F1}\r\n",
+                        rj, p.t, p.rideLiveSm, p.ridePhase, p.rideDist));
+            }
+            catch { }
+        }
+        p.rideMoveTest = false;
         // 2026-12-02：五只坐骑各抓一帧，确认点哪只骑哪只、鞍位对得上
         try
         {
@@ -12784,7 +12824,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 209;
+    public const int APP_VER = 210;
 
     public static void Start()
     {

@@ -8744,6 +8744,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         else if (speaking) wantTilt = 4.5f;
         else if (moodTicks > 0) wantTilt = -3.2f;
         else wantTilt = 1.4f * (float)Math.Sin(t * 0.37);
+        if (ridingNow) wantTilt = 0f;   // 骑乘时整只不歪：倾斜会把蹄线拧起来
         tiltNow += (wantTilt - tiltNow) * 0.12f;
         float rx = 33f * (1f - 0.015f * breathe);
         float ry = 33f * (1f + 0.025f * breathe);
@@ -8889,17 +8890,45 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             DrawScenery(g, cx, footY + bob, baseW, targetH, t, sceneIdx, 1f);
 
         GraphicsState st = g.Save();
-        g.TranslateTransform(SnapX(cx + swayX), SnapX(footY + bob));
+        // 2026-12-07 Q-241（用户：走路也难看）：原来整张图跟着 bob 上下飘 3.1px，脚底跟着离地，
+        // 人又不动，看上去就是一张贴图被拎着走。三条改法：
+        // ① 上下 bob 只加在膝以上（脚踝以下钉在 footY，脚不打滑也不离地）；
+        // ② 再叠一层绕脚线的剪切，袍摆与上身随步前后摆（幅度 3.4°，跟步频同相）；
+        // ③ 触地那一下的压弹保留，只压上身，不压脚。
+        g.TranslateTransform(SnapX(cx + swayX), SnapX(footY));
         g.SmoothingMode = SmoothingMode.None;
         g.InterpolationMode = InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = PixelOffsetMode.None;
         DrawActProps(g, baseW, targetH, false);
         int hw = (int)baseW / 2;
         int hh = (int)targetH;
-        Rectangle r = new Rectangle(-hw, -hh, (int)baseW, hh);
         try { if (SysDiagnose()) DiagWalk(species, fi, pb.Width, pb.Height, bob, footY); } catch { }
         walkPhaseHint = ph * (float)(Math.PI / 4.0);   // 一轮 8 帧 = 2π
-        DrawBmpAlpha(g, pb, r, 1f);
+        Bitmap pB = GetRim(Hard(pb));
+        float sDeg = 3.4f * (float)Math.Sin(ph * (float)Math.PI / 4f);
+        if (Math.Abs(sDeg) > 0.05f)
+        {
+            System.Drawing.Drawing2D.Matrix shW = new System.Drawing.Drawing2D.Matrix(
+                1f, 0f, -(float)Math.Tan(sDeg * (float)Math.PI / 180f), 1f, 0f, 0f);
+            g.MultiplyTransform(shW);
+            shW.Dispose();
+        }
+        const int bandsW = 8;
+        float bHd = hh / (float)bandsW;
+        float bHs = pB.Height / (float)bandsW;
+        for (int bk = 0; bk < bandsW; bk++)
+        {
+            float fyW = (bk + 0.5f) / bandsW;                  // 0 头顶 → 1 脚线
+            float wB = 1f - fyW / 0.74f;                       // 脚踝以下（fy>0.74）不给 bob
+            if (wB < 0f) wB = 0f;
+            GraphicsState stB = g.Save();
+            if (Math.Abs(bob * wB) > 0.05f) g.TranslateTransform(0f, bob * wB);
+            g.DrawImage(pB,
+                new RectangleF(-hw, -(hh - bk * bHd), baseW, bHd + 0.8f),
+                new RectangleF(0f, bk * bHs, pB.Width, Math.Min(bHs + 1f, pB.Height - bk * bHs)),
+                GraphicsUnit.Pixel);
+            g.Restore(stB);
+        }
         walkPhaseHint = -1f;
         g.Restore(st);
     }
@@ -9465,7 +9494,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 2026-12-07 Q-240：站着骑也得活。骑乘大部分时间是停着的，原来所有幅度都乘 liveR，
                 // 一停整张图钉死（用户：坐骑动作很僵硬）。停住时另给一套 1.1~1.9rad/s 的慢呼吸＋微俯仰＋点头＋轻摆，
                 // 两套按 idleR 互补，不叠加成抖动。
-                float idleR = 0f; // T2
+                float idleR = 1f - liveR * 4f;
                 if (idleR < 0f) idleR = 0f;
                 if (idleR > 1f) idleR = 1f;
                 // 收步落地（8/s 阻尼，最远半圈约 0.41 秒落定）：停住后相位若停在腾空那半圈，人马就是悬着的。把相位按每秒 5.5 倍差值的速度
@@ -9512,7 +9541,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 剪切：整张图绕蹄线做前后倾，越往上摆得越多。单张立绘的腿不会自己迈，
                 // 靠这一下"上下身不同步的倾摆"做出跨步的轮廓变化，比单纯上下颠像马在走
                 float shearDeg = (float)Math.Cos(ridePhase - 0.35f) * 4.2f * liveR * trotW
-                               + (float)Math.Cos(t * 1.7f - 0.35f) * 2.0f * idleR;
+                               + (float)Math.Cos(t * 1.7f - 0.35f) * 3.0f * idleR;
                 // 压弹：腾空拉长、落地压扁，绕蹄线缩放，不做整图裁切
                 float sxF = 1f - (EaseOutCubic(rise) - 0.5f) * 0.045f * liveR * trotW;
                 float syF = 1f + (EaseOutCubic(rise) - 0.5f) * 0.030f * liveR * trotW;
@@ -9522,7 +9551,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 2026-12-07 Q-240 第二版：停骑的呼吸做成"从蹄线往上"的身高伸缩（脚钉地、身子起伏），
                 // 上一版整图上下平移 4px，截图里蹄子明显离地，看着像飘
                 float idleBreath = (float)Math.Sin(t * 1.7f) * idleR;
-                syF += idleBreath * 0.010f;
+                syF += idleBreath * 0.013f;
                 sxF -= idleBreath * 0.007f;
                 rideImpulse *= (float)Math.Exp(-20f * dtR);
                 if (rideImpulse < 0.002f) rideImpulse = 0f;
@@ -9546,12 +9575,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 左右错位，越靠头越大、到鞍线（fy≈0.78）收为 0，腿和坐骑不动。
                 // 切成 10 条横带各画各的，条带之间源/目标各留 1px 重叠，不会露缝。
                 float lagR = (float)Math.Sin(ridePhase - 0.9f) * tHf * 0.006f * liveR * trotW
-                           + (float)Math.Sin(t * 1.5f - 0.9f) * tHf * 0.009f * idleR;   // 停住时上身比胯慢半拍
+                           + (float)Math.Sin(t * 1.5f - 0.9f) * tHf * 0.011f * idleR;   // 停住时上身比胯慢半拍
                 // 2026-12-04（1.98）：头也点头。左右错位只管横扫，头还该随步频上下点一下：
                 // 相位比横扫再早 1.2 弧度（先低头再摆身），最多 0.5% 身高，到肩线（fy≈0.62）收为 0，
                 // 肩以下跟着横扫走，不跟点头走——不然整个人像在打摆子。
                 float nodR = (float)Math.Sin(ridePhase - 2.1f) * tHf * 0.005f * liveR * trotW
-                           + (float)Math.Sin(t * 1.9f - 2.1f) * tHf * 0.008f * idleR;
+                           + (float)Math.Sin(t * 1.9f - 2.1f) * tHf * 0.011f * idleR;
                 const int bandsR = 10;
                 float bandHf = fh / bandsR;
                 float bandHs = rf.Height / (float)bandsR;
@@ -12322,6 +12351,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             DumpOne(p, Path.Combine(dir, "selfcheck_ride_" + ri + ".png"));
             try
             {
+                if (ri == 0) File.WriteAllText(Path.Combine(dir, "_ride_phase.txt"), "");
                 File.AppendAllText(Path.Combine(dir, "_ride_phase.txt"),
                     string.Format("ri={0} t={1:F2} liveSm={2:F3} phase={3:F3} dist={4:F1}\r\n",
                         ri, p.t, p.rideLiveSm, p.ridePhase, p.rideDist));

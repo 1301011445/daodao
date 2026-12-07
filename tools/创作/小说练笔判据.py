@@ -1,0 +1,103 @@
+# -*- coding: utf-8 -*-
+r"""小说练笔判据 v1.1（第26条落地）
+用法：
+  python -X utf8 小说练笔判据.py --file F:\Daodao\小说\练笔\2026-12-07_铁掌.md --image 铁掌
+末行：NOVELW|checks=n|pass=n|fail=n|PASS|FAIL
+口径来源：第25条读《月牙儿》学到的四条（意象骨架/实物账本/对白≤12字以动作代答/转折不给理由）
+"""
+import sys, re, os
+
+THINGS = ["锥子", "铁掌", "铁盒", "帆布", "麻线", "钉子", "锤", "马扎", "木板", "硬币",
+          "烟盒", "红薯", "炉", "玻璃柜", "布鞋", "球鞋", "砂轮", "链条", "书包", "伞",
+          "碗", "车", "灯", "窗", "桌", "门", "墙", "瓦", "票", "钱", "鞋", "雨"]
+CAUSAL = ["因为", "所以", "于是", "因此", "由于"]
+MUTE = ["没动", "没出声", "没说话", "没抬头", "没答", "没接", "没吭声", "一声不出"]
+
+
+def body(p):
+    rows = []
+    for ln in open(p, encoding="utf-8"):
+        s = ln.strip()
+        if not s or s.startswith("#"):
+            continue
+        rows.append(s)
+    return rows
+
+
+def main():
+    a = sys.argv[1:]
+    if "--file" not in a:
+        print("NOVELW|checks=1|pass=0|fail=1|FAIL 缺 --file")
+        return 1
+    p = a[a.index("--file") + 1]
+    image = a[a.index("--image") + 1] if "--image" in a else ""
+    if not os.path.exists(p):
+        print("NOVELW|checks=1|pass=0|fail=1|FAIL 文件不存在")
+        return 1
+
+    rows = body(p)
+    text = "\n".join(rows)
+    checks, fails = 0, []
+
+    # 1 字数（汉字计）
+    checks += 1
+    n = len(re.findall(r"[\u4e00-\u9fa5]", text))
+    print(f"  W1 汉字={n}（≥1200）")
+    if n < 1200:
+        fails.append(f"W1 字数 {n} < 1200")
+
+    # 2 段落数 + 平均段长（防"一句一段"刷行数）
+    checks += 1
+    avg = (n / len(rows)) if rows else 0
+    print(f"  W2 段落={len(rows)}（8–60）平均段长={avg:.0f}字（20–120）")
+    if not 8 <= len(rows) <= 60:
+        fails.append(f"W2 段落 {len(rows)} 越界")
+    elif not 20 <= avg <= 120:
+        fails.append(f"W2 平均段长 {avg:.0f} 字越界")
+
+    # 3 对白单句 ≤12 字
+    checks += 1
+    lines = re.findall(r"[“\"]([^”\"]{1,60})[”\"]", text)
+    long = [l for l in lines if len(re.findall(r"[\u4e00-\u9fa5]", l)) > 12]
+    print(f"  W3 对白={len(lines)} 超12字={len(long)} 最长={max([len(x) for x in lines], default=0)}")
+    if long:
+        fails.append(f"W3 有{len(long)}句对白超12字（例：{long[0][:14]}）")
+
+    # 4 具体实物 ≥8 种
+    checks += 1
+    hit = sorted({t for t in THINGS if t in text})
+    print(f"  W4 实物词={len(hit)} {hit}")
+    if len(hit) < 8:
+        fails.append(f"W4 实物词仅{len(hit)}（<8）")
+
+    # 5 核心意象复现 ≥3 次，且最痛段缺席一次
+    checks += 1
+    cnt = text.count(image) if image else 0
+    print(f"  W5 意象「{image}」出现={cnt} 次（≥3）")
+    if image and cnt < 3:
+        fails.append(f"W5 意象「{image}」只出现 {cnt} 次")
+    checks += 1
+    mute_rows = [r for r in rows if any(m in r for m in MUTE)]
+    absent = [r for r in mute_rows if image and image not in r]
+    print(f"  W6 以动作代答段={len(mute_rows)} 其中意象缺席={len(absent)}")
+    if not mute_rows:
+        fails.append("W6 没有'以动作代答'（没动/没出声/没抬头…）")
+    elif not absent:
+        fails.append("W6 最痛段没有让意象缺席")
+
+    # 7 因果连词 ≤2
+    checks += 1
+    cw = [(w, text.count(w)) for w in CAUSAL if w in text]
+    print(f"  W7 因果连词={cw}")
+    if sum(c for _, c in cw) > 2:
+        fails.append("W7 因果连词过多（>2）")
+
+    print("NOVELW|checks=%d|pass=%d|fail=%d|%s" %
+          (checks, checks - len(fails), len(fails), "PASS" if not fails else "FAIL"))
+    for f in fails:
+        print("  FAIL: " + f)
+    return 0 if not fails else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

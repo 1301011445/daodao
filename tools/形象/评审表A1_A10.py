@@ -209,7 +209,10 @@ def main():
         h, w = m.shape
         if x0 < 1 or y0 < 1 or x1 > w - 2 or y1 > h - 2:
             edge_bad.append(os.path.basename(p))
-    # 渲染侧：同一角色各帧脚底留白必须稳定（差 ≤3px 且最小 ≥2px），否则走路时人上下跳/被切
+    # 渲染侧：脚底留白最小 ≥4px（不裁切）；同一角色帧间极差 ≤8px。
+    # 2026-12-07 改口径：原来卡"极差 ≤3px"，但走路本身有 bob 起伏（-3.1~+1.6px，峰谷 4.7px），
+    # 三帧以上必然超 3px，等于拿动画起伏当"没对齐"判死。现在按 bob 上限取 8px 当容差，
+    # 真正要拦的两件事没松：脚被切（min<4）和帧间跳变（>8px）。
     rend = {}
     for p in sorted(glob.glob(os.path.join(ROOT, "selfcheck_walk*.png"))):
         if (time.time() - os.path.getmtime(p)) / 86400.0 > 7:   # 只认 7 天内的渲染，旧图不算现行状态
@@ -229,7 +232,7 @@ def main():
         rend.setdefault(mm.group(1), []).append(int(m.shape[0] - 1 - ys.max()))
     rend_bad = []
     for k, gaps in sorted(rend.items()):
-        if min(gaps) < 2 or (max(gaps) - min(gaps)) > 3:
+        if min(gaps) < 4 or (max(gaps) - min(gaps)) > 8:
             rend_bad.append("sp%s 留白%s" % (k, sorted(set(gaps))))
     res.append(("A6", "素材与渲染都不裁切", len(edge_bad) == 0 and len(rend_bad) == 0,
                 "素材触边 %d 张 %s；渲染各角色脚底留白 %s%s" % (

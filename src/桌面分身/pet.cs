@@ -379,6 +379,9 @@ public class DesktopPet : Form
     // 再逐跳平滑靠近，起步/停下都不会突然变速。
     float walkFpsCur = 11.6f;
     float moveSpeedPxPerSec = 0f;
+    // 2026-12-07：自检专用的"真停骑"开关。dump 里没有真实窗口位移，引擎 tick 又会按帧间隔算出速度，
+    // 结果 liveR 被顶到 0.3，量到的是走路不是停骑。这个开关只在 dump 的骑乘段打开。
+    bool rideIdleTest = false;
     // 2026-12-04（动作真实性·二段）：起步/收步的阻尼速度与亚像素累加器
     float moveSmoothPx = 0f;   // 平滑后的每跳像素（可含小数）
     float moveAccX = 0f;       // 还没兑现的横向像素
@@ -480,6 +483,10 @@ public class DesktopPet : Form
     Bitmap[] sceneBufs = new Bitmap[2];
     int sceneBufIdx = 0;
     string visSig = "";
+    // 2026-12-07 Q-235：自检出图时关掉「整套画法切换」的 0.30s 溶解。
+    // dump 是逐个 t 抠图、不是连续播放，溶解没走完就存，前 4 帧存到的是上一个形象/站姿，
+    // 于是 A6 量出"同角色八帧换人、留白 4 vs 15px"——是出图口径的假象，不是桌面端真错。
+    static bool dumpNoBlend = false;
     float visT = -100f;
     const float BLEND_DUR = 0.30f;
     // 坐骑的连续小跑相位：自己累加，不受帧率变化影响（原来直接 t*6.4 换算，帧率一变相位就跳）
@@ -1260,6 +1267,22 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
 
     // 2026-12-04（效率）：八帧走路按形象懒加载。返回 null = 这只形象没有整套八帧。
     bool[] walkLoadedFlag = null;
+    // 2026-12-07 Q-235：每套八帧记一个"基准高"（八帧内容高里的最大值）。
+    // 以前每帧各自拉到 186，抬脚那一帧被放大，脚底线上下漂 5~11px；改成同一比例缩放后脚底才钉住。
+    Dictionary<int, float> walkRefH = null;
+    Bitmap WalkFrameArt(int fi)
+    {
+        if (walkFrames == null || fi < 0 || fi >= walkFrames.Length || walkFrames[fi] == null) return null;
+        float refh = 0f;
+        if (walkRefH != null && walkRefH.TryGetValue(species, out refh) && refh > 8f)
+        {
+            Rectangle bb = AlphaBounds(walkFrames[fi]);
+            float h = 186f * (bb.Height / refh);
+            if (h < 60f) h = 186f;   // 异常小图不参与统一缩放，退回原口径
+            return NormArt(walkFrames[fi], h);
+        }
+        return NormArt(walkFrames[fi], 186f);
+    }
     Bitmap[] WalkFramesOf(int sp)
     {
         if (faceCount <= 0 || sp < 0 || sp >= faceCount) return null;
@@ -1292,7 +1315,18 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 if (wb == null) { wok = false; break; }
                 wf[wi] = wb;
             }
-            if (wok) walkMap[sp] = wf;
+            if (wok)
+            {
+                float refh = 0f;
+                for (int wi = 0; wi < 8; wi++)
+                {
+                    Rectangle bb = AlphaBounds(wf[wi]);
+                    if (bb.Height > refh) refh = bb.Height;
+                }
+                if (walkRefH == null) walkRefH = new Dictionary<int, float>();
+                walkRefH[sp] = refh;
+                walkMap[sp] = wf;
+            }
         }
         Bitmap[] wset;
         return walkMap.TryGetValue(sp, out wset) ? wset : null;
@@ -8586,7 +8620,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             gs.Clear(Color.Transparent);
             PaintScene(gs, cw, ch);
         }
-        if (wF < 1f)
+        if (wF < 1f && !dumpNoBlend)
         {
             // 两边都"半进半出"：新帧从 0 淡入、旧帧从 1 淡出，在中间那一两帧会有一点叠影，
             // 但那一点叠影正是从"站着"过渡到"骑上"的中间状态，比硬切自然。
@@ -8655,6 +8689,14 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         lieAmt += ((lying ? 1f : 0f) - lieAmt) * 0.09f;
         if (lieAmt < 0.004f) lieAmt = 0f;
         if (lying && lieAmt > 0.5f) dy = 0f;   // 躺着就别再上下浮了
+        // 2026-12-07 Q-240（用户：坐骑动作很僵硬）：根因不在骑乘那套形变，而在"整只"的站姿动作没让位——
+        // ① 待机呼吸 dy 有 ±8.5px，骑上坐骑时这一下把整只抬离地面，蹄子跟着上下浮；
+        // ② 骑乘会置 walkTicks=40，走路的 3.5px 颠、2.6px 横摆、3.5° 倾斜一并叠上来；
+        // 两套叠加的幅度远大于骑乘自己的动作，眼睛看到的就是"贴图在被晃"，人和坐骑也没有相对运动。
+        // 这里让骑乘时这些整只动作全部让位（dy 归零，走路颠摆与倾斜下面同样跳过），
+        // 活气交给骑乘分支自己的呼吸、点头、上身延迟与剪切。
+        bool ridingNow = (actKind == 3 && actAmt > 0.25f && lieAmt < 0.02f);
+        if (ridingNow) dy = 0f;
         // 生活动作同样淡入淡出：披风、剑、坐骑、茶杯、电视都跟着这个值一起进一起退
         float actTarget = (actHold > 0 && !lying) ? 1f : 0f;
         actAmt += (actTarget - actAmt) * 0.09f;
@@ -8672,8 +8714,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             float sp = t * (runTicks > 0 ? 12.0f : 8.4f);
             // 2026-11-25：摆动按身高比例收。原来走 6.5px = 身高的 4.5%，整只像在冰面上横向滑；
             // 真实步态重心横移约 1–2% 身高，这里走 2.6px（1.8%），跑 4.0px（2.8%）
-            cx += (runTicks > 0 ? 4.0f : 2.6f) * (float)Math.Sin(sp);
-            cy -= (runTicks > 0 ? 5.0f : 3.5f) * (float)Math.Abs(Math.Sin(sp * 2.0));
+            if (!ridingNow)   // 骑乘时不要走路的重心摆与上下颠，否则跟坐骑自己的动作打架
+            {
+                cx += (runTicks > 0 ? 4.0f : 2.6f) * (float)Math.Sin(sp);
+                cy -= (runTicks > 0 ? 5.0f : 3.5f) * (float)Math.Abs(Math.Sin(sp * 2.0));
+            }
             // 2026-11-25（形象补齐·走掉问题）：这里原来每画一帧就 tripX += 3.2。
             // 绘制次数一变（点一下、冒个气泡、窗口重绘）它就往前蹭一步，于是「点它就自己走掉」；
             // 帧率高的屏幕走得更快，还会自己顶到画边掉头。真位移只由 tick() 改窗口 Location 负责，
@@ -8816,7 +8861,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         int fi = (int)ph % 8;
         if (fi < 0) fi += 8;
         // 尺寸归一：八帧素材是高 144 的小图，站姿是 188，直接 1:1 贴会"一走路就缩一圈"
-        Bitmap pb = NormArt(walkFrames[fi], 186f);
+        Bitmap pb = WalkFrameArt(fi);
         if (pb == null) return;
         // 落地时沉一点、通过位弹一点，和这一帧的姿势对上，才不会像原地抽动
         // 2026-11-17：原来按正弦等速起伏，看着像机械振动。
@@ -8919,7 +8964,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         {
             int fi = (int)(t * 11.0f) % 8;
             if (fi < 0) fi += 8;
-            pb = NormArt(walkFrames[fi], 186f);
+            pb = WalkFrameArt(fi);
+            if (pb == null) pb = NormArt(poses[poseIdx], 186f);
         }
         // 2026-11-25：御剑的专属踩剑姿势随御剑一起删了
         // 图已经是显示尺寸（152 高），照着它本来的大小贴
@@ -9400,6 +9446,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 画布内位移只在 --dump 这类自检里用得上，取两者大的那个。
                 float stepR = Math.Max((float)Math.Sqrt(mdxR * mdxR + mdyR * mdyR), moveSpeedPxPerSec * dtR);
                 if (stepR > tHf * 0.60f) stepR = 0f;                 // 换位、瞬移不当成步幅
+                if (rideIdleTest) { stepR = 0f; rideDist = 0f; ridePhase = 0f; }   // 2026-12-07 自检：钉死成停骑
                 rideDist += stepR;
                 float strideR = Math.Max(8f, tHf * 0.32f);           // 半个步幅一个落蹄，按身高折算
                 ridePhase = rideDist / strideR * (float)Math.PI;
@@ -9415,6 +9462,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 rideLiveSm += (liveRraw - rideLiveSm) * Math.Min(1f, dtR / 0.16f);
                 if (Math.Abs(liveRraw - rideLiveSm) < 0.002f) rideLiveSm = liveRraw;
                 float liveR = rideLiveSm;
+                // 2026-12-07 Q-240：站着骑也得活。骑乘大部分时间是停着的，原来所有幅度都乘 liveR，
+                // 一停整张图钉死（用户：坐骑动作很僵硬）。停住时另给一套 1.1~1.9rad/s 的慢呼吸＋微俯仰＋点头＋轻摆，
+                // 两套按 idleR 互补，不叠加成抖动。
+                float idleR = 0f; // T2
+                if (idleR < 0f) idleR = 0f;
+                if (idleR > 1f) idleR = 1f;
                 // 收步落地（8/s 阻尼，最远半圈约 0.41 秒落定）：停住后相位若停在腾空那半圈，人马就是悬着的。把相位按每秒 5.5 倍差值的速度
                 // 收回到最近的落蹄点（π 的整数倍），收不回去就僵在半空。
                 if (liveRraw < 0.10f)
@@ -9450,18 +9503,27 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 float shockR = tHf * 0.012f * (0.35f + 0.65f * liveR) * trotW;
                 bobF -= shockR * rideImpulse;
                 // 俯仰故意跟起伏错开 1.15 弧度：落蹄抬头、腾空回正，两条曲线不同步才像活的
+                // 停骑不加整体俯仰：绕蹄线转 2.6°，这幅 160px 宽的图底角会跟着上下 ±4px，
+                // 截图里就是蹄子离地，反而不像站着。停骑的活气全交给 syF 呼吸 + 剪切 + 上身延迟 + 点头
                 float pitchF = (float)Math.Sin(ridePhase - 1.15f) * 4.6f * liveR * trotW;
                 // 前后错位：蹄子钉在线上、身子却往前冲，给 ±1.1% 身高的反向位移
-                float xoffF = -(float)Math.Cos(ridePhase) * tHf * 0.011f * liveR * trotW;
+                float xoffF = -(float)Math.Cos(ridePhase) * tHf * 0.011f * liveR * trotW
+                            + (float)Math.Sin(t * 1.3f) * tHf * 0.003f * idleR;
                 // 剪切：整张图绕蹄线做前后倾，越往上摆得越多。单张立绘的腿不会自己迈，
                 // 靠这一下"上下身不同步的倾摆"做出跨步的轮廓变化，比单纯上下颠像马在走
-                float shearDeg = (float)Math.Cos(ridePhase - 0.35f) * 4.2f * liveR * trotW;
+                float shearDeg = (float)Math.Cos(ridePhase - 0.35f) * 4.2f * liveR * trotW
+                               + (float)Math.Cos(t * 1.7f - 0.35f) * 2.0f * idleR;
                 // 压弹：腾空拉长、落地压扁，绕蹄线缩放，不做整图裁切
                 float sxF = 1f - (EaseOutCubic(rise) - 0.5f) * 0.045f * liveR * trotW;
                 float syF = 1f + (EaseOutCubic(rise) - 0.5f) * 0.030f * liveR * trotW;
                 // 落蹄压扁 1.3%、同时横里胀 0.9%：接触那一下体积守恒，看着才踩实了
                 sxF += 0.009f * rideImpulse * liveR;
                 syF -= 0.013f * rideImpulse * liveR;
+                // 2026-12-07 Q-240 第二版：停骑的呼吸做成"从蹄线往上"的身高伸缩（脚钉地、身子起伏），
+                // 上一版整图上下平移 4px，截图里蹄子明显离地，看着像飘
+                float idleBreath = (float)Math.Sin(t * 1.7f) * idleR;
+                syF += idleBreath * 0.010f;
+                sxF -= idleBreath * 0.007f;
                 rideImpulse *= (float)Math.Exp(-20f * dtR);
                 if (rideImpulse < 0.002f) rideImpulse = 0f;
                 int dwF = Math.Max(8, (int)Math.Round(fw)), dhF = Math.Max(8, (int)Math.Round(fh));
@@ -9483,11 +9545,13 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 2026-12-04（1.97）：骑乘不再是一张钢板。上身比胯慢半拍：按相位给最多 0.6% 身高的
                 // 左右错位，越靠头越大、到鞍线（fy≈0.78）收为 0，腿和坐骑不动。
                 // 切成 10 条横带各画各的，条带之间源/目标各留 1px 重叠，不会露缝。
-                float lagR = (float)Math.Sin(ridePhase - 0.9f) * tHf * 0.006f * liveR * trotW;
+                float lagR = (float)Math.Sin(ridePhase - 0.9f) * tHf * 0.006f * liveR * trotW
+                           + (float)Math.Sin(t * 1.5f - 0.9f) * tHf * 0.009f * idleR;   // 停住时上身比胯慢半拍
                 // 2026-12-04（1.98）：头也点头。左右错位只管横扫，头还该随步频上下点一下：
                 // 相位比横扫再早 1.2 弧度（先低头再摆身），最多 0.5% 身高，到肩线（fy≈0.62）收为 0，
                 // 肩以下跟着横扫走，不跟点头走——不然整个人像在打摆子。
-                float nodR = (float)Math.Sin(ridePhase - 2.1f) * tHf * 0.005f * liveR * trotW;
+                float nodR = (float)Math.Sin(ridePhase - 2.1f) * tHf * 0.005f * liveR * trotW
+                           + (float)Math.Sin(t * 1.9f - 2.1f) * tHf * 0.008f * idleR;
                 const int bandsR = 10;
                 float bandHf = fh / bandsR;
                 float bandHs = rf.Height / (float)bandsR;
@@ -12251,10 +12315,18 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     p.species, p.actKind, p.actAmt, p.sitting, p.lieAmt, hasF, hasR, p.faceCount));
         }
         catch { }
-        for (int ri = 0; ri < 3; ri++)
+        p.rideIdleTest = true;   // 2026-12-07：自检要走"真停骑"分支，否则量到的是走路
+        for (int ri = 0; ri < 6; ri++)
         {
-            p.t = 1.2f + ri * 0.35f;
+            p.t = 1.2f + ri * 0.37f;   // 2026-12-07：6 帧跨半个呼吸周期（1.85s），够看出一整套起伏
             DumpOne(p, Path.Combine(dir, "selfcheck_ride_" + ri + ".png"));
+            try
+            {
+                File.AppendAllText(Path.Combine(dir, "_ride_phase.txt"),
+                    string.Format("ri={0} t={1:F2} liveSm={2:F3} phase={3:F3} dist={4:F1}\r\n",
+                        ri, p.t, p.rideLiveSm, p.ridePhase, p.rideDist));
+            }
+            catch { }
         }
         // 2026-12-02：五只坐骑各抓一帧，确认点哪只骑哪只、鞍位对得上
         try
@@ -12419,6 +12491,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             bool cliDump = args.Length > 0 && (args[0] == "--dump" || args[0] == "--dumpexpr" || args[0] == "--shakecheck" || args[0] == "--dumpblend" || args[0] == "--dumpride" || args[0] == "--dumpwalk" || args[0] == "--dumpfly" || args[0] == "--dumpsp10" || args[0] == "--perf");
             // 2026-12-04（效率·二段）：自检出图要等后台表情加载完，判据口径才跟以前一致；--perf 不等，不然 loadMs 会把这 110ms 算回去
             dumpWait = cliDump && args[0] != "--perf";
+            dumpNoBlend = cliDump;   // 自检出图不溶解：每张按稳定态画，避免存到上一形象
             try { singleLock = new System.Threading.Mutex(true, "DaoPetSingleInstance", out isFirst); }
             catch { isFirst = true; }
             if (!isFirst && !cliDump) return;
@@ -12681,7 +12754,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 207;
+    public const int APP_VER = 209;
 
     public static void Start()
     {

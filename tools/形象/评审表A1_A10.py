@@ -75,21 +75,91 @@ def delta_e(c1, c2):
 
 
 def head_ratio(m):
-    """与 形象评审.py 同一套算法：头顶到「脖子最窄处」为头高，找不到返回 None。
-    2026-12-06 第一版这里自己另写了一个 6%–30% 带宽找最窄行的法子，
-    结果 14 张里报 11 张越界 —— 是算法不一致造成的假 FAIL，已统一口径。"""
+    """头高 = 头顶到「脖子最窄处」，按轮廓宽度的**局部最小值**定脖子（v1.2 · 2026-12-08）。
+
+    v1.0 用「自上而下第一条窄于 0.55 倍头宽的扫描线」，遇到下颌/鬓角先窄一次就被截住：
+    少年衬衫立绘被量成 10.16（真脖子在 15% 高、宽 96px，下颌在 10% 处宽 191px 就先触发）。
+    v1.1 改取 10%–30% 区间最窄行，但长发形象的轮廓在那个区间根本没窄过（头发一直撑宽），
+    会把噪点最小值当成脖子（少女报 12.66）。
+    v1.2 用平滑后的宽度曲线在 8%–30% 区间找局部最小值，并要求「下陷深度 ≥0.30」：
+    (两侧近邻最大宽 − 脖宽)/脖宽，真脖子会窄 30% 以上，长发/噪点只有 0–8%，判不出就记 NA。
+    """
     x0, y0, x1, y1 = bbox(m)
     H = y1 - y0 + 1
     widths = np.array([(lambda c: c.max() - c.min() + 1 if c.size else 0)(np.where(m[y])[0])
-                       for y in range(y0, y1 + 1)])
-    topwin = max(3, int(H * 0.22))
-    hw = widths[:topwin].max()
-    neck = None
-    for i in range(int(topwin * 0.45), int(H * 0.6)):
-        if 0 < widths[i] < 0.55 * hw:
-            neck = i
-            break
-    return (round(H / neck, 2) if neck else None), H, neck
+                       for y in range(y0, y1 + 1)], float)
+    ws = np.convolve(widths, np.ones(5) / 5, mode="same")
+    lo, hi = int(H * 0.08), int(H * 0.30)
+    if hi <= lo + 4:
+        return None, H, None
+    seg = ws[lo:hi]
+    i = int(seg.argmin()) + lo
+    left = ws[lo:i]
+    right = ws[i:min(len(ws), i + int(H * 0.06))]
+    if left.size < 3 or right.size < 3:
+        return None, H, None
+    neigh = max(float(left[-max(3, len(left) // 3):].max()), float(right.max()))
+    dip = (neigh - ws[i]) / max(1.0, ws[i])
+    if dip < 0.30:
+        return None, H, None
+    return round(H / i, 2), H, i
+
+
+def head_ratio_skin(a, m):
+    """下巴线法（v1.2 · 2026-12-08）：长头发/高领遮住脖子时，颈部法量不出，改量「头顶到下巴」。
+
+    做法：只取画面上部 40%，按肤色建掩膜，从额头中点做 4 邻域泛洪，拿到的这块就是脸；
+    它的最低一行当下巴，头高 = 下巴行 − 头顶行。
+    只认「脸那一块」是防手臂：手臂也是肤色，但和脸在画面上不连通（中间隔着头发/衣领）。
+    """
+    from collections import deque
+    x0, y0, x1, y1 = bbox(m)
+    H = y1 - y0 + 1
+    ymax = min(a.shape[0], y0 + int(H * 0.40))
+    rgb = a[:, :, :3].astype(np.int32)
+    R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    mx, mn = rgb.max(axis=2), rgb.min(axis=2)
+    skin = (R > 100) & (R > G + 10) & (G > B - 8) & (mx - mn > 14) & m
+    skin = skin & (np.arange(a.shape[0])[:, None] < ymax)
+    if skin.sum() < 30:
+        return None
+    top = int(H * 0.12)
+    rows = skin[y0:y0 + top]
+    cand = [y for y in range(rows.shape[0]) if rows[y].sum() > 10]
+    if not cand:
+        return None
+    yseed = y0 + cand[0] + max(1, top // 3)
+    xs = np.where(skin[min(yseed, ymax - 1)])[0]
+    if xs.size == 0:
+        return None
+    cx = int(np.median(xs))
+    seen = np.zeros(skin.shape, bool)
+    q = deque()
+    if skin[min(yseed, ymax - 1), cx]:
+        q.append((min(yseed, ymax - 1), cx)); seen[min(yseed, ymax - 1), cx] = True
+    else:
+        for dx in range(1, 12):
+            if skin[min(yseed, ymax - 1), max(0, cx - dx)]:
+                q.append((min(yseed, ymax - 1), cx - dx)); seen[min(yseed, ymax - 1), cx - dx] = True; break
+            if skin[min(yseed, ymax - 1), min(a.shape[1] - 1, cx + dx)]:
+                q.append((min(yseed, ymax - 1), cx + dx)); seen[min(yseed, ymax - 1), cx + dx] = True; break
+    if not q:
+        return None
+    while q:
+        y, x = q.popleft()
+        for dy, dxx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dxx
+            if 0 <= ny < ymax and 0 <= nx < a.shape[1] and skin[ny, nx] and not seen[ny, nx]:
+                seen[ny, nx] = True
+                q.append((ny, nx))
+    ys = np.where(seen.any(axis=1))[0]
+    if ys.size == 0:
+        return None
+    chin = int(ys.max())
+    head_h = chin - y0 + 1
+    if head_h <= 8:
+        return None
+    return round(H / head_h, 2), head_h, chin
 
 
 def main():

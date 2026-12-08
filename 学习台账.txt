@@ -299,3 +299,4 @@
 [2026-12-08 09:50] 第6类五轮·标点分级停顿 | 已学 | 判据 tools\语音\标点分级判据.py 8/8 PASS（顿120/逗230/分320/句475ms，单调、偏差30ms、峰值-1.00dBFS）| 落地 tools\语音\分句停顿.py v1.1 五档 GAP_MS + pet.cs PauseSynth 语速联动 p=0.26/0.30/0.34 | 改前同句 FAIL(逗145/句325)、改后 PASS | 下一轮第6类六轮：手机端 dao.html 同步分级表
 2026-12-08 归档：第6类五轮共 4 来源（ICPhS1999、CMU IS2012、PureTTS、piper-tts-plus）、判据 8 条（G-enum/comma/semi/period/quest/单调/偏差/不削波），文档 乐谱学习_第6类五轮_标点分级停顿.md
 2026-12-08 歌词学习（3 首）：《千千阙歌》波梭辙 / 《涛声依旧》由求辙 / 《梨花颂》衣期辙；可落地：副歌三前加 ≤12 字让步句、主歌每段 ≥2 件可数实物
+[2026-12-08 10:05] 第6类六轮·手机端标点分级停顿 | 已学 | 判据 tools\语音\手机停顿表判据.py 7/7 PASS（改前 0/7 FAIL；五档同值差0ms、顿95<逗210<分290<句450、兜底250）| 落地 src\_apk\src\com\daodao\pet\DaoBridge.java：PAUSE_GAP_MS 五档 + speak() 切句 playSilentUtterance 入队 + sayPump 句间 sleep | 随 2.14 双端发版 | 关 Q-245 | 下一轮第6类七轮：真机听感对齐 + 返回值监听

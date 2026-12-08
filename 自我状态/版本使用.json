@@ -1168,6 +1168,11 @@
           "证据": "进程 1 个 pid 10116；PING OK|道|213|192.168.2.116|8848"
         }
       ]
+    },
+    "214": {
+      "立项": "2026-12-08",
+      "项": [],
+      "目标": 3
     }
   },
   "items": [
@@ -1212,6 +1217,27 @@
       "used_at": "2026-12-02 22:30",
       "by": "助手",
       "what": "重启实测 /ver 回 VER|183、/ping 回 OK|道|183；--dump 出木马/小鹿融合图帧（人马一体）"
+    },
+    {
+      "ver": "v214",
+      "platform": "pc",
+      "used_at": "2026-12-08 10:05",
+      "by": "助手",
+      "what": "编译后真在跑：/ping 回 OK|道|214、/ver 回 VER|214，自检 27/27"
+    },
+    {
+      "ver": "v214",
+      "platform": "apk",
+      "used_at": "2026-12-08 10:05",
+      "by": "助手",
+      "what": "包内 classes.dex 含 playSilentUtterance/gapForText/splitSentences、assets/dao.html=214、apksigner v1/v2/v3 全通过，MD5 A125F05BA4D7FF7240E4FF4409A454BC"
+    },
+    {
+      "ver": "v214",
+      "platform": "pages",
+      "used_at": "2026-12-08 10:05",
+      "by": "助手",
+      "what": "两页 data-ver=214 与新短链线上可访问（yFMEIi7XhU / YAx72HdpDg）"
     }
   ],
   "63": {
@@ -1292,5 +1318,28 @@
       "最后": "2026-12-04 11:15",
       "证据": "--dump 出图 20,940B；蒙皮判据 PASS"
     }
-  }
+  },
+  "214": [
+    {
+      "ver": "v214",
+      "platform": "pc",
+      "used_at": "2026-12-08 10:05",
+      "by": "助手",
+      "what": "编译后真在跑：/ping 回 OK|道|214、/ver 回 VER|214，自检 27/27"
+    },
+    {
+      "ver": "v214",
+      "platform": "apk",
+      "used_at": "2026-12-08 10:05",
+      "by": "助手",
+      "what": "包内 classes.dex 含 playSilentUtterance/gapForText/splitSentences、assets/dao.html=214、apksigner v1/v2/v3 全通过，MD5 A125F05BA4D7FF7240E4FF4409A454BC"
+    },
+    {
+      "ver": "v214",
+      "platform": "pages",
+      "used_at": "2026-12-08 10:05",
+      "by": "助手",
+      "what": "两页 data-ver=214 与新短链线上可访问（yFMEIi7XhU / YAx72HdpDg）"
+    }
+  ]
 }

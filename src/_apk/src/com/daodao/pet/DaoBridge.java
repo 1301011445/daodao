@@ -129,6 +129,47 @@ public class DaoBridge {
         } catch (Throwable e) { }
     }
 
+    // ============ 标点分级停顿（第6类六轮 · 2026-12-08） ============
+    //桌面 tools\语音\分句停顿.py 的 GAP_MS 五档，手机端这版照抄同一张表，
+    //再靠 TextToSpeech.playSilentUtterance 把停顿插进系统 TTS 队列（引擎自己不管标点长短）。
+    //顺序：顿号 95 < 逗号 210 < 分号 290 < 句号 450，问号/叹号 410 单独一档（比句号短一点，像人在追问）。
+    private static final int[] PAUSE_GAP_MS = {95, 210, 290, 450, 410};
+    private static final int PAUSE_GAP_NONE = 250;   // 末尾没标点、或者被空格吃掉，用中间档兜底
+
+    /** 按句末标点取停顿毫秒，跟桌面五档同值 */
+    static int gapForText(String s) {
+        if (s == null) return PAUSE_GAP_NONE;
+        int n = s.length();
+        while (n > 0 && (s.charAt(n - 1) == ' ' || s.charAt(n - 1) == '\t' || s.charAt(n - 1) == '"' || s.charAt(n - 1) == '”')) n--;
+        if (n == 0) return PAUSE_GAP_NONE;
+        char c = s.charAt(n - 1);
+        if (c == '、') return PAUSE_GAP_MS[0];
+        if (c == '，' || c == ',') return PAUSE_GAP_MS[1];
+        if (c == '；' || c == ';') return PAUSE_GAP_MS[2];
+        if (c == '。' || c == '.' || c == '…' || c == '！' || c == '!') return PAUSE_GAP_MS[3];
+        if (c == '？' || c == '?') return PAUSE_GAP_MS[4];
+        return PAUSE_GAP_NONE;
+    }
+
+    /** 只切句末标点，句子内部交给引擎自己断，切太碎会把语气切断 */
+    static java.util.List<String> splitSentences(String t) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<String>();
+        if (t == null) return out;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            sb.append(c);
+            if (c == '。' || c == '！' || c == '？' || c == '…' || c == '!' || c == '?') {
+                String x = sb.toString().trim();
+                if (x.length() > 0) out.add(x);
+                sb.setLength(0);
+            }
+        }
+        String rest = sb.toString().trim();
+        if (rest.length() > 0) out.add(rest);
+        return out;
+    }
+
     @JavascriptInterface
     public void speak(final String text) {
         final String t = (text == null) ? "" : text.trim();
@@ -136,12 +177,20 @@ public class DaoBridge {
         initTts();
         stopAudio();
         markTalk(t.length() * 210);
+        final java.util.List<String> seg = splitSentences(t);
         ui.post(new Runnable() {
             public void run() {
                 try {
                     if (tts == null) return;
                     tts.setSpeechRate(0.95f);
-                    tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "dao" + System.currentTimeMillis());
+                    int n = seg.size();
+                    for (int i = 0; i < n; i++) {
+                        tts.speak(seg.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "dao" + System.currentTimeMillis() + "_" + i);
+                        if (i < n - 1) {
+                            int g = gapForText(seg.get(i));
+                            if (g > 0) tts.playSilentUtterance(g, TextToSpeech.QUEUE_ADD, "gap" + i);
+                        }
+                    }
                 } catch (Exception e) { }
             }
         });
@@ -1121,6 +1170,13 @@ public class DaoBridge {
             synchronized (sayLock) { nx = sayQ.peek(); }
             if (nx != null) prefetchTts(nx);           // 边播这句边备下一句
             sayOne(t, gen);
+            // 句与句之间按标点补停顿：Edge 每句是单独合成的，不补就是「粘在一起念」
+            if (gen != sayGen) { sayWorker = null; return; }
+            synchronized (sayLock) { nx = sayQ.peek(); }
+            if (nx != null) {
+                int g = gapForText(t);
+                if (g > 0) { try { Thread.sleep(g); } catch (Exception e) { } }
+            }
         }
     }
 

@@ -5271,10 +5271,25 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (!File.Exists(tool)) return false;
             string txt = Path.ChangeExtension(outp, ".txt");
             File.WriteAllText(txt, t2, new System.Text.UTF8Encoding(false));
+            // 2026-12-08 第6类五轮：停顿跟着语速走。快语速(+3%以上)把句间静音整体压到 0.26，
+            // 慢语速(-3%以下)放到 0.34；同一句快读时句间还留 450ms 会显得拖，慢读时留 210ms 又像抢话。
+            string pz = "0.30";
+            try
+            {
+                string rs = (rate ?? "").Replace("%", "").Trim();
+                if (rs.Length > 0)
+                {
+                    double rv = double.Parse(rs.TrimStart('+'));
+                    if (rv >= 3) pz = "0.26";
+                    else if (rv <= -3) pz = "0.34";
+                }
+            }
+            catch { }
             ProcessStartInfo pi = new ProcessStartInfo();
             pi.FileName = PyExe();
             pi.Arguments = "-X utf8 \"" + tool + "\" \"" + txt + "\" \"" + outp
-                + "\" --voice \"" + voice + "\" --rate \"" + rate + "\" --pitch \"" + pitch + "\"";
+                + "\" --voice \"" + voice + "\" --rate \"" + rate + "\" --pitch \"" + pitch
+                + "\" --p \"" + pz + "\"";
             pi.UseShellExecute = false;
             pi.CreateNoWindow = true;
             pi.WindowStyle = ProcessWindowStyle.Hidden;
@@ -12824,7 +12839,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 212;
+    public const int APP_VER = 213;
 
     public static void Start()
     {

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-06 | 第6类三轮：逗号级停顿（把分句停顿真的拼出来）
+# 程序版本：v1.1 | 2026-12-08 | 第6类五轮：标点分级停顿（顿号/逗号/分号/句号/问号各按边界强度给不同静音）
 """把一句话按 、，； 切成小句分别合成，再按韵律规则插入静音拼成一条音频。
 
-口径（与 韵律停顿判据.py 同一套来源）
-- Piper 文本准备：句末停顿 p，分句停顿 0.4p，段末 max(2p, p+0.3s)
-  https://loudness.ai/assets/research/tts-text-preparation-v1/LA-RB-2026-002-en.pdf
-- 拼接处 3ms 淡入 / 12ms 淡出 + 120ms 尾巴（同上）
+口径（2026-12-08 第6类五轮改成标点分级，不再一刀切 0.4p）
+- 边界强度越大静音越长：顿号 95ms < 逗号 210ms < 分号 290ms < 句号 450ms（问号 410ms）
+- 依据 ICPhS1999 停顿层级、CMU IS2012 短语断层级、PureTTS 语音导演口径（值见下方 GAP_MS 注释）
+- 拼接处 3ms 淡入 / 12ms 淡出 + 120ms 尾巴
 - edge-tts 合成 + ffmpeg 解码，单声道 24kHz PCM16
 
 用法：
-  python -X utf8 分句停顿.py "文字" out.wav [--p 0.30]
+  python -X utf8 分句停顿.py "文字" out.wav [--p 0.30]   # p 是句号档基准，其余档按比例缩放
 输出：out.wav 与 out.wav.plan.json（每个停顿的计划位置与时长）
 """
 import io, json, os, re, subprocess, sys, tempfile, asyncio
@@ -25,6 +25,17 @@ SR = 24000
 # 分句：在标点处切开，标点留在前一段，记录它是什么标点
 SPLIT_RE = re.compile(r"([^、，；。！？…]+[、，；。！？…]?)")
 
+# 标点分级停顿（第6类五轮，2026-12-08）：按边界强度分五档，不再一刀切 0.4p
+# 依据：ICPhS1999 认为停顿时长应反映文本/边界层级（标点越强越长）
+#       https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS1999/papers/p14_1569.pdf
+#       CMU IS2012 短语断层级与风格化停顿 https://www.cs.cmu.edu/~awb/papers/IS2012/738_Paper.pdf
+#       PureTTS 语音导演口径：逗号 150–200ms、分号/破折号 250–300ms、句号 350–450ms
+#       https://puretts.com/guides.html
+# 基准 p=0.30s；--p 按比例整体缩放，语速档位改 p 时所有档同步收放
+GAP_MS = {"enum": 95.0, "comma": 210.0, "semi": 290.0, "period": 450.0,
+          "quest": 410.0, "none": 60.0}
+BASE_P = 0.30
+
 
 def split_clauses(text):
     out = []
@@ -33,9 +44,15 @@ def split_clauses(text):
         if not s:
             continue
         tail = s[-1]
-        if tail in "、，；":
+        if tail == "、":
+            kind = "enum"          # 顿号：并列列举，最短
+        elif tail == "，":
             kind = "comma"
-        elif tail in "。！？…":
+        elif tail == "；":
+            kind = "semi"
+        elif tail == "？":
+            kind = "quest"
+        elif tail in "。！…":
             kind = "period"
         else:
             kind = "none"
@@ -106,9 +123,7 @@ def build(text, out_wav, p=0.30, tail_ms=120):
         segs.append(fade(a))
         pos += len(a)
         if i < len(clauses) - 1:
-            gap = 0.4 * p if kind == "comma" else p
-            if kind == "none":
-                gap = 0.2 * p
+            gap = GAP_MS.get(kind, GAP_MS["none"]) / 1000.0 * (p / BASE_P)
             n = int(SR * gap)
             plan.append({"after": s, "kind": kind, "start": round(pos / SR, 3),
                          "gap_ms": round(gap * 1000, 1)})

@@ -99,12 +99,36 @@ public class DaoBridge {
     private SpeechRecognizer sr;
     private String voiceCb = "";
 
+    // 第6类七轮（2026-12-08）：不再只信 playSilentUtterance 的计划时长，
+    // 用 UtteranceProgressListener 抓「这一档静音实际过了多久」，暴露给页面查。
+    private volatile long gapPlanAt = 0L;
+    private volatile int gapPlanMs = -1;
+    private volatile long gapActualLast = -1L;
+    private volatile long gapOverrunLast = -1L;
+
     private void initTts() {
         if (tts != null) return;
         try {
             tts = new TextToSpeech(ctx, new TextToSpeech.OnInitListener() {
                 public void onInit(int status) {
-                    try { if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.CHINA); } catch (Exception e) { }
+                    try {
+                        if (status == TextToSpeech.SUCCESS) {
+                            tts.setLanguage(Locale.CHINA);
+                            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                                public void onStart(String id) { }
+                                public void onDone(String id) {
+                                    if (id != null && id.startsWith("gap")) {
+                                        long d = android.os.SystemClock.uptimeMillis() - gapPlanAt;
+                                        gapActualLast = d;
+                                        gapOverrunLast = d - gapPlanMs;
+                                    }
+                                }
+                                public void onError(String id) {
+                                    if (id != null && id.startsWith("gap")) gapActualLast = -1L;
+                                }
+                            });
+                        }
+                    } catch (Exception e) { }
                 }
             });
         } catch (Exception e) { }
@@ -170,6 +194,12 @@ public class DaoBridge {
         return out;
     }
 
+    /** 第6类七轮：查上一档句间静音的计划值、实测值、超出多少毫秒（真机自检用） */
+    @JavascriptInterface
+    public String speechGapStat() {
+        return "plan=" + gapPlanMs + "|actual=" + gapActualLast + "|over=" + gapOverrunLast;
+    }
+
     @JavascriptInterface
     public void speak(final String text) {
         final String t = (text == null) ? "" : text.trim();
@@ -188,7 +218,11 @@ public class DaoBridge {
                         tts.speak(seg.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "dao" + System.currentTimeMillis() + "_" + i);
                         if (i < n - 1) {
                             int g = gapForText(seg.get(i));
-                            if (g > 0) tts.playSilentUtterance(g, TextToSpeech.QUEUE_ADD, "gap" + i);
+                            if (g > 0) {
+                                gapPlanMs = g;
+                                gapPlanAt = android.os.SystemClock.uptimeMillis();
+                                tts.playSilentUtterance(g, TextToSpeech.QUEUE_ADD, "gap" + i);
+                            }
                         }
                     }
                 } catch (Exception e) { }

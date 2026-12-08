@@ -3099,7 +3099,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         if (moodKind == 5) return "+5%";
         // 2026-11-22 语音：默认档 +2% → +3%。60fps 后口型抖得更细，语速略提一点才跟得上日常对话节奏
         // 2026-12-01 语音日改：+3% → +4%，日常提问到答话的起句更利落（第22条当日语音改动 1 处）
-        return "+4%";
+        return "+3%";   // 2026-12-08 语音：默认档 +4%→+3%，句间五档停顿拉长后收一点语速，免得像赶句
     }
 
     // v0.107：句末语调。问句/反问结尾要抬，感叹结尾稍抬，陈述句不动。
@@ -9992,7 +9992,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-12-02 第4类二轮（Flutter 内插）：摆幅原来是固定 4.7，慢走也在甩同一个幅度。
         // 改成随真实速度走：0.35 速以下摆 4.0、满速摆 4.7，中间线性。
         float armSpd = walking ? Math.Min(1f, Math.Max(0.35f, moveSpeedPxPerSec / 90f)) : 1f;
-        if (!handsBusy) armAmp = running ? 5.0f : (walking ? (3.9f + 0.8f * armSpd) : 1.8f);
+        if (!handsBusy) armAmp = running ? 5.0f : (walking ? (4.1f + 0.8f * armSpd) : 1.8f);   // 2026-12-08 走路：摆幅基值 3.9→4.1（+5%），配合反相错步让手臂更看得出前后摆
         if (waving) armAmp = 8.0f;
         // 2026-12-03（第8类 Fable 二轮·CEDEC 加法层 over-limit）：手臂层也加一道硬上限，
         // 别让以后调参把 armAmp 一路放大到把肩带推离躯干。
@@ -12839,7 +12839,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 216;
+    public const int APP_VER = 217;
 
     public static void Start()
     {

@@ -52,6 +52,13 @@ def measure(p):
         return None
     ref = acc[ok] / cnt[ok][:, None]
     d = np.abs(rgb[ok] - ref).mean(axis=1)
+    # 2026-12-08：内侧本身亮白（云坐骑、白裙、白鞋、白袖口）时，轮廓与内侧同为白，
+    # 中位跳变由材质决定、与白边无关（mount_cloud 59、wave_1 56 属这种假阳性）。
+    # 只统计「内侧是暗/中调」的轮廓像素：真正的白边只会出现在深色主体边上。
+    lum = ref.mean(axis=1)
+    sel = lum < 165
+    if sel.sum() >= 50:
+        d = d[sel]
     return float(np.median(d))
 
 

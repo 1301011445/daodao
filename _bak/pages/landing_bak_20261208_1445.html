@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ver="214" data-exe="https://aka.doubaocdn.com/s/yFMEIi7XhU" data-apk="https://aka.doubaocdn.com/s/YAx72HdpDg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>道 · 装在电脑和手机上的小人</title>
+<meta name="description" content="道是一个自己写的桌面宠物，十四套手办风形象、八帧走路，会自己说话（直连微软朗读、不花额度）、记忆在两台设备间自动对齐，走路的脚频跟着真实步速走。电脑免安装版和安卓版直接下载。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F5F1E8'/%3E%3Cpath d='M8 22c0-6 3.5-11 8-11s8 5 8 11' stroke='%2323272E' stroke-width='2' fill='none'/%3E%3Ccircle cx='13' cy='17' r='1.6' fill='%2323272E'/%3E%3Ccircle cx='19' cy='17' r='1.6' fill='%2323272E'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#F5F1E8;
+    --ink:#23272E;
+    --rule:#D9D2C0;
+    --pen:#C0392B;
+    --pencil:#6E7A85;
+    --mark:#E8B84B;
+    --stage:#EFE9DB;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC","Noto Sans SC",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.75;
+    background-image:repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      var(--rule) 31px,
+      var(--rule) 32px
+    );
+  }
+  .leaf{max-width:760px;margin:0 auto;padding:0 22px 0 46px;position:relative;}
+  .leaf::before{
+    content:"";position:absolute;top:0;bottom:0;left:28px;width:1px;
+    background:var(--pen);opacity:.28;
+  }
+
+  /* ===== 头 ===== */
+  header{padding:44px 0 6px;}
+  .kicker{font-size:13px;color:var(--pencil);margin:0 0 8px;}
+  .hero{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:18px;
+    align-items:end;
+  }
+  h1{
+    margin:0;font-size:clamp(48px,13vw,78px);line-height:.95;
+    letter-spacing:.02em;font-weight:800;
+  }
+  .hero-sub{margin:14px 0 0;font-size:16px;line-height:1.8;max-width:26em;}
+  .hero-sub b{
+    font-weight:700;
+    background:linear-gradient(transparent 64%, var(--mark) 64%, var(--mark) 88%, transparent 88%);
+  }
+  .hero-fig{
+    width:clamp(112px,30vw,176px);
+    background:var(--stage);
+    border:1px solid var(--rule);
+    border-radius:16px;
+    padding:10px 10px 6px;
+    box-shadow:0 10px 24px rgba(35,39,46,.10);
+  }
+  .hero-fig img{width:100%;height:auto;display:block;}
+  .meta-line{
+    margin:16px 0 0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size:13px;color:var(--pencil);
+  }
+  .meta-line .dot{opacity:.5;margin:0 8px;}
+  .vbadge{
+    display:inline-block;background:#BE3A2C;color:#fff;font-weight:700;font-size:13px;
+    line-height:1;padding:4px 7px;border-radius:4px;margin-right:8px;vertical-align:1px;letter-spacing:.4px;
+  }
+
+  /* ===== 下载 ===== */
+  .dl-block{margin:38px 0 0;}
+  .dl-head{display:flex;align-items:baseline;gap:10px;margin:0 0 4px;}
+  .dl-head h2{margin:0;font-size:19px;font-weight:700;}
+  .dl-head .hint{font-size:13px;color:var(--pencil);}
+  .dl-list{border-top:1.5px solid var(--ink);margin-top:12px;}
+  .row{
+    display:grid;grid-template-columns:38px minmax(0,1fr) auto;
+    align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule);
+  }
+  .row .ico{width:38px;height:38px;display:grid;place-items:center;color:var(--ink);opacity:.8;}
+  .row .ico svg{width:22px;height:22px;}
+  .row .meta{min-width:0;}
+  .row .nm{font-weight:700;font-size:15px;line-height:1.4;}
+  .row .sub{font-size:13px;color:var(--pencil);line-height:1.5;margin-top:2px;}
+  .row .sub .sz{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);}
+  .btn{
+    -webkit-appearance:none;appearance:none;
+    border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);
+    font:inherit;font-size:14px;font-weight:700;padding:9px 18px;
+    border-radius:3px;cursor:pointer;min-height:44px;min-width:88px;white-space:nowrap;
+    transition:background .15s ease,color .15s ease;
+  }
+  .btn:hover{background:var(--paper);color:var(--ink);}
+  .btn:active{transform:translateY(1px);}
+  .btn:focus-visible{outline:2px solid var(--pen);outline-offset:2px;}
+  .btn[disabled]{background:transparent;color:var(--pencil);border-color:var(--rule);cursor:default;font-weight:500;}
+  .note{margin:14px 0 0;font-size:13.5px;color:var(--pencil);line-height:1.7;}
+  .note strong{color:var(--ink);font-weight:700;}
+
+  /* ===== 章 ===== */
+  section{padding:44px 0 0;}
+  h2.sec{
+    font-size:clamp(22px,5.5vw,27px);font-weight:800;letter-spacing:.01em;
+    margin:0 0 6px;line-height:1.3;
+  }
+  .sec-sub{font-size:14px;color:var(--pencil);margin:0 0 20px;line-height:1.7;}
+
+  /* ===== 形象墙 ===== */
+  .wall{
+    display:grid;gap:14px;
+    grid-template-columns:repeat(auto-fill,minmax(158px,1fr));
+  }
+  .card{
+    background:var(--stage);
+    border:1px solid var(--rule);
+    border-radius:14px;
+    padding:10px 12px 12px;
+    display:flex;flex-direction:column;
+    box-shadow:0 6px 16px rgba(35,39,46,.07);
+  }
+  .card .pic{
+    height:150px;display:grid;place-items:center;
+    border-radius:10px;background:#F7F4EC;
+    overflow:hidden;
+  }
+  .card .pic img{height:100%;width:auto;image-rendering:auto;display:block;}
+  .card .nm{font-weight:800;font-size:15px;margin:10px 0 2px;}
+  .card .desc{font-size:12.5px;color:var(--pencil);line-height:1.55;flex:1 1 auto;}
+  .card .tagrow{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;}
+  .tag{
+    font-size:11.5px;line-height:1;padding:4px 6px;border-radius:5px;
+    background:rgba(192,57,43,.10);color:#8E2F22;border:1px solid rgba(192,57,43,.22);
+  }
+  .tag.k2{background:rgba(35,39,46,.07);color:#3B4350;border-color:rgba(35,39,46,.16);}
+
+  /* ===== 动作 ===== */
+  .act{
+    display:grid;gap:20px;
+    grid-template-columns:1fr;
+  }
+  @media (min-width:680px){ .act{grid-template-columns:1fr 1fr;gap:26px;} }
+  .act .box{
+    background:var(--stage);border:1px solid var(--rule);border-radius:14px;
+    padding:14px 14px 16px;
+  }
+  .act .box h3{margin:0 0 4px;font-size:15px;font-weight:800;}
+  .act .box p{margin:6px 0 12px;font-size:13px;color:var(--pencil);line-height:1.6;}
+  .act .stage2{
+    background:#FFFFFF;border:1px solid var(--rule);border-radius:10px;
+    padding:10px;display:grid;place-items:center;
+  }
+  .act .stage2 img{height:168px;width:auto;display:block;}
+
+  /* ===== 装法 ===== */
+  .steps{display:grid;gap:26px;}
+  @media (min-width:640px){ .steps{grid-template-columns:1fr 1fr;gap:34px;} }
+  .step-col h3{
+    font-size:15px;font-weight:700;margin:0 0 12px;
+    padding-bottom:8px;border-bottom:1.5px solid var(--ink);display:inline-block;
+  }
+  ol{padding-left:0;margin:0;list-style:none;counter-reset:s;}
+  ol li{
+    counter-increment:s;display:grid;grid-template-columns:26px 1fr;gap:10px;
+    padding:9px 0;font-size:15px;line-height:1.65;
+  }
+  ol li::before{
+    content:counter(s);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size:13px;color:var(--paper);background:var(--ink);
+    width:22px;height:22px;display:grid;place-items:center;border-radius:50%;margin-top:3px;
+  }
+  ol li span{min-width:0;}
+
+  /* ===== 自我更新 ===== */
+  .upd{
+    margin:44px 0 0;border:1.5px solid var(--ink);padding:24px 20px;
+    background:rgba(255,255,255,.42);position:relative;
+  }
+  .upd h2{margin:0 0 4px;font-size:clamp(20px,5vw,24px);font-weight:800;}
+  .upd .lead{font-size:15px;margin:10px 0 16px;line-height:1.75;}
+  .upd ul{margin:0;padding:0;list-style:none;}
+  .upd li{
+    display:grid;grid-template-columns:16px 1fr;gap:10px;padding:8px 0;
+    font-size:14.5px;line-height:1.7;border-top:1px dashed var(--rule);
+  }
+  .upd li:first-child{border-top:none;padding-top:2px;}
+  .upd li::before{content:"";width:6px;height:6px;background:var(--pen);margin-top:11px;border-radius:50%;}
+  .upd li b{font-weight:700;}
+  .upd .stamp{
+    position:absolute;top:-13px;left:20px;background:var(--paper);
+    padding:0 8px;font-size:12px;font-weight:700;color:var(--pen);letter-spacing:.08em;
+  }
+
+  /* ===== 会什么 ===== */
+  .feat{display:grid;border-top:1px solid var(--rule);}
+  .feat .f{
+    padding:13px 0;border-bottom:1px solid var(--rule);
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:baseline;
+  }
+  .feat .f .k{font-weight:700;font-size:15px;}
+  .feat .f .v{font-size:13.5px;color:var(--pencil);text-align:right;line-height:1.6;max-width:52%;}
+  @media (max-width:560px){
+    .feat .f{grid-template-columns:1fr;}
+    .feat .f .v{text-align:left;max-width:none;}
+  }
+
+  /* ===== 问答 ===== */
+  details{border-bottom:1px solid var(--rule);padding:12px 0;}
+  details summary{
+    cursor:pointer;font-size:15px;font-weight:700;list-style:none;
+    display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:10px;align-items:center;min-height:32px;
+  }
+  details summary::-webkit-details-marker{display:none;}
+  details summary .pm{
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:17px;
+    color:var(--pencil);text-align:center;line-height:1;
+  }
+  details[open] summary .pm{color:var(--pen);}
+  details[open] summary .pm::before{content:"\2212";}
+  details:not([open]) summary .pm::before{content:"+";}
+  details .ans{font-size:14.5px;color:#3c424a;line-height:1.75;padding:6px 0;margin:0;max-width:38em;}
+
+  /* ===== 脚 ===== */
+  footer{
+    margin-top:50px;padding:22px 0 46px;border-top:1.5px solid var(--ink);
+    font-size:13.5px;color:var(--pencil);line-height:1.9;
+  }
+  footer .sign{font-weight:700;color:var(--ink);font-size:14.5px;}
+  footer .v{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;}
+
+  /* 走在页面底边的小人 */
+  .walker{
+    position:fixed;left:0;bottom:6px;width:76px;pointer-events:none;opacity:.94;z-index:9;
+    animation:walk 26s linear infinite;
+  }
+  @keyframes walk{
+    0%{transform:translateX(-90px) scaleX(1);}
+    48%{transform:translateX(calc(100vw - 20px)) scaleX(1);}
+    50%{transform:translateX(calc(100vw - 20px)) scaleX(-1);}
+    98%{transform:translateX(-90px) scaleX(-1);}
+    100%{transform:translateX(-90px) scaleX(1);}
+  }
+  @media (max-width:520px){ .walker{display:none;} }
+  @media (prefers-reduced-motion:reduce){
+    .walker{display:none;}
+    .btn{transition:none;}
+  }
+
+  /* 状态提示 */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--paper);font-size:14px;padding:10px 18px;
+    border-radius:3px;opacity:0;pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;z-index:20;max-width:90vw;
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<img class="walker" aria-hidden="true" alt="" src="assets/sword_walk.gif">
+
+<div class="leaf">
+
+  <header>
+    <p class="kicker">自己写的小东西，装着玩</p>
+    <div class="hero">
+      <div>
+        <h1>道</h1>
+        <p class="hero-sub">一个住在你屏幕上的小人，电脑和手机两端各一个。<br>现在是<b>十四个手办质感形象</b>，会走八帧的步，急了还能踩剑飞。<br>它还带着一套<b>自省账本</b>：每天自己巡检、自己记分、自己挑短板补，不用你催。</p>
+      </div>
+      <div class="hero-fig"><img alt="道今天的形象：银发剑客" src="assets/hero.png"></div>
+    </div>
+    <p class="meta-line"><span class="vbadge">2.05</span>2026-12-05 更新：手机上的黑发少年换成手办成人体型——原来是个大头Q版小人，现在跟电脑端同一个立绘（黑碎发·白短袖衬衫·浅灰长裤·黑皮鞋），站、挥手、迈步三套都对上了<span class="dot">·</span>2026-12-05 更新：走路不再左右乱跳——八帧按头部中心重对齐（原来每帧按包围盒居中，裙子一宽一窄，整个人就左右平移），御剑与坐骑改成淡入淡出不再闪<span class="dot">·</span>2026-12-05 更新：手机端终于和电脑同一个样子——十号古风少女在手机上一直是旧紫裙，现在站姿、四个表情、走路八帧、骑姿全换淡青新装，走路按八帧真步子走，骑姿改跨坐（电脑 53.1 MB·手机 49.4 MB）<span class="dot">·</span>2026-12-05 更新：走·骑·飞三样补齐——走路八帧换成淡青少女（不再穿旧紫裙）；骑独角兽改成跨坐、双脚踩镫；御剑图从无到有，飞起来真有图了。顺带修掉两处老毛病：御剑整图以前只当"别再画第二把剑"的开关、根本没画出来；坐骑贴图以前动作一开始就画，御剑、喝茶时独角兽也跟着冒出来（电脑 53.1 MB·手机 47.1 MB）<span class="dot">·</span>2026-12-05 更新：会张嘴说话了——人形开口时嘴上跟着张合（嘴位按立绘实测摆，一张一合不是匀速；电脑 49.2 MB·手机 47.1 MB）<span class="dot">·</span>2026-12-05 更新：古风少女换新装（淡青长发·交领浅青长裙·白腰带白布鞋，表情逐张对齐不跳；电脑与手机同一套图）<span class="dot">·</span>电脑 49.2 MB<span class="dot">·</span>手机 48.3 MB<span class="dot">·</span>2026-12-05 更新：手机端画面自愈（容器塌陷/画布 0×0 自动修回，画不出来时气泡直说原因）<span class="dot">·</span>电脑 46.5 MB<span class="dot">·</span>手机 47.1 MB<span class="dot">·</span>2026-12-04 更新：手机端骑乘画面不再崩、人物正常显示（mountState 跨脚本块修复）<span class="dot">·</span>2026-12-04 更新：手臂摆幅改二阶弹簧（ζ=0.62，过冲 7.5%，0.42 秒收净），起步不再硬跳<span class="dot">·</span>2026-12-04 更新：表情图改后台加载，冷启动 271→199 毫秒；走路起停加阻尼、亚像素累加；换表情 0.2 秒落定、表情期每几秒一次头部微动<span class="dot">·</span>2026-12-04 更新：启动瘦身——立绘只解当天那一只、场景图用到哪张解哪张，冷启动素材加载 512 毫秒降到 271 毫秒（-47%），常驻内存 124MB 降到 75.8MB<span class="dot">·</span>2026-12-03 更新：全量 361 张形象素材重做了边缘，剔掉轮廓外圈的深灰杂边，小腿、鞋口、发丝的毛刺明显收敛（白边判据 FAIL 从 28 张降到 9 张）；走路朝向统一跟真实前进方向走，转身时不再翻面，走路判据 7/7 全过2026-12-03 更新：笑的节奏重排了四帧（2/2/2/1 步，一轮约 0.88 秒），笑到最大那一下不再一闪就没；长句语速按长度分档，26–45 字降到 +3 档，四十字的解释不再像有人在后面催<span class="dot">·</span>免费，无内购，无广告</p>
+  </header>
+
+  <!-- ============ 下载 ============ -->
+  <div class="dl-block">
+    <div class="dl-head">
+      <h2>直接拿文件</h2>
+      <span class="hint">点一下就存下来，不是压缩包</span>
+    </div>
+    <div class="dl-list">
+
+      <div class="row">
+        <div class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg>
+        </div>
+        <div class="meta">
+          <div class="nm">电脑版 · 免安装</div>
+          <div class="sub">道.exe · v2.14 · <span class="sz">54.3 MB</span> · 双击就跑，什么都不用装</div>
+        </div>
+        <button class="btn" data-src="src_exe" data-name="道.exe" data-bytes="55592448">下载</button>
+      </div>
+
+      <div class="row">
+        <div class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10.5 18.5h3"/></svg>
+        </div>
+        <div class="meta">
+          <div class="nm">手机版 · 安卓</div>
+          <div class="sub">道.apk · v2.14 · <span class="sz">49.4 MB</span> · 装完能跟电脑上的它对话</div>
+        </div>
+        <button class="btn" data-src="src_apk" data-name="道.apk" data-bytes="51779393">下载</button>
+      </div>
+
+    </div>
+    <p class="note"><strong>电脑一份、手机一份，都是点一下直接存成文件。</strong>电脑版是免安装的绿色包，双击就跑；手机版装完能和电脑上的它对话。</p>
+  </div>
+
+  <!-- ============ 十四个形象 ============ -->
+  <section>
+    <h2 class="sec">十四个形象，都是手办那种质地</h2>
+    <p class="sec-sub">不是平涂的贴纸。每个都是先做出手办质感的立体稿，再一格一格切成 96×152 的小人，边缘是硬边加一圈描边，所以缩到桌面那么小也不糊。全套 14 个形象共用一套骨架和发音表，动作和说话是同一条链路，不会各演各的。</p>
+
+    <div class="wall">
+
+      <div class="card">
+        <div class="pic"><img alt="银发剑客走路" src="assets/sword_walk.gif"></div>
+        <div class="nm">银发剑客</div>
+        <div class="desc">白高马尾、深蓝长袍、背后斜挎长剑。走路八帧，急了踩剑飞。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span><span class="tag">御剑飞行</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pic"><img alt="财神爷走路" src="assets/caishen.gif"></div>
+        <div class="nm">财神爷</div>
+        <div class="desc">红金官帽、白长须，怀里抱着金元宝，走得慢但稳。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pic"><img alt="精灵走路" src="assets/jingling.gif"></div>
+        <div class="nm">精灵</div>
+        <div class="desc">尖耳朵、藤花冠、青蓝渐变的蝶翅，木魔杖不离手。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span><span class="tag k2">带翅膀</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pic"><img alt="打工人走路" src="assets/dagongren.gif"></div>
+        <div class="nm">打工人</div>
+        <div class="desc">黑眼圈、卷袖白衬衫、松领带，一手电脑包一手咖啡。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pic"><img alt="快递员走路" src="assets/kuaidi.gif"></div>
+        <div class="nm">快递员</div>
+        <div class="desc">橙黄工服带反光条、蓝鸭舌帽，抱着牛皮纸箱也照样迈步。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pic"><img alt="奶龙走路" src="assets/nailong.gif"></div>
+        <div class="nm">奶龙</div>
+        <div class="desc">奶米黄的圆身子、淡黄肚皮、小肉翼，腿短但挪得欢。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pic"><img alt="猫猫走路" src="assets/maomao.gif"></div>
+        <div class="nm">猫猫</div>
+        <div class="desc">橘白虎斑、白胸口白爪爪、脖子一个红铃铛，尾巴一甩一甩。</div>
+        <div class="tagrow"><span class="tag">八帧走路</span></div>
+      </div>
+
+    </div>
+    <p class="note"><strong>说句实话：</strong>奶龙和猫猫腿太短，八帧的步子看着更像原地晃，正在把跨步弧度加大重做；其余几个的迈步幅度是够的。</p>
+  </section>
+
+  <!-- ============ 两个动作 ============ -->
+  <section>
+    <h2 class="sec">他走起来是真的迈步</h2>
+    <p class="sec-sub">八帧一个循环：前脚落地、身子下沉、后腿抬起来从后面过、身子升起来，再换另一只脚。手臂跟着前后摆。</p>
+
+    <div class="act">
+      <div class="box">
+        <h3>走路</h3>
+        <p>不是把整张图左右蹭——每一帧的腿、手、下摆都单独画过，长袍跟着腿分开，能看见迈出去的那条腿和靴子。八帧的脚底对齐在同一根地线上，播起来是往前迈，不是原地抖腿。</p>
+        <div class="stage2"><img alt="八帧走路循环" src="assets/sword_walk.gif"></div>
+      </div>
+
+      <div class="box">
+        <h3>御剑飞行</h3>
+        <p>走急了人直接踩到剑上。侧身、双脚一前一后踩住横放的长剑，剑身带一点淡青的光，袍摆和马尾往后飘。同样八帧，飞起来不左右抖。</p>
+        <div class="stage2"><img alt="御剑飞行循环" src="assets/fly.gif"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 装法 ============ -->
+  <section>
+    <h2 class="sec">怎么装</h2>
+    <p class="sec-sub">两边都不难，一两分钟的事。</p>
+    <div class="steps">
+
+      <div class="step-col">
+        <h3>装到电脑上</h3>
+        <ol>
+          <li><span>点上面的「下载」，文件会直接存在下载文件夹里，名字就叫<strong>道.exe</strong>。</span></li>
+          <li><span>双击它。第一次打开可能会问「是否允许」，点是。</span></li>
+          <li><span>它就在屏幕右下角出现了。右键它，里面有一堆菜单可以点。</span></li>
+        </ol>
+      </div>
+
+      <div class="step-col">
+        <h3>装到手机上</h3>
+        <ol>
+          <li><span>点「下载」，存成 <strong>道.apk</strong>。安卓会问「是否允许安装未知来源应用」，允许这一次。</span></li>
+          <li><span>打开文件管理器，找到刚下的 apk，点它，装。</span></li>
+          <li><span>装完桌面上就有「道」了。点开，它会先找电脑上的那个自己。</span></li>
+        </ol>
+      </div>
+
+    </div>
+    <p class="note"><strong>手机上有个常见卡点：在微信里点下载，apk 会被拦。</strong>把这一页的网址复制下来，粘到手机浏览器（Chrome、Edge、夸克都行）打开，再点下载就好。</p>
+  </section>
+
+  <!-- ============ 自我更新 ============ -->
+  <div class="upd">
+    <span class="stamp">它自己会更新</span>
+    <h2>不用你操心版本</h2>
+    <p class="lead">这个最省事：装上之后就不用再管它是不是最新了。</p>
+    <ul>
+      <li><b>电脑版</b>每次启动，过 5 秒它会自己去网上看一眼有没有新版；之后每 4 小时再看一次。</li>
+      <li><b>手机版</b>里点一下「检查更新」，它自己去拿新版安装包。</li>
+      <li><b>全程都在程序里完成</b>，不会跳出一个网页，也不会让你去浏览器里点。</li>
+      <li><b>换了 WiFi、不在一个网络、人在外地</b>，照样能更新。它走的是公网，不靠手机和电脑在同一个局域网。</li>
+      <li>真的有新版时，电脑版会自己下载、自己换掉自己、再自己起来，中间消失一两秒是正常的。</li>
+    </ul>
+  </div>
+
+  <!-- ============ 会什么 ============ -->
+  <section>
+    <h2 class="sec">它都会什么</h2>
+    <p class="sec-sub">不是个只会站着的图。</p>
+    <div class="feat">
+      <div class="f"><span class="k">每天换一个形象</span><span class="v">十四个手办风形象轮着来，按日子算；每个都配了表情、姿态和八帧走路</span></div>
+      <div class="f"><span class="k">八帧走路、御剑飞行</span><span class="v">腿和手一帧一帧分开画，不是整张图平移</span></div>
+      <div class="f"><span class="k">会说话</span><span class="v">十几种音色，含老头、机器人、小猫这类怪嗓子；形象和音色共用一张表，不会各演各的</span></div>
+      <div class="f"><span class="k">会记事</span><span class="v">你说过的、它学过的东西，攒在自己的小本子里</span></div>
+      <div class="f"><span class="k">会自己上网学东西</span><span class="v">定时去翻一翻，学到的放在右键菜单里</span></div>
+      <div class="f"><span class="k">会跟着桌面走</span><span class="v">拖到哪儿记住哪儿，关机再开还在那儿</span></div>
+      <div class="f"><span class="k">每天给自己体检</span><span class="v">一天跑一次全量巡检：两端版本、形象帧数、包体、接口、定时任务，逐项记结果</span></div>
+      <div class="f"><span class="k">有一本自省账本</span><span class="v">愉悦值 + 十项能力（动作/说话/创作/协调/学习/反馈/改正/反应/思考/反思），每项按可重算的证据打分</span></div>
+      <div class="f"><span class="k">知道自己差在哪</span><span class="v">能力低了自动立"补短板"项，同一问题反复犯要加倍扣分、点名提醒</span></div>
+      <div class="f"><span class="k">不刷分</span><span class="v">同一件事只加一次分，同类加分有日上限；分数是给自己看的，不是给外人看的</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 问答 ============ -->
+  <section>
+    <h2 class="sec">常被问到的</h2>
+    <div style="margin-top:18px">
+
+      <details>
+        <summary><span>杀毒软件提示有风险，是不是有问题？</span><span class="pm"></span></summary>
+        <p class="ans">自己写的程序，没有花钱买数字签名证书，所以系统会把它当成「来路不明」。它不是病毒，也不会联网传你的东西。要装的话，在提示里选「仍要运行」就行。</p>
+      </details>
+
+      <details>
+        <summary><span>装完在哪儿找它？</span><span class="pm"></span></summary>
+        <p class="ans">安装包装的话，开始菜单和桌面上都有「道」。免安装版就是那个 exe 文件本身，放哪儿都能双击，建议丢到桌面或者固定在任务栏。</p>
+      </details>
+
+      <details>
+        <summary><span>手机和电脑要连同一个 WiFi 吗？</span><span class="pm"></span></summary>
+        <p class="ans">不用。检查更新走的是公网。只有在同一个局域网里的时候，两边互相找到会更快一点，算是顺手的好处。</p>
+      </details>
+
+      <details>
+        <summary><span>它老是消失一两秒，是不是崩了？</span><span class="pm"></span></summary>
+        <p class="ans">那是它在换新版本。下载完新版之后，得先退出自己、把文件换掉、再重新起来，中间这一两秒就是空的。换完就又站在原来的位置了。</p>
+      </details>
+
+      <details>
+        <summary><span>它真的会自己变聪明吗？</span><span class="pm"></span></summary>
+        <p class="ans">不会自动变聪明，但会自己盯着自己。它每天跑一次全量巡检，把两端版本、形象帧数、包体、接口、定时任务逐项核对一遍，有毛病的记进问题库；再按十项能力算分，哪项低了就立"补短板"项，下一轮先补那一项。做不完的不会假装做完——问题库里标着，报告里也写着。分数不许刷：同一件事只加一次分。</p>
+      </details>
+
+      <details>
+        <summary><span>会不会偷偷上传我的东西？</span><span class="pm"></span></summary>
+        <p class="ans">不会。它联网只做三件事：看有没有新版、下载新版、去公开网页上学点东西。你说的话和记的事都存在你自己电脑里。</p>
+      </details>
+
+    </div>
+  </section>
+
+  <footer>
+    <div class="sign">道</div>
+    <div>自己写给自己玩的，顺手放出来给想玩的人。</div>
+    <div class="v">版本 2.14 · 2026-12-08 · Windows 10/11 · Android 8 以上</div>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ 两个安装包，整段内嵌 ============ -->
+<script type="text/plain" id="src_exe"></script>
+<script type="text/plain" id="src_apk"></script>
+
+<script>
+(function () {
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+  }
+
+  function b64ToBlob(b64) {
+    var bin = atob(b64);
+    var len = bin.length;
+    var buf = new Uint8Array(len);
+    for (var i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
+    return new Blob([buf], { type: 'application/octet-stream' });
+  }
+
+  function saveBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 15000);
+  }
+
+  var btns = document.querySelectorAll('.btn[data-src]');
+  for (var i = 0; i < btns.length; i++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.getAttribute('disabled')) return;
+        var id = btn.getAttribute('data-src');
+        var name = btn.getAttribute('data-name');
+        var want = parseInt(btn.getAttribute('data-bytes'), 10);
+        var block = document.getElementById(id);
+        var cdn = document.documentElement.getAttribute(id === 'src_exe' ? 'data-exe' : 'data-apk');
+        var b64now = block ? block.textContent.replace(/\s+/g, '') : '';
+        if (b64now.length < 100) {
+          // 2026-11-27：包体不再内嵌进页面（13MB 的 exe 会撑爆 20MiB 上限），改走直链
+          if (!cdn) { toast('下载地址缺失，刷新一下再试'); return; }
+          var aa = document.createElement('a');
+          aa.href = cdn; aa.download = name; aa.target = '_blank'; aa.rel = 'noopener';
+          document.body.appendChild(aa); aa.click(); document.body.removeChild(aa);
+          var oldTxt = btn.textContent;
+          btn.textContent = '已开始下载';
+          toast('正在下载 ' + name);
+          setTimeout(function () { btn.textContent = oldTxt; }, 3200);
+          return;
+        }
+        if (!block) { toast('文件找不到了，刷新一下再试'); return; }
+
+        var old = btn.textContent;
+        btn.setAttribute('disabled', 'disabled');
+        btn.textContent = '准备中';
+
+        setTimeout(function () {
+          try {
+            var b64 = block.textContent.replace(/\s+/g, '');
+            var blob = b64ToBlob(b64);
+            if (blob.size < 100000) {
+              toast('文件不完整，刷新一下再试');
+              btn.removeAttribute('disabled');
+              btn.textContent = old;
+              return;
+            }
+            if (want && blob.size !== want) {
+              toast('大小对不上，刷新一下再试');
+              btn.removeAttribute('disabled');
+              btn.textContent = old;
+              return;
+            }
+            saveBlob(blob, name);
+            btn.textContent = '已保存';
+            toast(name + ' 存好了，看看下载文件夹');
+            setTimeout(function () {
+              btn.removeAttribute('disabled');
+              btn.textContent = old;
+            }, 3200);
+          } catch (e) {
+            toast('出错了，刷新一下再试');
+            btn.removeAttribute('disabled');
+            btn.textContent = old;
+          }
+        }, 260);
+      });
+    })(btns[i]);
+  }
+})();
+</script>
+</body>
+</html>

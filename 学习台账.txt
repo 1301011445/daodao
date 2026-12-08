@@ -304,3 +304,5 @@
 2026-12-08 18:30 第6类七轮（句间静默计划vs实测）| 已学 | 判据 tools\语音\停顿回调判据.py 7/7 PASS | 落地 src\_apk\src\com\daodao\pet\DaoBridge.java：UtteranceProgressListener 只认 gap 前缀、记 gapActualLast/gapOverrunLast，speechGapStat() 暴露给页面 | 随 2.17 打包，dex 命中 | 下一轮第6类八轮：真机装 2.17 后读 actual，比对 95/210/290/450/410 的超出量
 2026-12-08 18:30 归档：第6类七轮共 4 来源（Android UtteranceProgressListener 源码、Piper API_PYTHON、Piper 文本准备论文、Coqui XTTS 文档）、判据 7 条（S1-S7）、文档 乐谱学习_第6类七轮_停顿回调.md
 2026-12-08 歌词学习（第二轮 3 首）：《青花瓷》副歌衣期辙/主歌言前江阳、《朋友》由求辙、《浮夸》副歌家麻辙/主歌怀来辙；可落地：副歌前 ≤12 字让步句、主歌每段 ≥2 件可数实物、换辙跟情绪
+2026-12-08 第6类八轮（拼接接缝与爆点）| 已学 | 判据 tools\音频\接缝爆音判据.py v1.1 5条 J1-J5，成品 SPLICE 4/4 PASS、自检 PASS | 落地 tools\音乐\人声\转mp3.py：每条档 5ms 等增益淡化 + --dump-wav | 合集 SPLICE 1/1 PASS | 下一轮第6类九轮：长曲补长拼接（前奏/间奏/尾奏）走同一判据 + 等功率/等增益 A/B
+2026-12-08 归档：第6类八轮共 6 来源（SOS ×3、Audacity Manual、MIT 21M.380、Nuendo Crossfade Editor）、判据 5 条（J1-J5）、文档 乐谱学习_第6类八轮_接缝爆音.md

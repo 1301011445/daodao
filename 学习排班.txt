@@ -38,3 +38,5 @@
 第6类（五轮·标点分级停顿）| 已学 2026-12-08 | 判据 tools\语音\标点分级判据.py 8/8 PASS | 落地 分句停顿.py v1.1 五档 + pet.cs 语速联动 p | 下一轮第6类六轮：手机端 dao.html 同步分级表
 第6类六轮（手机端标点分级停顿）| 已学 2026-12-08 10:05 | 判据 tools\语音\手机停顿表判据.py 7/7 PASS | 落地 DaoBridge.java 五档表 + playSilentUtterance 入队 | 下一轮第6类七轮：setOnUtteranceProgressListener 抓返回值 + 真机录音量实际静音
 第6类（七轮·静默实测回调）| 已学 2026-12-08 18:31 | 判据 tools\语音\停顿回调判据.py 7/7 PASS | 落地 DaoBridge UtteranceProgressListener + speechGapStat | 下一轮第6类八轮（真机读 actual）
+第6类（八轮·接缝爆音）| 已学 2026-12-08 19:56 | 判据 tools\音频\接缝爆音判据.py 5/5 成品 PASS + 自检 PASS | 落地 转mp3.py 5ms 淡化 + dump-wav | 下一轮第6类九轮：补长拼接走同一判据
+

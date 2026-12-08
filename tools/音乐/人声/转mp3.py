@@ -58,6 +58,13 @@ def main():
             print(label, '内容太短，照原长用')
         pk = float(np.abs(x).max()) or 1.0
         x = x / pk
+        # 2026-12-08 第6类八轮：拼接前每条档先做 5 ms 等增益淡入/淡出
+        # 依据 Sound On Sound：剪辑点波形突变必出 click，1-5 ms 小淡化即安全；等增益适合相关素材。
+        nf = max(1, int(0.005 * sr))
+        if len(x) > 2 * nf:
+            x = x.copy()
+            x[:nf] *= np.linspace(0.0, 1.0, nf)
+            x[-nf:] *= np.linspace(1.0, 0.0, nf)
         segs.append(x)
         encode(x * 0.5, sr, os.path.join(OUT, f'试听_{label}.mp3'))
         print('mp3 写出', label, round(len(x) / sr, 2), '秒')
@@ -72,6 +79,10 @@ def main():
         allx += [lead, s, gap]
     comp = np.concatenate(allx).astype(np.float32)
     encode(comp, sr, os.path.join(OUT, '唱法对比_合集.mp3'))
+    # 2026-12-08 留一份 wav 给 接缝爆音判据.py 复验（mp3 编码会掩盖接缝）
+    if '--dump-wav' in sys.argv:
+        sf.write(os.path.join(OUT, '唱法对比_合集.wav'), comp, sr)
+        print('dump wav ->', os.path.join(OUT, '唱法对比_合集.wav'))
     print('合集', round(len(comp) / sr, 2), '秒')
 
 

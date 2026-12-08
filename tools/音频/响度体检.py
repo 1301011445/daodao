@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.3 | 2026-12-01 | 临时件 heard/sing/_ 排除在成品判据外，只对真成品报 PASS/FAIL
+# 程序版本：v0.4 | 2026-12-08 | 成品席位=音频母带/*限幅*.wav；新增 D「发布版样本峰值<=-3.0 dBFS」；未限幅原料不进成品判据
 """响度体检（ITU-R BS.1770-4 口径）：integrated LUFS + true peak + 电平分解
 
 用法：
@@ -11,6 +11,8 @@
     B. true peak <= -1 dBTP
     C. 峰均比（LUFS 与样本峰值之差）落在 10–17 dB（曲风正常的动态保留）`r`n       —— 说明：早期写的「峰值 <= -3.0 dBFS」与 -16 LUFS 在数学上互斥`r`n       （-3.0 dBFS 峰值配 -16 LUFS 需要峰均比恰好 13 dB），已改为峰均比判据；`r`n       分发/播放端仍按 B 的 dBTP <= -1.0 把关。
     D. 单轨（分轨文件）电平接近 -18 dBFS
+    D'. 成品层：发布席位（音频母带/*限幅*.wav）样本峰值 <= -3.0 dBFS，留 2 dB 余量给各端重编码
+        —— 成品只认发布席位；未限幅的 _母带.wav 是原料，不参与成品 PASS/FAIL
 """
 import io, json, math, os, sys, wave
 
@@ -141,7 +143,7 @@ def true_peak_db(x):
     return 20 * math.log10(max(peak, 1e-12)), peak, mode
 
 
-def check(path, target_lufs=-16.0, tol=1.0, tp_limit=-1.0, crest_lo=10.0, crest_hi=17.0):
+def check(path, target_lufs=-16.0, tol=1.0, tp_limit=-1.0, crest_lo=10.0, crest_hi=17.0, pub=False):
     fs, data = read_wav(path)
     dur = data.shape[0] / fs
     kw = np.column_stack([k_weight(data[:, c], fs) for c in range(data.shape[1])])
@@ -159,6 +161,8 @@ def check(path, target_lufs=-16.0, tol=1.0, tp_limit=-1.0, crest_lo=10.0, crest_
         crest=round(spdb - lufs, 2) if lufs is not None else None,
         A_target='%.0f±%.0f LUFS' % (target_lufs, tol),
         B_target='<= %.1f dBTP' % tp_limit, C_target='峰均比 %.0f-%.0f dB' % (crest_lo, crest_hi),
+        D_pub_peak=(spdb <= -3.0) if pub else None,
+        D_target='发布席位样本峰值 <= -3.0 dBFS' if pub else '-',
     )
 
 
@@ -190,12 +194,13 @@ if __name__ == '__main__':
     if not files:
         here = os.path.dirname(os.path.abspath(__file__))
         files = []
-        for root in (here, os.path.dirname(os.path.dirname(here))):
-            files += [os.path.join(root, f) for f in os.listdir(root) if f.lower().endswith('.wav')]
-        # 2026-12-01：成品母带固定目录，体检必须真的扫到三首成品（待优化 97）
+        # 2026-12-08：成品只认发布席位（限幅版）；未限幅原料不进成品判据，避免把原料的 -0.3 dBTP 当成品 FAIL
         master = r'F:\Daodao\音频母带'
         if os.path.isdir(master):
-            files += [os.path.join(master, f) for f in sorted(os.listdir(master)) if f.lower().endswith('.wav')]
+            files = [os.path.join(master, f) for f in sorted(os.listdir(master))
+                     if f.lower().endswith('.wav') and '限幅' in f]
+        if not files:
+            files += [os.path.join(here, f) for f in os.listdir(here) if f.lower().endswith('.wav')]
         # 临时件不是成品：heard/sing（TTS 自测）、_ 开头（中间产物）不参与成品判据，避免天天报假 FAIL
         files = [f for f in files
                  if not os.path.basename(f).lower().startswith('_')
@@ -203,18 +208,26 @@ if __name__ == '__main__':
     rows = []
     for f in files:
         try:
-            rows.append(check(f))
+            rows.append(check(f, pub=('音频母带' in f and '限幅' in f)))
         except Exception as e:
             rows.append(dict(file=os.path.basename(f), error=str(e)))
-    print('%-28s %8s %10s %10s %10s  %s %s %s' % ('文件', '秒', 'LUFS', 'dBTP', '峰值dBFS', 'A', 'B', 'C'))
+    print('%-30s %8s %9s %9s %10s  %s %s %s %s' % ('文件', '秒', 'LUFS', 'dBTP', '峰值dBFS', 'A', 'B', 'C', 'D'))
     for r in rows:
         if 'error' in r:
-            print('%-28s  ERROR %s' % (r['file'], r['error']))
+            print('%-30s  ERROR %s' % (r['file'], r['error']))
             continue
-        print('%-28s %8.2f %10.2f %10.2f %10.2f  %s %s %s' % (
-            r['file'][:28], r['sec'], r['lufs'], r['true_peak_dbtp'], r['sample_peak_dbfs'],
+        dcol = '—' if r.get('D_pub_peak') is None else ('PASS' if r['D_pub_peak'] else 'FAIL')
+        print('%-30s %8.2f %9.2f %9.2f %10.2f  %s %s %s %s' % (
+            r['file'][:30], r['sec'], r['lufs'], r['true_peak_dbtp'], r['sample_peak_dbfs'],
             'PASS' if r['A_lufs'] else 'FAIL', 'PASS' if r['B_truepeak'] else 'FAIL',
-            'PASS' if r['C_crest'] else 'FAIL'))
+            'PASS' if r['C_crest'] else 'FAIL', dcol))
+    pub_rows = [r for r in rows if 'error' not in r and r.get('D_pub_peak') is not None]
+    good = [r for r in pub_rows if r['A_lufs'] and r['B_truepeak'] and r['D_pub_peak']]
+    bad = [r for r in pub_rows if not (r['A_lufs'] and r['B_truepeak'] and r['D_pub_peak'])]
+    print('LOUD|pub=%d|pass=%d|fail=%d|%s' % (len(pub_rows), len(good), len(bad),
+                                             'PASS' if (pub_rows and not bad) else 'FAIL'))
+    for r in bad:
+        print('  未达标：%s A=%s B=%s D=%s' % (r['file'], r['A_lufs'], r['B_truepeak'], r['D_pub_peak']))
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '响度体检.json')
     io.open(out, 'w', encoding='utf-8').write(json.dumps(
         dict(target='-16±1 LUFS / <=-1 dBTP / 峰均比10-17dB', rows=rows), ensure_ascii=False, indent=2))

@@ -1142,6 +1142,32 @@
           "证据": "两次 DEPLOY_OK finished；线上 data-ver=212、短链 vd7p3TUQE4 / InmH3OrdfN"
         }
       ]
+    },
+    "213": {
+      "立项": "2026-12-08",
+      "目标": 3,
+      "项": [
+        {
+          "项": "两端 v213 安装包与版本号",
+          "验证": "2026-12-08",
+          "证据": "csc BUILD_OK 56,988,160 B；apk 51,758,913 B MD5 24168EC14B720524377E4E3077CF893C；APP_VER=213 HTML_VER=213 Manifest 213"
+        },
+        {
+          "项": "apksigner 验签与包内页面版本",
+          "验证": "2026-12-08",
+          "证据": "apksigner v1/v2/v3 全 true；包内 assets/dao.html 1,843,179 B、无 .bak；自检「源码 dao.html 版本 213」"
+        },
+        {
+          "项": "两页 data-ver=213 与新短链线上可访问",
+          "验证": "2026-12-08",
+          "证据": "deploy finished ×2；线上抓取两页 data-ver=213、exe=a9kCUORGYP、apk=VVvCmDujd7"
+        },
+        {
+          "项": "桌面端 v213 真在跑 + /ping 回 213",
+          "验证": "2026-12-08",
+          "证据": "进程 1 个 pid 10116；PING OK|道|213|192.168.2.116|8848"
+        }
+      ]
     }
   },
   "items": [

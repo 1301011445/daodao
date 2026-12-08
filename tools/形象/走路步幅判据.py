@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""走路步幅判据 v2（2026-12-08）
+"""走路步幅判据 v3（2026-12-08 15:20）
+v3 增 W4「单脚位移」：两腿反相错步时两脚合起来的包围盒中心本来就不动（物理上正确），
+只量包围盒中心会把真在迈步的条带判 FAIL。v3 允许 W2 或 W4 任一达标（各自 ≥3.5% 高）。
+v2（2026-12-08）
 旧版只量「脚底包围盒中心的极差」，两条腿对称分开时中心几乎不动，会把真在迈步的条带判成 1.69%，
 也会漏掉「只晃不迈」的条带。v2 改成量三件事：
   W1 脚底带宽极差 ≥8% 画面高（两脚真分开/并拢）
@@ -25,6 +28,7 @@ def measure(path):
     a = np.array(im)
     w = im.width // 8
     wid, cx, head = [], [], []
+    feet = []            # 每帧的脚簇中心 x 列表
     for i in range(8):
         f = a[:, i * w:(i + 1) * w]
         al = f[..., 3]
@@ -37,9 +41,29 @@ def measure(path):
         wid.append(int(cols.max() - cols.min() + 1))
         cx.append((cols.min() + cols.max()) / 2.0)
         head.append(int(ys.min()))
+        # 脚簇：列投影上断口 >4px 就分成不同的脚
+        mask = band.any(axis=0)
+        clusters, s = [], None
+        for x in range(len(mask)):
+            if mask[x] and s is None:
+                s = x
+            elif not mask[x] and s is not None:
+                if x - s >= 2:
+                    clusters.append((s + x - 1) / 2.0)
+                s = None
+        if s is not None:
+            clusters.append((s + len(mask) - 1) / 2.0)
+        feet.append(clusters)
+    # 单脚位移：同一「脚」（按相对身体中线左右归并）在各帧中心的最大跨度
+    body_cx = float(np.mean(cx))
+    left, right = [], []
+    for cl in feet:
+        for c in cl:
+            (left if c < body_cx else right).append(c)
+    foot_shift = max([max(g) - min(g) for g in (left, right) if g] or [0.0])
     h = a.shape[0]
     return dict(h=h, w=w, band_range=max(wid) - min(wid), band_lo=min(wid), band_hi=max(wid),
-                cx_range=max(cx) - min(cx), head_drift=max(head) - min(head))
+                cx_range=max(cx) - min(cx), foot_shift=foot_shift, head_drift=max(head) - min(head))
 
 
 def main():
@@ -59,13 +83,15 @@ def main():
             continue
         w1 = 100.0 * m["band_range"] / m["h"]
         w2 = 100.0 * m["cx_range"] / m["h"]
-        ok = (w1 >= REF * 100) and (w2 >= REF2 * 100) and (m["head_drift"] <= 0.02 * m["h"])
+        w4 = 100.0 * m["foot_shift"] / m["h"]
+        ok = (w1 >= REF * 100) and (max(w2, w4) >= REF2 * 100) and (m["head_drift"] <= 0.02 * m["h"])
         note = ""
         r = ref.get(str(sp))
         if isinstance(r, dict) and r.get("步幅px"):
             note = "评审记步幅%.1fpx(%.1f%%高)" % (r["步幅px"], 100.0 * r["步幅px"] / (r.get("高px") or m["h"]))
-        print("%s sp%-2d 带宽极差 %5.1f%%（%d~%dpx） 中心摆 %5.1f%%（%.0fpx） 头漂 %dpx  %s" %
-              ("PASS" if ok else "FAIL", sp, w1, m["band_lo"], m["band_hi"], w2, m["cx_range"], m["head_drift"], note))
+        print("%s sp%-2d 带宽极差 %5.1f%%（%d~%dpx） 中心摆 %5.1f%%（%.0fpx） 单脚位移 %5.1f%%（%.0fpx） 头漂 %dpx  %s" %
+              ("PASS" if ok else "FAIL", sp, w1, m["band_lo"], m["band_hi"], w2, m["cx_range"],
+               w4, m["foot_shift"], m["head_drift"], note))
         p += 1 if ok else 0
         f_ += 0 if ok else 1
     print("WALKBAND|sp=%d|pass=%d|fail=%d|%s" % (p + f_, p, f_, "PASS" if f_ == 0 else "FAIL"))

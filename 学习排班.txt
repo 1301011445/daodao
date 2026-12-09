@@ -40,3 +40,4 @@
 第6类（七轮·静默实测回调）| 已学 2026-12-08 18:31 | 判据 tools\语音\停顿回调判据.py 7/7 PASS | 落地 DaoBridge UtteranceProgressListener + speechGapStat | 下一轮第6类八轮（真机读 actual）
 第6类（八轮·接缝爆音）| 已学 2026-12-08 19:56 | 判据 tools\音频\接缝爆音判据.py 5/5 成品 PASS + 自检 PASS | 落地 转mp3.py 5ms 淡化 + dump-wav | 下一轮第6类九轮：补长拼接走同一判据
 
+第6类（九轮·补长拼接）| 已学 2026-12-09 | 判据 tools\音频\补长拼接判据.py 5 条 K1-K5，成品 4/4 PASS + selftest PASS | 下一轮第6类十轮（把补长判据接进总表自动巡检）

@@ -1485,5 +1485,28 @@
       "by": "助手",
       "what": "两页 data-ver=215 与新短链线上可访问（1mzl7OUsc8 / I1nqvwDIYV）"
     }
+  ],
+  "221": [
+    {
+      "ver": "v221",
+      "platform": "pc",
+      "used_at": "2026-12-09 09:24",
+      "by": "助手",
+      "what": "真在跑：/ping 回 OK|道|221|192.168.2.116|8848，自检 26/1（唯一 FAIL 是线上落地页旧版，已于 09:25 补发）"
+    },
+    {
+      "ver": "v221",
+      "platform": "apk",
+      "used_at": "2026-12-09 09:24",
+      "by": "助手",
+      "what": "包内 HTML_VER=221、桥接 46 方法、曲库 3 首 adp、无废 wav，apk 54,234,489 B"
+    },
+    {
+      "ver": "v221",
+      "platform": "pages",
+      "used_at": "2026-12-09 09:26",
+      "by": "助手",
+      "what": "两页线上 data-ver=221，短链 or2VUIjeUp / 9yYhN84pXP 均可 Range 取到 206"
+    }
   ]
 }

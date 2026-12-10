@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
-"""歌词判据 v1.0 —— 第24类歌词学习落地（3 首经典：童年/橄榄树/夫妻双双把家还）
+"""歌词判据 v1.2 —— 第24类三轮：虚字不入辙 + 段按标签/空行划分 + L6 副歌首句
 
-L1 段内同辙率：空行分段，每段（句数≥3）末字必须 ≥90% 落在同一辙（十三辙归并）
-L2 平均句长：全曲平均 ≤11 字（副歌型语感，超过就是念稿）
-L3 最长句：单句 ≤13 字（长句要拆，靠前奏/间奏补长不靠拉句子）
-L4 记忆句：至少一句 ≤12 字，出现 ≥2 次
+v1.2 改动（针对 v1.1 的三处漏）：
+  1) 引用块（> 开头）就是歌词行，不再当说明丢弃（《麦子熟的时候》8 句全在 > 里，v1.1 全漏）
+  2) 虚字不入辙：末字是 的/了/地/着/吗/呢/啊/吧/么 时，往前退一个字取辙
+  3) 段：按「副歌/主歌/桥段/尾声」标题切，其次按空行切
+  4) 新增 L6：副歌（含记忆句的那一段）首句 ≤11 字，且含一个动作动词
+  5) 表格行取词列时同样套说明词过滤（v1.1 漏了，会把「末字辙」「词句」当歌词）
 
-用法： python 歌词判据.py <词文件> [--verbose]
-末行： LYRIC|file=..|lines=..|zhe=..|avg=..|max=..|rep=..|pass=..|fail=..|PASS|FAIL
+L1 段内同辙 ≥90%  L2 平均句长 ≤11  L3 最长句 ≤13  L4 记忆句 ≥2  L5 首尾复现  L6 副歌首句
+末行： LYRIC|file=..|lines=..|blocks=..|zhe=..%|avg=..|max=..|rep=..|gap=..|chorus=..|pass=..|fail=..|PASS|FAIL
 """
 import sys, io, re
 
@@ -27,42 +29,74 @@ ZHE = {
     'eng': '中东', 'ing': '中东', 'ong': '中东', 'iong': '中东', 'ueng': '中东',
 }
 HAN = re.compile(r'[\u4e00-\u9fa5]')
+XU = u'的了地着吗呢啊吧么呀嘛'
+ACT = u'走跑推扶扛蹲抬落挂摘端捧递抓放挪系擦洗挑背站坐写唱拉收装捡搬抱'
+BAD = (u'：', u':', u'—', u'→', u'（', u'(', u'判据', u'来源', u'落地', u'文档', u'http', u'｜',
+       u'`', u'py', u'BPM', u'LUFS', u'MIDI', u'辙', u'轮廓', u'音色', u'时长', u'速度', u'成品')
+SEC = (u'副歌', u'主歌', u'桥段', u'尾声', u'尾奏')
+PUNCT = u'，。、；！？：、“”‘’《》…,.!?;:()（） '
 
 
-def final_of(ch):
+def zhe_of(ch):
     try:
         from pypinyin import lazy_pinyin, Style
     except ImportError:
         return None
     f = lazy_pinyin(ch, style=Style.FINALS, strict=False)
-    return f[0] if f else None
+    return ZHE.get(f[0].lower(), None) if f else None
 
 
-def zhe_of(ch):
-    f = final_of(ch)
-    if not f:
-        return None
-    return ZHE.get(f.lower(), None)
+def tail_char(s):
+    for ch in reversed(s):
+        if HAN.match(ch) and ch not in XU:
+            return ch
+    return ''
 
 
-def load_lines(path):
+def clean(s):
+    for p in PUNCT:
+        s = s.replace(p, '')
+    return s.strip()
+
+
+def pick_from_row(row):
+    for cell in row.split('|')[1:-1]:
+        c = clean(cell); n = len(HAN.findall(c))
+        if n >= 2 and n <= 20 and not re.search(r'[0-9]', c) and not any(b in c for b in BAD):
+            return c
+    return None
+
+
+def load_blocks(path):
     raw = io.open(path, encoding='utf-8').read().splitlines()
-    blocks, cur = [], []
+    blocks, cur, name = [], [], u''
     for ln in raw:
         s = ln.strip()
-        if (not s) or s.startswith('#') or s.startswith('|') or s.startswith('>'):
-            if cur:
-                blocks.append(cur)
-                cur = []
+        if s.startswith('#'):
+            tag = [k for k in SEC if k in s]
+            if tag:
+                if cur: blocks.append((name, cur)); cur = []
+                name = tag[0]
             continue
-        s = re.sub(r'^[\-\*\d\.、\s]+', '', s)
-        s = re.sub(r'[（(].*?[)）]', '', s)
-        s = s.replace('，', '').replace('。', '').replace('、', '').replace('；', '').replace('！', '').replace('？', '').replace('：', '').replace('“', '').replace('”', '').replace(' ', '')
-        if len(HAN.findall(s)) >= 2:
-            cur.append(s)
+        lyric = None
+        if s.startswith('>'):
+            c = clean(s.lstrip('>').strip())
+            if 2 <= len(HAN.findall(c)) <= 20:
+                lyric = c
+        elif s.startswith('|') and s.count('|') >= 3:
+            lyric = pick_from_row(s)
+        elif s and not any(b in s for b in BAD):
+            c = clean(re.sub(r'^[\-\*\d\.、\s]+', '', s))
+            if 2 <= len(HAN.findall(c)) <= 20:
+                lyric = c
+        if lyric is None:
+            if cur:
+                blocks.append((name, cur)); cur = []
+            continue
+        cur.append(lyric)
     if cur:
-        blocks.append(cur)
-    return blocks
+        blocks.append((name, cur))
+    return [(n, b) for n, b in blocks if b]
 
 
 def nhan(s):
@@ -70,59 +104,73 @@ def nhan(s):
 
 
 def check(path, verbose=False):
-    blocks = load_lines(path)
+    blocks = load_blocks(path)
+    lines = [x for _, b in blocks for x in b]
     detail, fail = [], 0
-    # L1
-    zhe_hit, zhe_tot, blocks_bad = 0, 0, 0
-    for bi, b in enumerate(blocks):
+
+    hit = tot = bad = 0
+    for i, (nm, b) in enumerate(blocks):
         if len(b) < 3:
             continue
-        zs = [zhe_of(x[-1]) for x in b]
-        good = [z for z in zs if z]
-        if len(good) < 2:
+        zs = [z for z in (zhe_of(tail_char(x)) for x in b) if z]
+        if len(zs) < 2:
             continue
-        top, cnt = max(((z, good.count(z)) for z in set(good)), key=lambda t: t[1])
-        rate = cnt / float(len(good))
-        zhe_hit += cnt; zhe_tot += len(good)
-        if rate < 0.90:
-            blocks_bad += 1
-            detail.append('L1 第%d段 同辙率 %.0f%% < 90%%（主辙 %s）' % (bi + 1, rate * 100, top))
+        top = max(set(zs), key=zs.count); c = zs.count(top)
+        hit += c; tot += len(zs)
+        if c / float(len(zs)) < 0.90:
+            bad += 1
+            detail.append(u'L1 段%d(%s) 同辙 %.0f%% <90%%（主辙%s）' % (i + 1, nm or u'-', c * 100.0 / len(zs), top))
         elif verbose:
-            detail.append('L1 第%d段 %.0f%% 主辙 %s' % (bi + 1, rate * 100, top))
-    if blocks_bad:
+            detail.append(u'L1 段%d(%s) %.0f%% %s' % (i + 1, nm or u'-', c * 100.0 / len(zs), top))
+    if bad:
         fail += 1
-    rate_all = (zhe_hit / float(zhe_tot) * 100) if zhe_tot else 0.0
+    zhe_all = hit / float(tot) * 100 if tot else 0.0
 
-    # L2 / L3
-    lens = [nhan(x) for b in blocks for x in b]
+    lens = [nhan(x) for x in lines]
     avg = sum(lens) / float(len(lens)) if lens else 0
     mx = max(lens) if lens else 0
     if avg > 11:
-        fail += 1; detail.append('L2 平均句长 %.1f > 11' % avg)
+        fail += 1; detail.append(u'L2 平均句长 %.1f >11' % avg)
     if mx > 13:
-        fail += 1; detail.append('L3 最长句 %d > 13' % mx)
+        fail += 1; detail.append(u'L3 最长句 %d >13' % mx)
 
-    # L4
-    reps = 0
-    seen = {}
-    for x in [y for b in blocks for y in b]:
+    pos = {}
+    for i, x in enumerate(lines):
         if nhan(x) <= 12:
-            seen[x] = seen.get(x, 0) + 1
-    reps = max(seen.values()) if seen else 0
-    rep_line = max(seen, key=seen.get) if seen else ''
+            pos.setdefault(x, []).append(i)
+    reps = max([len(v) for v in pos.values()] or [0])
+    rep_line = max(pos, key=lambda k: len(pos[k])) if pos else u''
+    gap = 0
+    for k, v in pos.items():
+        if len(v) >= 2:
+            gap = max(gap, v[-1] - v[0])
     if reps < 2:
-        fail += 1; detail.append('L4 没有 ≤12 字重复句（最长重复 %d 次）' % reps)
+        fail += 1; detail.append(u'L4 无 ≤12 字重复句')
+    if lines and gap < 0.6 * len(lines):
+        fail += 1; detail.append(u'L5 首尾未复现（间隔 %d / %d 行）' % (gap, len(lines)))
+
+    chorus = u''
+    for nm, b in blocks:
+        if u'副歌' in nm:
+            chorus = b[0]; break
+    if not chorus and rep_line:
+        for nm, b in blocks:
+            if rep_line in b:
+                chorus = b[0]; break
+    ok6 = bool(chorus) and nhan(chorus) <= 11 and any(a in chorus for a in ACT)
+    if not ok6:
+        fail += 1
+        detail.append(u'L6 副歌首句不合格：%s' % (chorus or u'未找到副歌段'))
 
     for d in detail:
         print(d)
-    print('LYRIC|file=%s|lines=%d|blocks=%d|zhe=%.0f%%|avg=%.1f|max=%d|rep=%d(%s)|pass=%d|fail=%d|%s'
-          % (path.replace('\\', '/').split('/')[-1], len(lens), len(blocks), rate_all, avg, mx,
-             reps, rep_line, 4 - fail, fail, 'PASS' if fail == 0 else 'FAIL'))
+    print('LYRIC|file=%s|lines=%d|blocks=%d|zhe=%.0f%%|avg=%.1f|max=%d|rep=%d|gap=%d|chorus=%s|pass=%d|fail=%d|%s'
+          % (path.replace('\\', '/').split('/')[-1], len(lines), len(blocks), zhe_all, avg, mx,
+             reps, gap, chorus or '-', 6 - fail, fail, 'PASS' if fail == 0 else 'FAIL'))
     return fail
 
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
-        print('用法： python 歌词判据.py <词文件> [--verbose]')
-        sys.exit(2)
+        print(u'用法： python 歌词判据.py <词文件> [--verbose]'); sys.exit(2)
     sys.exit(1 if check(sys.argv[1], '--verbose' in sys.argv) else 0)

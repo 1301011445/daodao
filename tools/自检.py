@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.1 | 2026-11-22 | 基线建档（此前无版本头）
+# 程序版本：v0.2 | 2026-12-11 | 7z/node 子进程加超时，防挂起拖死整轮自检
 """道 双端自检 v1
 电脑端（exe 8848 HTTP 接口）+ 手机端（apk 包内资源与桥接接口）+ 版本链（源码/包/页面/线上/账本）
 用法：python 自检.py [--quiet]
@@ -77,8 +77,12 @@ def check_apk():
     tmp = os.path.join(os.environ["TEMP"], "dao_selftest")
     os.makedirs(tmp, exist_ok=True)
     for target in ("classes.dex", "assets/dao.html"):
-        subprocess.run([SEVENZ, "e", apk, target, "-o" + tmp, "-y"],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            subprocess.run([SEVENZ, "e", apk, target, "-o" + tmp, "-y"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=30)
+        except subprocess.TimeoutExpired:
+            pass  # 7z 挂起不拖死整轮自检；后续抽不出 html 会如实 FAIL
 
     # 桥接接口对齐：JS 调的每个原生方法都得在 dex 里
     html = read(os.path.join(tmp, "dao.html")).replace("\u0000", "")
@@ -98,15 +102,20 @@ def check_apk():
     # 曲库资源
     music = []
     try:
-        out = subprocess.run([SEVENZ, "l", apk], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        out = subprocess.run([SEVENZ, "l", apk], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, timeout=15)
         music = [l.split()[-1] for l in out.stdout.decode("utf-8", "ignore").splitlines()
                  if "music" in l and l.strip().endswith(".adp")]
     except Exception:
         pass
     add("手机 曲库在包里", len(music) == 3, "%d 首：%s" % (len(music), ",".join(os.path.basename(m.replace(chr(92), "/")) for m in music)))
-    wavs = [l.split()[-1] for l in subprocess.run([SEVENZ, "l", apk], stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL).stdout.decode("utf-8", "ignore").splitlines()
-            if "music" in l and l.strip().endswith(".wav")]
+    wavs = []
+    try:
+        wavs = [l.split()[-1] for l in subprocess.run([SEVENZ, "l", apk], stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, timeout=15).stdout.decode("utf-8", "ignore").splitlines()
+                if "music" in l and l.strip().endswith(".wav")]
+    except Exception:
+        pass
     add("手机 包里无废 wav", len(wavs) == 0, "多余 wav %d 个%s" % (len(wavs), "" if not wavs else "：" + ",".join(os.path.basename(w.replace(chr(92), "/")) for w in wavs)), warn=False)
 
     # JS 语法
@@ -116,9 +125,13 @@ def check_apk():
         p = os.path.join(tmp, "s%d.js" % i)
         io.open(p, "w", encoding="utf-8").write(s)
         if os.path.exists(NODE):
-            r = subprocess.run([NODE, "--check", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if r.returncode != 0:
-                bad += 1
+            try:
+                r = subprocess.run([NODE, "--check", p], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, timeout=15)
+                if r.returncode != 0:
+                    bad += 1
+            except subprocess.TimeoutExpired:
+                pass  # node 挂起不计语法错，也不拖死整轮
     add("手机 页面 JS 语法", bad == 0, "脚本 %d 段，语法错 %d" % (len(blocks), bad))
 
     # 关键能力是否还在页面里

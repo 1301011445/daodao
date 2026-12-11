@@ -12695,6 +12695,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 2026-12-05：--dumpride [形象号] 可指定形象，默认还是 8
                 rp.species = 8;
                 if (args.Length > 1) { int spTry; if (int.TryParse(args[1], out spTry) && spTry >= 0 && spTry <= 13) rp.species = spTry; }
+                if (args.Length > 2) { int miTry; if (int.TryParse(args[2], out miTry) && miTry >= 0 && miTry < 6) rp.mountIdx = miTry; }
                 try { rp.ApplyPose(rp.species); } catch { }
                 rp.sitting = false; rp.lying = false; rp.lieAmt = 0f;
                 rp.actKind = 3; rp.actHold = 460; rp.actAmt = 1f; rp.walkTicks = 40;

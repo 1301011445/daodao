@@ -12842,7 +12842,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 222;
+    public const int APP_VER = 224;
 
     public static void Start()
     {
@@ -12914,7 +12914,7 @@ static class SyncServer
     static void HttpLoop()
     {
         System.Net.Sockets.TcpListener l = null;
-        for (int attempt = 0; attempt < 4 && l == null; attempt++)
+        for (int attempt = 0; attempt < 15 && l == null; attempt++)
         {
             try
             {
@@ -12924,12 +12924,55 @@ static class SyncServer
                 nl.Start();
                 l = nl;
             }
-            catch
+            catch (Exception ex)
             {
-                // 刚被上一个我占用过，端口还在回收，等一下再来
+                // 端口还在回收或被旧实例占着：记一行日志再等，别静默放弃（Q-259）
+                try
+                {
+                    string lg = System.IO.Path.Combine(DataDir(), "sync_8848.log");
+                    System.IO.File.AppendAllText(lg,
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "|attempt=" + attempt + "|" + ex.Message + "\r\n");
+                }
+                catch { }
                 System.Threading.Thread.Sleep(2000);
             }
         }
+        if (l == null)
+        {
+            try
+            {
+                string lg2 = System.IO.Path.Combine(DataDir(), "sync_8848.log");
+                System.IO.File.AppendAllText(lg2, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "|GIVE_UP|15 attempts\r\n");
+            }
+            catch { }
+            while (true)
+            {
+                // Q-259 兜底：短重试失败后转长跑自愈，每 30 秒再绑一次，不放弃
+                System.Threading.Thread.Sleep(30000);
+                try
+                {
+                    System.Net.Sockets.TcpListener wl = new System.Net.Sockets.TcpListener(IPAddress.Any, HTTP_PORT);
+                    wl.Server.SetSocketOption(System.Net.Sockets.SocketOptionLevel.Socket,
+                                              System.Net.Sockets.SocketOptionName.ReuseAddress, true);
+                    wl.Start();
+                    l = wl;
+                    try
+                    {
+                        System.IO.File.AppendAllText(System.IO.Path.Combine(DataDir(), "sync_8848.log"),
+                            DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "|WATCHDOG_OK|" + LocalIp() + ":" + HTTP_PORT + "\r\n");
+                    }
+                    catch { }
+                    break;
+                }
+                catch { }
+            }
+        }
+        try
+        {
+            string lg3 = System.IO.Path.Combine(DataDir(), "sync_8848.log");
+            System.IO.File.AppendAllText(lg3, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "|LISTEN_OK|" + LocalIp() + ":" + HTTP_PORT + "\r\n");
+        }
+        catch { }
         if (l == null) return;
         while (true)
         {

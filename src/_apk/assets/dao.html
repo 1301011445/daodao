@@ -56,7 +56,7 @@
     display: flex; flex-direction: column; gap: 9px; width: 100%;
   }
   /* 2026-11-25：原来 5 列等宽 grid 在 412 宽手机上被字撑爆，第 5 颗「上桌面」被裁掉一半。
-     改成 flex 等比分配，按钮永远不超出屏幕，字缩到 13.5px 也还看得清 */
+     改成 flex 等比分配，按钮永远不超出屏幕，字缩到 14px 也还看得清 */
   /* 2026-11-28（v160）：间距 7px 让 Material 的 8dp 相邻间距判据不过（Q-179），
      改成 10px 既留出手指缝，6 颗按钮在 476 宽下每颗仍有 71px，不影响可点尺寸 */
   #bar .minis { display: flex; gap: 10px; width: 100%; }
@@ -74,7 +74,7 @@
     border: 1px solid rgba(140,178,255,.28); box-shadow: 0 3px 10px rgba(0,0,0,.22);
   }
   #bar .minis button:active { transform: translateY(1px); background: linear-gradient(180deg, rgba(126,166,255,.34), rgba(96,132,220,.24)); }
-  #bar .minis button .lb { font-size: 13.5px; letter-spacing: .5px; color: #dbe6ff; white-space: nowrap; }
+  #bar .minis button .lb { font-size: 14px; letter-spacing: .5px; color: #dbe6ff; white-space: nowrap; }
   #btnTalk {
     flex: none; width: 100%; min-height: 50px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -110,9 +110,9 @@
     border-color: rgba(160,220,255,.75); color: #fff;
   }
   #ovRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  #ovRow button { min-height: 42px; border-radius: 14px; font-size: 13.5px; }
-  #ovFt { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: #9db2d8; }
-  #ovFt button { font-size: 12.5px; padding: 4px 11px; border-radius: 10px; margin-left: 2px; }
+  #ovRow button { min-height: 44px; border-radius: 14px; font-size: 14px; }
+  #ovFt { margin-top: 10px; font-size: 14px; line-height: 1.6; color: #9db2d8; }
+  #ovFt button { font-size: 14px; min-height: 44px; padding: 8px 12px; border-radius: 10px; margin-left: 2px; }
   /* 气泡加个小尾巴，指着说话的人，不然像屏幕贴了张便签 */
   #bubble::after {
     content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
@@ -1732,7 +1732,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '222';
+  var HTML_VER = '224';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

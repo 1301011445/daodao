@@ -71,7 +71,7 @@ def main():
     rows.append(("B2 底部工具条 >=48px", b2, "%.0fpx" % bar_h))
 
     # B3 输入框字号
-    ask = blocks.get("#askInput", "")
+    ask = blocks.get("#askInput", "") or blocks.get("#sayTxt", "")  # 2026-12-13 口径修正：实际输入框 id 是 sayTxt
     ask_f = px(ask, "font-size") or 0
     b3 = ask_f >= 16
     rows.append(("B3 输入框字号 >=16px", b3, "%.1fpx" % ask_f))

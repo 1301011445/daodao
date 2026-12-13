@@ -85,6 +85,42 @@ def main():
     elif not absent:
         fails.append("W6 最痛段没有让意象缺席")
 
+    # 2b 必须有 ≤6 字独立成段（答句/判词，学《断魂枪》"不传?"）
+    checks += 1
+    short_rows = [r for r in rows if len(re.findall(r"[\u4e00-\u9fa5]", r)) <= 6]
+    print(f"  W2b 短段(≤6字)={len(short_rows)}（≥1）")
+    if not short_rows:
+        fails.append("W2b 没有 ≤6 字的独立成段答句，缺停顿感")
+
+    # 5b 意象连续缺席（学《断魂枪》：最热闹处连缺 9 段）
+    checks += 1
+    gap = 0; best = 0
+    for r in rows:
+        gap = 0 if (image and image in r) else gap + 1
+        best = max(best, gap)
+    print(f"  W5b 意象最长连续缺席段={best}（≥3）")
+    if image and best < 3:
+        fails.append(f"W5b 意象最长连续缺席仅 {best} 段（<3），没有让意象退场")
+
+    # 3b 对白 ≤12 字占比 ≥70%，且至少 1 句（学《断魂枪》77%）
+    checks += 1
+    if not lines:
+        print("  W3b 对白=0（需 ≥1 句）")
+        fails.append("W3b 全篇零对白")
+    else:
+        ratio = (len(lines) - len(long)) / len(lines)
+        print(f"  W3b 短对白占比={ratio:.0%}（≥70%）")
+        if ratio < 0.70:
+            fails.append(f"W3b 短对白占比 {ratio:.0%} < 70%")
+
+    # 4b 实物密度：每 300 字至少 1 件（学《断魂枪》每 250 字 1 件）
+    checks += 1
+    occ = sum(text.count(t) for t in THINGS)
+    need = max(1, -(-n // 300))
+    print(f"  W4b 实物出现={occ} 次 需≥{need}（每300字1件）")
+    if occ < need:
+        fails.append(f"W4b 实物密度不足（{occ}<{need}）")
+
     # 7 因果连词 ≤2
     checks += 1
     cw = [(w, text.count(w)) for w in CAUSAL if w in text]

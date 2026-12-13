@@ -121,8 +121,9 @@ for sp in WALK_OK:
     legd=[]
     for i in range(1,8):
         a0,a1 = frames[i-1]["m"], frames[i]["m"]
-        Hh=min(a0.shape[0],a1.shape[0])
-        leg0=a0[int(Hh*0.62):,:]; leg1=a1[int(Hh*0.62):,:]
+        Ww=min(a0.shape[1],a1.shape[1])   # 2026-12-13 修：跨角色帧宽高都不同，各按自身身高取 62% 下沿，再裁到同一尺寸后 XOR
+        leg0=a0[int(a0.shape[0]*0.62):,:Ww]; leg1=a1[int(a1.shape[0]*0.62):,:Ww]
+        Rr=min(leg0.shape[0],leg1.shape[0]); leg0=leg0[:Rr]; leg1=leg1[:Rr]
         legd.append(float((leg0^leg1).sum()))
     walk[sp]=dict(脚簇数=foot_n, 步幅px=stride, 中心漂移px=cx_drift, 底边抖动px=int(bot_jit),
                   鞋簇数=shoe_n, 鞋摆px=shoe_swing, 下摆摆px=hem_swing, 档=track, 头漂px=top_swing,

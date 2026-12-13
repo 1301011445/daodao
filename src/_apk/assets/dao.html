@@ -7,7 +7,9 @@
 <meta name="format-detection" content="telephone=no">
 <title>道 · 随身版</title>
 <style>
-    button, .btn { touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+    button:focus-visible { outline: 2px solid #9fb0ff; outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; }
+button, .btn { touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0,0,0); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; height: 100%; overflow: hidden;
@@ -69,7 +71,7 @@
   #bar .minis button {
     flex: 1 1 0; min-width: 0; width: auto; min-height: 48px; padding: 0 2px;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 16px;
+    border-radius: 12px;
     background: linear-gradient(180deg, rgba(126,166,255,.16), rgba(96,132,220,.10));
     border: 1px solid rgba(140,178,255,.28); box-shadow: 0 3px 10px rgba(0,0,0,.22);
   }
@@ -101,7 +103,7 @@
   #ovClose { width: 30px; height: 30px; border-radius: 50%; font-size: 16px; line-height: 1; padding: 0; }
   #ovGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #ovGrid button {
-    min-height: 46px; border-radius: 14px; font-size: 14px;
+    min-height: 46px; border-radius: 12px; font-size: 14px;
     background: linear-gradient(180deg, rgba(126,166,255,.15), rgba(96,132,220,.09));
     border: 1px solid rgba(140,178,255,.26);
   }
@@ -110,9 +112,9 @@
     border-color: rgba(160,220,255,.75); color: #fff;
   }
   #ovRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  #ovRow button { min-height: 44px; border-radius: 14px; font-size: 14px; }
+  #ovRow button { min-height: 44px; border-radius: 12px; font-size: 14px; }
   #ovFt { margin-top: 10px; font-size: 14px; line-height: 1.6; color: #9db2d8; }
-  #ovFt button { font-size: 14px; min-height: 44px; padding: 8px 12px; border-radius: 10px; margin-left: 2px; }
+  #ovFt button { font-size: 14px; min-height: 44px; padding: 8px 12px; border-radius: 12px; margin-left: 2px; }
   /* 气泡加个小尾巴，指着说话的人，不然像屏幕贴了张便签 */
   #bubble::after {
     content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
@@ -220,7 +222,7 @@
   #noteList .op .rm { color: #f0b0b0; border-color: rgba(230,130,130,.32); background: rgba(230,110,110,.12); }
   #noteFt { padding: 10px 16px 16px; text-align: center; font-size: 12px; color: #8393b1; }
   #pcPanel button {
-    width: auto; margin: 0; padding: 13px 18px; border-radius: 11px; min-height: 46px; font-size: 15px;
+    width: auto; margin: 0; padding: 13px 18px; border-radius: 12px; min-height: 46px; font-size: 15px;
     background: rgba(118,158,255,.26); border: 1px solid rgba(130,170,255,.30);
     color: #dfe8ff;
   }
@@ -1732,7 +1734,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER = '224';
+  var HTML_VER = '226';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

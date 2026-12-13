@@ -40,7 +40,8 @@ def check():
     lines.append('上下撑满 top %.2f / bottom %.2f %s' % (top, bot, 'OK' if r3 else 'X'))
     lines.append('手尖靠边 left %.2f %s' % (left, 'OK' if r4 else 'X'))
     src = open(JAVA, encoding='utf-8').read()
-    r5 = ('peekArt' in src) and re.search(r'vm\s*==\s*MODE_PEEK\s*&&\s*peekArt\s*!=', src) is not None
+    # 2026-12-13 口径 v2：提交条件中间允许夹 art == ART_WALK 等判断，不再要求紧贴 &&
+    r5 = ('peekArt' in src) and re.search(r'vm\s*==\s*MODE_PEEK[^\n]{0,90}peekArt\s*!=', src) is not None
     lines.append('代码里 MODE_PEEK 用 peekArt %s' % ('OK' if r5 else 'X'))
     r6 = 'drawBitmapMesh' in src and 'MODE_PEEK' in src and 'drawWarp' in src
     lines.append('形象走网格变形（不是死图） %s' % ('OK' if r6 else 'X'))

@@ -25,7 +25,7 @@ from PIL import Image
 
 APK = r'F:\Daodao\src\_apk\assets'
 W, H = 192, 384
-BOB_PX = 4.4          # 1.15% × 384
+BOB_PX = 3.6          # 1.15% × 384
 SPLIT_MIN = 3.5
 SPLIT_PX = 7.0
 STEP_PX = 4.5        # 两脚分开 12px（脚横跳要 ≤5% 身高，18px 会超）
@@ -40,46 +40,45 @@ def bbox(al):
 
 
 def warp_frame(base, bob, split, dx=0.0):
-    """上身整块随 bob 上下；脚踝以下按中线切成左右两只脚，各自往外挪 split 像素再贴回。
-    切开-分开-贴回不会漏洞也不会把裙摆拉宽，中间那条缝就是两脚分开宽度。"""
+    """上身（髋线以上）整块随 bob 上下；髋线以下保持脚底不动，只做左右「渐开」横移：
+    位移从髋线 0 起、到脚底才到满幅，脚踝处不会出现横向断口；
+    脚底两簇分开满足 C3，画框外沿不变、基线不动，C2/C4 也稳。"""
     a = base.convert('RGBA')
-    w, h = a.size
-    x0, y0, x1, y1 = bbox(np.array(a)[..., 3])
+    h, w = a.height, a.width
+    arr = np.array(a)
+    al = arr[..., 3]
+    x0, y0, x1, y1 = bbox(al)
     body_h = y1 - y0 + 1
-    y_feet = int(round(y0 + body_h * 0.84))
-    # 分腿的中线取「脚自己的」中线，不能拿全身 bbox 中线（手/头发会把中线带偏）
-    fa = np.array(a)[..., 3]
-    fy, fx = np.where(fa > 20)
-    sel = fy >= y_feet
+    y_start = int(round(y0 + body_h * 0.60))
+    fy, fx = np.where(al > 20)
+    sel = fy >= int(round(y0 + body_h * 0.84))
     cx = int(round((fx[sel].min() + fx[sel].max()) / 2.0)) if sel.any() else int(round((x0 + x1) / 2.0))
     dy = int(round(bob))
-    out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    # 上身（含裙摆）整块
-    out.paste(a.crop((0, 0, w, y_feet)), (0, -dy), a.crop((0, 0, w, y_feet)))
-    # 左右脚各自外移
-    off = int(round(split))
+    out = np.zeros_like(arr)
+    # 1) 上身：整体上移 dy（dy<0 表示上移）
+    for y in range(0, y_start):
+        sy = y - dy
+        if 0 <= sy < h:
+            out[y] = arr[sy]
+    # 2) 髋线以下：脚底不动，列向渐开
+    off = float(split)
     sx = int(round(dx))
-    lf = a.crop((0, y_feet, cx, h))
-    rf = a.crop((cx, y_feet, w, h))
-    # 脚只许在源轮廓 bbox 内移动：越界部分裁掉，画框外框因此永远不变
-    def _clip(pc, dst_x, x_lo, x_hi):
-        cw = pc.width
-        lcut = max(0, x_lo - dst_x)
-        rcut = max(0, (dst_x + cw) - x_hi)
-        if lcut >= cw or rcut >= cw or lcut + rcut >= cw:
-            return None, dst_x
-        if lcut or rcut:
-            pc = pc.crop((lcut, 0, cw - rcut, pc.height))
-            dst_x += lcut
-        return pc, dst_x
-
-    pc, ddx = _clip(lf, -off + sx, x0, cx - 1)
-    if pc is not None:
-        out.paste(pc, (ddx, y_feet), pc)
-    pc, ddx = _clip(rf, cx + off + sx, cx, x1 + 1)
-    if pc is not None:
-        out.paste(pc, (ddx, y_feet), pc)
-    return out
+    for y in range(y_start, h):
+        t = (y - y_start) / float(max(1, h - 1 - y_start))
+        sh = int(round(off * t))
+        row = arr[y]
+        dst = out[y]
+        if sh or sx:
+            left = np.roll(row[:, :cx], -(sh + sx), axis=1)
+            right = np.roll(row[:, cx:], sh + sx, axis=1)
+            dst[:, :cx] = left
+            dst[:, cx:] = right
+            if sh + sx > 0:
+                dst[:, :cx][:, -(sh + sx):] = 0
+                dst[:, cx:][:, :(sh + sx)] = 0
+        else:
+            dst[:] = row
+    return Image.fromarray(out)
 
 
 def make_strip(sp, apply=False):

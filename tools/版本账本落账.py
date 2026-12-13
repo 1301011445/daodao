@@ -24,7 +24,7 @@ SEVENZ = r"E:\Tools\7-Zip\7z.exe"
 MANI = r"C:\Users\LDY\Doubao\chats\2026-11-11\new-chat\vermanifest\index.html"
 LAND = r"C:\Users\LDY\Doubao\chats\2026-11-11\new-chat\道落地页\道_落地页_v069.html"
 ON_MAN = "https://4mf81m04wehh3.doubao.link/app/app_17hpue26uuw"
-ON_LAND = "https://4mf81m04wehh3.doubao.link/app/app_17jdxfg27q"
+ON_LAND = "https://4mf81m04wehh3.doubao.link/app/app_17jdxkgf27q"
 
 
 def http_ver(url):

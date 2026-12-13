@@ -1267,6 +1267,27 @@
       "立项": "2026-12-09",
       "项": [],
       "目标": 3
+    },
+    "222": {
+      "立项": "2026-12-13",
+      "目标": 3,
+      "项": [
+        {
+          "项": "电脑端 exe 2.22 真跑",
+          "验证": "2026-12-13",
+          "证据": "build_exe.ps1 BUILD_OK size=59214848 proc=1；PING OK|道|222|192.168.2.116|8848；/ver VER|222；自检 27/27"
+        },
+        {
+          "项": "手机安装包 2.22",
+          "验证": "2026-12-13",
+          "证据": "道.apk 59,047,679 B；aapt2 versionCode=222 versionName=2.22；包内 assets/dao.html HTML_VER=222；apksigner verify exit=0"
+        },
+        {
+          "项": "两页线上 2.22 与新直链",
+          "验证": "2026-12-13",
+          "证据": "清单 7718750818916584652 / 落地 7718751269401545964 均 finished；线上 data-ver=222、exe BXhwqmQo7q、apk MRYRC6pD7a；assets gif 200"
+        }
+      ]
     }
   },
   "items": [
@@ -1507,6 +1528,29 @@
       "used_at": "2026-12-09 09:26",
       "by": "助手",
       "what": "两页线上 data-ver=221，短链 or2VUIjeUp / 9yYhN84pXP 均可 Range 取到 206"
+    }
+  ],
+  "222": [
+    {
+      "ver": "v222",
+      "platform": "pc",
+      "used_at": "2026-12-13 19:24",
+      "by": "助手",
+      "what": "BUILD_OK 59214848，/ping 222"
+    },
+    {
+      "ver": "v222",
+      "platform": "apk",
+      "used_at": "2026-12-13 19:25",
+      "by": "助手",
+      "what": "59,047,679 B，HTML_VER=222，验签 exit=0"
+    },
+    {
+      "ver": "v222",
+      "platform": "pages",
+      "used_at": "2026-12-13 19:39",
+      "by": "助手",
+      "what": "两页 data-ver=222 finished，线上抽查 222"
     }
   ]
 }

@@ -1211,7 +1211,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                         }
                     }
                     catch (Exception ex) { eb = null; try { File.AppendAllText(Path.Combine(AppDir(), "_exprerr.txt"), "sp" + sp3 + "_" + exprKeys[ei] + " : " + ex.GetType().Name + " " + ex.Message + "\r\n", Encoding.UTF8); } catch { } }
-                    if (eb == null) { eok = false; break; }
+                    if (eb == null) { if (baseB != null) { ee[ei] = baseB; continue; } eok = false; break; }   // 2026-12-13 缺一张表情图就保持平常脸，别丢整套
                     if (baseW > 0)
                     {
                         int ew = 0, eh = 0;
@@ -4909,7 +4909,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (!SapiOn()) return "";
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice)).GetHashCode()).ToString() + ".wav");
+            int ttsRate = t2.Length <= 6 ? 1 : 0;   // 2026-12-13 短口气 ≤6 字提一档语速
+            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate).GetHashCode()).ToString() + ".wav");   // 缓存键并入 Rate，改语速不再拿到旧 wav
             if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
             lock (sapiWavLock)
             {
@@ -4923,6 +4924,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 }
                 string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
                 try { sapiWavSp.SelectVoice(want); } catch { }
+                sapiWavSp.Rate = ttsRate;   // 2026-12-13 短句 +1 档、长句 0
                 sapiWavSp.SetOutputToWaveFile(wav);
                 sapiWavSp.Speak(t2);
                 sapiWavSp.SetOutputToNull();
@@ -9992,7 +9994,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-12-02 第4类二轮（Flutter 内插）：摆幅原来是固定 4.7，慢走也在甩同一个幅度。
         // 改成随真实速度走：0.35 速以下摆 4.0、满速摆 4.7，中间线性。
         float armSpd = walking ? Math.Min(1f, Math.Max(0.35f, moveSpeedPxPerSec / 90f)) : 1f;
-        if (!handsBusy) armAmp = running ? 5.0f : (walking ? (4.1f + 0.8f * armSpd) : 1.8f);   // 2026-12-08 走路：摆幅基值 3.9→4.1（+5%），配合反相错步让手臂更看得出前后摆
+        if (!handsBusy) armAmp = running ? 5.0f : (walking ? (4.35f + 0.8f * armSpd) : 1.8f);   // 2026-12-13 走路摆幅 4.1→4.35（+6%）   // 2026-12-08 走路：摆幅基值 3.9→4.1（+5%），配合反相错步让手臂更看得出前后摆
         if (waving) armAmp = 8.0f;
         // 2026-12-03（第8类 Fable 二轮·CEDEC 加法层 over-limit）：手臂层也加一道硬上限，
         // 别让以后调参把 armAmp 一路放大到把肩带推离躯干。
@@ -12840,7 +12842,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 221;
+    public const int APP_VER = 222;
 
     public static void Start()
     {

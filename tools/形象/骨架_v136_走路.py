@@ -46,8 +46,12 @@ def warp_frame(base, bob, split, dx=0.0):
     w, h = a.size
     x0, y0, x1, y1 = bbox(np.array(a)[..., 3])
     body_h = y1 - y0 + 1
-    cx = int(round((x0 + x1) / 2.0))
     y_feet = int(round(y0 + body_h * 0.84))
+    # 分腿的中线取「脚自己的」中线，不能拿全身 bbox 中线（手/头发会把中线带偏）
+    fa = np.array(a)[..., 3]
+    fy, fx = np.where(fa > 20)
+    sel = fy >= y_feet
+    cx = int(round((fx[sel].min() + fx[sel].max()) / 2.0)) if sel.any() else int(round((x0 + x1) / 2.0))
     dy = int(round(bob))
     out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     # 上身（含裙摆）整块

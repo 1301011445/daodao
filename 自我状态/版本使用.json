@@ -1473,6 +1473,24 @@
      "证据": "F:\\Daodao\\tools\\界面\\重绘判据.py 独立跑出 REDRAW|…|PASS/FAIL"
     }
    ]
+  },
+  "231": {
+   "立项": "2026-12-14",
+   "目标": 3,
+   "项": [
+    {
+     "项": "OnTick 两段耗时采样 + /diag gc 字段",
+     "证据": "/diag 回 logic(avg=0.0|p95=0.0)、total(avg=0.8|p95=3.2)、gc0perK=1.96；pet.cs OnTick 内 tkSw 两处 DgLogic/DgTotal"
+    },
+    {
+     "项": "泵周期 A/B 真跑并写进注释",
+     "证据": "10ms→iv p50 11.4 p95 21.9 fps 87.7；16ms→29.1/32.3/34.4（更差），回滚 10ms"
+    },
+    {
+     "项": "重绘判据 v0.2 分层 7 条",
+     "证据": "REDRAW|lines=13829|checks=7|pass=7|fail=0|skip=0|PASS"
+    }
+   ]
   }
  },
  "items": [

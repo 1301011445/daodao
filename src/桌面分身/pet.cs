@@ -278,6 +278,28 @@ public class DesktopPet : Form
                "|gc=" + g0 + "/" + g1 + "/" + g2 + "|gc0perK=" + g0pk.ToString("F2") +
                "|ver=" + SyncServer.APP_VER;
     }
+    // Q-271 第一步：内存只读数不动绘制。
+    // 判法：GC.Collect 前后 GetTotalMemory 与 WorkingSet 各取一次——
+    //   堆回落而 WS 不回落 → 非托管（GDI+ 位图/DIB/画刷句柄）
+    //   堆与 WS 同时回落   → 只是托管堆待回收，调 GC 策略即可
+    public static string GcProbe()
+    {
+        Process pr = Process.GetCurrentProcess();
+        long ws0 = pr.WorkingSet64, pv0 = pr.PrivateMemorySize64;
+        long h0 = GC.GetTotalMemory(false);
+        int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        long h1 = GC.GetTotalMemory(true);
+        pr.Refresh();
+        long ws1 = pr.WorkingSet64, pv1 = pr.PrivateMemorySize64;
+        return "MEM|ws=" + (ws0 / 1048576) + "->" + (ws1 / 1048576) +
+               "|priv=" + (pv0 / 1048576) + "->" + (pv1 / 1048576) +
+               "|heap=" + (h0 / 1048576) + "->" + (h1 / 1048576) +
+               "|gc=" + g0 + "/" + g1 + "/" + g2 +
+               "|threads=" + pr.Threads.Count + "|handles=" + pr.HandleCount;
+    }
     float animLastDt = 0.045f;
     float t = 0f;
     int species = 0;
@@ -12624,6 +12646,25 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         }
         p.walkTicks = 0;
 
+        // 2026-12-14 夜：12（白衫少年）/13（青衫少女）换成成人比例高清立绘，
+        // 这里固定抓站姿与八帧，确认脚底没被裁、八帧是同一张源图推出来的
+        foreach (int spx in new int[] { 12, 13 })
+        {
+            p.species = spx;
+            p.ApplyPose(spx);
+            p.walkTicks = 0;
+            p.t = 0.0f;
+            DumpOne(p, Path.Combine(dir, "selfcheck_face" + spx + ".png"));
+            p.walkTicks = 80;
+            p.walkDirX = 1;
+            for (int wi = 0; wi < 8; wi++)
+            {
+                p.t = 0.36f + wi * 0.09f;
+                DumpOne(p, Path.Combine(dir, "selfcheck_walk" + spx + "_" + wi + ".png"));
+            }
+            p.walkTicks = 0;
+        }
+
         // 御剑：看他是不是真的踩在剑上，而不是正面站姿配一把飘在脚边的剑
         // actHold 不设起来时，绘制前会把动作强度算回 0，动作就根本没上画
         p.actHold = 999;
@@ -13634,6 +13675,13 @@ static class SyncServer
                     {
                         SendText(ns, DesktopPet.DiagCmd());
                     }
+                }
+                else if (path.StartsWith("/gc"))
+                {
+                    // Q-271 第一步：分辨"托管堆待回收"还是"非托管真泄漏"。
+                    // 只读数、只做一次完整回收，不改绘制帧——回收后 WS 回落就是 GC 策略问题，
+                    // 不回落才去查 alphaBuf/DIB/画刷句柄。
+                    SendText(ns, DesktopPet.GcProbe());
                 }
                 else if (path.StartsWith("/apk"))
                 {

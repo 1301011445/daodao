@@ -65,3 +65,49 @@ W1 由 FAIL 转 PASS；剩下的唯一 FAIL 是 W3。
 ## 一句结论
 
 双缓冲不是「开一个开关」，是三旗同真 + 只失效脏区；只开一半（我们之前缺 UserPaint）看着像开了，其实擦底那条路还留着。
+
+
+### 2026-12-14 21:44 继续轮（v231 · 第1类七轮：帧耗时归因与泵周期拍频）
+
+**这一轮把上一轮登记的 Q-270 判了死刑，方法不是辩论，是量。**
+
+先给 OnTick 拆了三段采样（logic / paint / total），再读 /diag 真数：
+
+| 指标 | 真跑值（v231，稳定后 300 样本） | 结论 |
+|---|---|---|
+| paint | avg 1.5 ms / p95 2.6 ms / max 3.0 ms | 整窗重画只要 1.5 ms，占 16 ms 预算的 10% |
+| logic | avg 0.0 ms / p95 0.1 ms | 逻辑本身几乎不花时间 |
+| total | avg 0.8 ms / p95 3.2 ms | 一跳全做完不到 1 ms |
+| iv | avg 15.6 / p50 11.4 / p95 21.9，fps 87.7 | 出帧节奏在 11～22 ms 之间跳 |
+| gc0perK | 1.96 | 每千帧 2 次 gen0，不是抖动源 |
+| 空闲 CPU | 1.15% 单核（30 s 采样） | 没有可省的浪费 |
+
+所以「每帧全窗 Invalidate」这条罪状不成立：热路径是 RequestPaint -> PaintAlphaLayer（画进 32bpp 缓冲再 UpdateLayeredWindow），23 处无参 Invalidate 全在事件/DPI/降级路径，低频。**脏矩形每帧最多省不到 1 ms，属于伪优化，Q-270 关闭。**
+
+真瓶颈是泵的敲门节奏。同一份代码只改 PumpTick 周期，真做 A/B：
+
+| 泵周期 | iv p50 | iv p95 | fps |
+|---|---|---|---|
+| 10 ms | 11.4 | 21.9 | 87.7 |
+| 16 ms（贴着目标） | 29.1 | 32.3 | 34.4 |
+
+越贴合目标反而越差，因为 PumpTick 用 busy 标志丢点：周期一旦贴近 16 ms，丢一次就是整整一帧。**结论：泵周期必须显著小于目标帧间隔**，这条写进了源码注释和判据 W7（周期 ≤ 目标 × 0.7），防止以后有人"顺手优化"回去。
+
+判据同时升级 v0.2，按三层分开：
+- 单元层：W3 只判热路径（还要求 alpha 分支 eturn 在 Invalidate 之前）、W6 直接读 /diag 判 paint ≤4 / total ≤6 / logic ≤2 / gc0perK ≤20，取不到数据记 SKIP 不假 PASS
+- 结构层：W1 三旗同现、W2 OnPaint 不自刷、W7 泵周期约束
+- 成品层：W4 抖动密度、W5 WM_ERASEBKGND 契约
+
+真跑：REDRAW|lines=13829|hotall=1|hotratio=100|invall=23|ratio=100|perK=1.66|checks=7|pass=7|fail=0|skip=0|PASS
+
+顺带排掉一个内存疑云：新增 /gc 端点（GC.Collect 前后各取一次）。三轮 60 秒：ws=170->170、priv=131->131->132、heap=3->2。**托管堆只有 2 MB，126 MB 是非托管的资源位图缓存，恒定不涨，不是泄漏**（Q-271 关闭）。占用偏大记 P3，下一步先加 GetGuiResources 计数再谈改。
+
+来源（本轮未做新检索，沿用已归档官方文档 + 自测）：
+- https://learn.microsoft.com/dotnet/api/system.windows.forms.controlstyles
+- https://learn.microsoft.com/dotnet/api/system.threading.timer
+
+#### 没做的
+- 双缓冲减少"偶发擦底闪白"的肉眼收益仍无 A/B 录屏，只有代码与文档对齐。
+- PaintAll 每帧小分配未优化（gc0perK 1.96，暂时不构成抖动，故不动）。
+- 非托管 131 MB 的构成未逐项拆（缺 GDI 对象计数）。
+- 手机真机仍是 222，五处同号仍差一处，需插 USB。

@@ -3849,15 +3849,31 @@
       "标题": "桌面分身每帧全窗 Invalidate()，脏矩形未用",
       "来源": "第1类 dotnet/winforms · 重绘判据 W3",
       "严重度": "P2",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-14 18:39",
-      "解决时间": "",
-      "解决说明": "pet.cs 共 23 处 Invalidate 全是无参全窗失效（ratio=100%，判据阈值<=30%）。MSDN Magazine 2006 明确应只失效需要重画的区域。第一步：渲染 tick 内改成 Invalidate(角色矩形外扩4px)，气泡与托盘各自单独失效；先只改站立/走路两态，用 perf.txt 对比 CPU 与帧耗时后再推广。判据脚本 F:\\Daodao\\tools\\界面\\重绘判据.py W3。",
+      "解决时间": "2026-12-14 21:35",
+      "解决说明": "实测证伪：v231 /diag paint avg1.5/p95 2.6ms、total p95 3.2ms、logic 0.0ms、空闲整机 1.15% 单核。热路径是 RequestPaint->PaintAlphaLayer 整窗画+UpdateLayeredWindow，不是 Invalidate；23 处无参 Invalidate 全在事件/DPI/降级路径，低频。脏矩形每帧上限省不到 1ms，判据 v0.2 已分层（W3 只判热路径且要求 alpha 分支 return 在前）。",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "redraw.fullwindow",
-      "停滞天数": 0
+      "停滞天数": 0,
+      "复现": "python F:\\Daodao\\tools\\界面\\重绘判据.py  → REDRAW|checks=7|pass=7|fail=0|PASS"
+    },
+    {
+      "id": "Q-271",
+      "标题": "道.exe 空闲工作集线性增长（0.93MB/min），未分辨托管堆待回收还是真泄漏",
+      "来源": "v231 实测",
+      "严重度": "P2",
+      "状态": "solved",
+      "发现时间": "2026-12-14 21:35",
+      "解决时间": "2026-12-14 21:40",
+      "解决说明": "实测排除泄漏：/gc 端点（GC.Collect 前后各取一次）三轮 60 秒 —— ws 恒 170 MB 不变、priv 131→131→132 MB、托管堆仅 3~5 MB（回收后 2 MB）。即 126 MB 是非托管（296 个嵌入资源的位图与预缩放缓存），启动后一次性占用、不见线性增长。此前看到的 94→96.8 MB 是启动期资源逐个加载，不是泄漏。/gc 端点保留作为长期体检探针。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "perf.memlinear",
+      "复现": "curl http://127.0.0.1:8848/gc  → MEM|ws=170->170|priv=131->132|heap=3->2|gc=40/35/33"
     }
   ]
 }

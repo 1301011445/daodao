@@ -4900,34 +4900,154 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     static System.Speech.Synthesis.SpeechSynthesizer sapiWavSp;
     static object sapiWavLock = new object();
 
+    // 预热：语音引擎长时间不用会掉，第一次开口要 1.4 秒（实测 1443ms）。
+    // 这里统一走 EnsureSapi，首次构造 + 念一个"嗯"把声库拉起来。
+    static void EnsureSapi(string voice)
+    {
+        if (sapiWavSp == null)
+        {
+            sapiWavSp = new System.Speech.Synthesis.SpeechSynthesizer();
+            try { sapiWavSp.SelectVoice("Microsoft Yaoyao"); } catch { }
+            sapiWavSp.Rate = 0;
+            sapiWavSp.SetOutputToNull();
+            sapiWavSp.Speak("嗯");
+        }
+        string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
+        try { sapiWavSp.SelectVoice(want); } catch { }
+    }
+
+    // v228：按标点切小句，单句最长 14 字（SAPI 一句越长越慢，切开后每句都快）
+    static string[] SplitClauses(string t, int max)
+    {
+        System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
+        if (t == null) return list.ToArray();
+        StringBuilder sb = new StringBuilder();
+        string cuts = "，。！？、；：,.!?;";
+        foreach (char c in t)
+        {
+            if (cuts.IndexOf(c) >= 0 || c == ' ' || c == '\r' || c == '\n' || c == '\t')
+            {
+                if (sb.Length > 0) { list.Add(sb.ToString()); sb.Length = 0; }
+            }
+            else
+            {
+                sb.Append(c);
+                if (sb.Length >= max) { list.Add(sb.ToString()); sb.Length = 0; }
+            }
+        }
+        if (sb.Length > 0) list.Add(sb.ToString());
+        return list.ToArray();
+    }
+
+    // 从 wav 里抠出 PCM（跳过 RIFF 头，按 chunk 走，别假设头就是 44 字节）
+    static byte[] WavPcmOf(byte[] all, out int rate, out int ch, out int bits)
+    {
+        rate = 0; ch = 0; bits = 0;
+        try
+        {
+            if (all == null || all.Length < 44) return null;
+            if (Encoding.ASCII.GetString(all, 0, 4) != "RIFF") return null;
+            int i = 12;
+            while (i + 8 <= all.Length)
+            {
+                string cid = Encoding.ASCII.GetString(all, i, 4);
+                int sz = BitConverter.ToInt32(all, i + 4);
+                if (sz < 0) return null;
+                if (cid == "fmt ")
+                {
+                    ch = BitConverter.ToInt16(all, i + 10);
+                    rate = BitConverter.ToInt32(all, i + 12);
+                    bits = BitConverter.ToInt16(all, i + 22);
+                }
+                else if (cid == "data")
+                {
+                    int n = Math.Min(sz, all.Length - (i + 8));
+                    if (n <= 0 || rate == 0 || ch == 0 || bits == 0) return null;
+                    byte[] pcm = new byte[n];
+                    Array.Copy(all, i + 8, pcm, 0, n);
+                    return pcm;
+                }
+                i += 8 + sz + (sz & 1);
+            }
+            return null;
+        }
+        catch { return null; }
+    }
+
+    // 2026-12-14：本地短句快路从"≤12 字"放到"≤90 字"。
+    // 依据是实测：本机 SAPI 分句合成 RTF 0.025（31 字三句，总 234ms，音频 9.2s），
+    // 而 >12 字走 edge_tts 要 2.3–2.6 秒才开口。所以把 <=90 字全部本机念，
+    // 句间留 120ms 呼吸，拼接成一个 wav 再回给调用方（Content-Length 照旧，不改协议）。
     public static string TtsWavFast(string text, string voice)
     {
         try
         {
             string t2 = text == null ? "" : text.Replace("\r", " ").Replace("\n", " ").Trim();
-            if (t2.Length == 0 || t2.Length > 12) return "";
+            if (t2.Length == 0 || t2.Length > 90) return "";
             if (!SapiOn()) return "";
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             int ttsRate = t2.Length <= 6 ? 1 : 0;   // 2026-12-13 短口气 ≤6 字提一档语速
-            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate).GetHashCode()).ToString() + ".wav");   // 缓存键并入 Rate，改语速不再拿到旧 wav
+            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate + "|seg").GetHashCode()).ToString() + ".wav");
             if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
+            string[] cs = SplitClauses(t2, 14);
+            if (cs.Length == 0) return "";
             lock (sapiWavLock)
             {
-                if (sapiWavSp == null)
+                EnsureSapi(voice);
+                if (cs.Length <= 1)
                 {
-                    sapiWavSp = new System.Speech.Synthesis.SpeechSynthesizer();
-                    try { sapiWavSp.SelectVoice("Microsoft Yaoyao"); } catch { }
-                    sapiWavSp.Rate = 0;
+                    sapiWavSp.Rate = ttsRate;
+                    sapiWavSp.SetOutputToWaveFile(wav);
+                    sapiWavSp.Speak(t2);
                     sapiWavSp.SetOutputToNull();
-                    sapiWavSp.Speak("嗯");
                 }
-                string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
-                try { sapiWavSp.SelectVoice(want); } catch { }
-                sapiWavSp.Rate = ttsRate;   // 2026-12-13 短句 +1 档、长句 0
-                sapiWavSp.SetOutputToWaveFile(wav);
-                sapiWavSp.Speak(t2);
-                sapiWavSp.SetOutputToNull();
+                else
+                {
+                    System.IO.MemoryStream pcm = new System.IO.MemoryStream();
+                    int oRate = 0, oCh = 0, oBits = 0;
+                    for (int i = 0; i < cs.Length; i++)
+                    {
+                        sapiWavSp.Rate = cs[i].Length <= 6 ? 1 : 0;
+                        string cp = Path.Combine(dir, "seg" + Math.Abs((cs[i] + "|" + (voice == null ? "" : voice) + "|r" + sapiWavSp.Rate).GetHashCode()).ToString() + ".wav");
+                        if (!(File.Exists(cp) && new FileInfo(cp).Length > 1024))
+                        {
+                            sapiWavSp.SetOutputToWaveFile(cp);
+                            sapiWavSp.Speak(cs[i]);
+                            sapiWavSp.SetOutputToNull();
+                        }
+                        byte[] cb = File.ReadAllBytes(cp);
+                        int r2, ch2, b2;
+                        byte[] p2 = WavPcmOf(cb, out r2, out ch2, out b2);
+                        if (p2 == null) return "";   // 有一句坏了就整条退回上层走 edge，绝不回半句
+                        if (oRate == 0) { oRate = r2; oCh = ch2; oBits = b2; }
+                        if (pcm.Length > 0)
+                        {
+                            int gap = oRate * oCh * (oBits / 8) * 120 / 1000;
+                            pcm.Write(new byte[gap], 0, gap);
+                        }
+                        pcm.Write(p2, 0, p2.Length);
+                    }
+                    byte[] body = pcm.ToArray();
+                    int byteRate = oRate * oCh * (oBits / 8);
+                    using (FileStream fs = new FileStream(wav, FileMode.Create, FileAccess.Write))
+                    using (BinaryWriter bw = new BinaryWriter(fs))
+                    {
+                        bw.Write(Encoding.ASCII.GetBytes("RIFF"));
+                        bw.Write(36 + body.Length);
+                        bw.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+                        bw.Write(16);
+                        bw.Write((short)1);
+                        bw.Write((short)oCh);
+                        bw.Write(oRate);
+                        bw.Write(byteRate);
+                        bw.Write((short)(oCh * (oBits / 8)));
+                        bw.Write((short)oBits);
+                        bw.Write(Encoding.ASCII.GetBytes("data"));
+                        bw.Write(body.Length);
+                        bw.Write(body);
+                    }
+                }
             }
             return File.Exists(wav) && new FileInfo(wav).Length > 2048 ? wav : "";
         }
@@ -12912,7 +13032,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 227;
+    public const int APP_VER = 228;
 
     public static void Start()
     {

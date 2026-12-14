@@ -325,3 +325,5 @@
 [2026-12-14 08:45] 第1类五轮（微软 dotnet/winforms：分层窗口 UpdateLayeredWindow 参数契约）| 已学 | 判据 tools\界面\分层窗口判据.py L1-L7，真跑 5/7 PASS（L6 日志缺资源绝对路径与 rect、L7 失败 3 次后静默）| 来源 3（MS Learn UpdateLayeredWindow / GameDev.net err=87 案例 / Bytes pywin32 同类）| 落地：判据脚本 v0.1 + 登记进程序版本档案（n=45）+ Q-184 复发1（P1）+ Q-267（P2）| 文档 乐谱学习_第1类五轮_分层窗口参数契约.md | 归档 62 类 缺口0 | 下一轮 第1类六轮（更新轮把 L6/L7 改法落进 pet.cs 并接进自检）
 2026-12-14 复现（+21 天 3 项）：第2类 帧调度判据 3/7（F1 30.4ms/F2 p95 33/F3 141.4ms/F4 paint 29.1 全超）；第6类 语速缓存 6/6 PASS；第9类 演唱判据 4/6（V1 动态差16.0dB、V2 起颤4050ms）。学习复现日历 0 FAIL。
 2026-12-14 歌词学习（第七轮 3 首）：《千千阙歌》江阳辙 / 《涛声依旧》言前转江阳 / 《大约在冬季》一七辙；可落地：副歌首句让步句（L6 可验）、泛意象换具体地名物、记忆句允许留白词（L2 白名单）
+
+[2026-12-14 18:44] 第1类六轮（微软 dotnet/winforms：双缓冲三旗与脏矩形重绘）| 已学 | 判据 tools\界面\重绘判据.py W1-W5，真跑 4/5 PASS（W3 全窗失效 100% → 登记 Q-270）| 来源 3（MS Learn ControlStyles / MSDN Magazine 2006 性能文 / Moo ICT 工程 PDF）| 落地：pet.cs L3198 SetStyle 补 UserPaint，改前 pass=3（W1 FAIL）→改后 pass=4（W1 PASS）；exe 重编 57,759,744 B 上线、/ping 230、两页 finished | 文档 乐谱学习_第1类_dotnet_winforms.md | 归档 63 类 缺口 0 | 下一轮 第1类七轮（W3 脏矩形真改 + 双缓冲运行时收益 A/B 测）

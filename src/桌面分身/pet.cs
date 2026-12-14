@@ -3195,7 +3195,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         DoubleBuffered = true;
         // 2026-11-16 学 dotnet/winforms：双缓冲再叠上 OptimizedDoubleBuffer，
         // 并把擦背景并进 WM_PAINT，移动和动画时窗口边缘不会闪一下白。
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        // 2026-12-14 v230（第1类 dotnet/winforms 落地）：按 ControlStyles 文档补 UserPaint。
+        // 文档原话：DoubleBuffer 为 true 时应同时设 UserPaint 与 AllPaintingInWmPaint；
+        // OptimizedDoubleBuffer 只等价于「先画到缓冲区」，不含 UserPaint 语义。少了这一位，
+        // OnPaintBackground 仍可能被单独调起擦一次底，动画帧偶发闪一下白。
+        SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
 
         // 按日期决定今天是谁：同一天固定，跨天自动换一个，而且避开昨天那个
         EnsureAssets();

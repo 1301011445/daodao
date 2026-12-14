@@ -1434,6 +1434,27 @@
           "证据": "vc228/vn2.28 61,397,980 B 验签 v1v2v3 true；两页 data-ver=228，release finished ×2"
         }
       ]
+    },
+    "229": {
+      "立项": "2026-12-14",
+      "目标": 3,
+      "项": [
+        {
+          "项": "长文本整句合成上限 90→600 字，>600 才走 edge",
+          "验证": "216 字 /tts 返回 audio/wav 338 ms、2,307,214 B、音频 52.3 s（改前 4021 ms、114,768 B、audio/mpeg 只念 90 字）",
+          "证据": "F:\\Daodao\\tools\\语音\\实时率判据.py 实跑 R5 PASS：601 ms / 2,307,214 B"
+        },
+        {
+          "项": "TtsFile 兜底截断 90→2000 字，防长文默默丢后半",
+          "验证": "代码改点 pet.cs TtsFile 分支，csc /t:library code=0",
+          "证据": "F:\\Daodao\\src\\桌面分身\\pet.cs"
+        },
+        {
+          "项": "选音色逐级兜底 + voice.log，避免 SelectVoice 抛错把本机语音整条关死",
+          "验证": "voice.log 两条：want=Microsoft Yaoyao|got=Microsoft Huihui Desktop、want=Microsoft Kangkang|got=Microsoft Huihui Desktop",
+          "证据": "%TEMP%\\daovoice\\voice.log"
+        }
+      ]
     }
   },
   "items": [

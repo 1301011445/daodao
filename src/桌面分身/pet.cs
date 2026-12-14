@@ -4864,7 +4864,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         if (text == null) return;
         string t2 = text.Replace("\r", " ").Replace("\n", " ").Trim();
         if (t2.Length == 0) return;
-        if (t2.Length > 90) t2 = t2.Substring(0, 90);
+        // v229：桌面口播原来也砍在 90 字，长段落念一半就断；放到 600 字（整句 SAPI 一次念完仍是百毫秒级）
+        if (t2.Length > 600) t2 = t2.Substring(0, 600);
         SpeakJob job = new SpeakJob();
         job.text = t2; job.voice = voice; job.fx = fx;
         lock (speakQLock)
@@ -4907,13 +4908,60 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         if (sapiWavSp == null)
         {
             sapiWavSp = new System.Speech.Synthesis.SpeechSynthesizer();
-            try { sapiWavSp.SelectVoice("Microsoft Yaoyao"); } catch { }
+            PickSapiVoice(sapiWavSp, "Microsoft Yaoyao");
             sapiWavSp.Rate = 0;
             sapiWavSp.SetOutputToNull();
             sapiWavSp.Speak("嗯");
         }
         string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
-        try { sapiWavSp.SelectVoice(want); } catch { }
+        PickSapiVoice(sapiWavSp, want);
+    }
+
+    // v229：选音色不能"选不上就把整条本机语音作废"。
+    // 原来 EnsureSapi 里 SelectVoice 没包 try，某些机器上 Yaoyao 在枚举里可见却 SelectVoice 抛
+    // ArgumentException，异常一路冒出去 → catch 把 sapiSp 置 null → 本机语音整个关掉。
+    // 现在按 want → 胡惠 → 瑶瑶 → 康康 → 任一 zh-CN，选上哪个就记哪个，选不到才空。
+    static System.Collections.Generic.Dictionary<string, string> sapiVoiceSeen = new System.Collections.Generic.Dictionary<string, string>();
+
+    static void LogVoiceOnce(string want, string got)
+    {
+        try
+        {
+            string k = want + ">" + got;
+            lock (sapiVoiceSeen) { if (sapiVoiceSeen.ContainsKey(k)) return; sapiVoiceSeen[k] = "1"; }
+            string dir = Path.Combine(Path.GetTempPath(), "daovoice");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "voice.log"),
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "|want=" + want + "|got=" + got + "\r\n",
+                new System.Text.UTF8Encoding(false));
+        }
+        catch { }
+    }
+
+    static string PickSapiVoice(System.Speech.Synthesis.SpeechSynthesizer sp, string want)
+    {
+        if (sp == null) return "";
+        try { sp.SelectVoice(want); LogVoiceOnce(want, want); return want; } catch { }
+        string[] cands = new string[] { "Microsoft Huihui", "Microsoft Yaoyao", "Microsoft Kangkang", "Microsoft Huihui Desktop" };
+        foreach (string c in cands)
+        {
+            try { sp.SelectVoice(c); LogVoiceOnce(want, c); return c; } catch { }
+        }
+        try
+        {
+            foreach (System.Speech.Synthesis.InstalledVoice iv in sp.GetInstalledVoices())
+            {
+                try
+                {
+                    if (!iv.Enabled) continue;
+                    if (iv.VoiceInfo.Culture.Name.StartsWith("zh")) { sp.SelectVoice(iv.VoiceInfo.Name); LogVoiceOnce(want, iv.VoiceInfo.Name); return iv.VoiceInfo.Name; }
+                }
+                catch { }
+            }
+        }
+        catch { }
+        LogVoiceOnce(want, "NONE");
+        return "";
     }
 
     // v228.1 修：复用同一个合成器连续 SetOutputToWaveFile/Speak 时，第二句会产出 0 字节
@@ -4937,7 +4985,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
                     using (System.Speech.Synthesis.SpeechSynthesizer sp = new System.Speech.Synthesis.SpeechSynthesizer())
                     {
-                        try { sp.SelectVoice(want); } catch { }
+                        PickSapiVoice(sp, want);
                         sp.Rate = rate;
                         sp.SetOutputToWaveFile(path);
                         sp.Speak(text);
@@ -5020,12 +5068,14 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     // v228.2 改：v228.0 是"按标点切多句、逐句合成再拼"，但同一个合成器连续
     // SetOutputToWaveFile 时第二句会写出 0 字节（seg1531399459.wav 实测 0 B），
     // 整条被判失败又退回 edge，请求卡 30–40 秒。现在整句一次合成，省掉拼接和这类半句故障。
+    // v229 改：本机合成上限从 90 字放到 600 字。实测整句一次 Speak 216 字 313 ms、324 字 398 ms
+    // （RTF 0.005–0.006），而 >90 字走 edge 要 4.0 秒且 TtsFile 会把正文截到 90 字（后半句直接没了）。
     public static string TtsWavFast(string text, string voice)
     {
         try
         {
             string t2 = text == null ? "" : text.Replace("\r", " ").Replace("\n", " ").Trim();
-            if (t2.Length == 0 || t2.Length > 90) return "";
+            if (t2.Length == 0 || t2.Length > 600) return "";
             if (!SapiOn()) return "";
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
@@ -5053,7 +5103,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (text == null) return "";
             string t2 = text.Replace("\r", " ").Replace("\n", " ").Trim();
             if (t2.Length == 0) return "";
-            if (t2.Length > 90) t2 = t2.Substring(0, 90);
+            // v229：这条路只在整句本机合成失败（>600 字或声库坏）时才走，正文按 2000 字封顶；
+            // 原来砍在 90 字，长段落后半句被悄悄吃掉。
+            if (t2.Length > 2000) t2 = t2.Substring(0, 2000);
             if (voice == null || voice.Trim().Length == 0) voice = "zh-CN-XiaoxiaoNeural";
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
@@ -5115,7 +5167,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             {
                 if (sapiSp != null) return;
                 sapiSp = new System.Speech.Synthesis.SpeechSynthesizer();
-                sapiSp.SelectVoice("Microsoft Yaoyao");
+                // v229：原来这里 SelectVoice 没包 try，选不上就抛 → catch 把 sapiSp 置 null → 本机口播整个关掉。
+                PickSapiVoice(sapiSp, "Microsoft Yaoyao");
                 // 2026-12-02 17:2x 语音：直读档语速原值 Rate=0（SAPI 标准速），改成 1（+1 档，约快 10%~15%）。
                 // 理由：桌面宠物一句话 3–8 字，0 档偏慢，聊天像念稿；+1 档更接近随口说话。首句预热照旧。
                 sapiSp.Rate = 1;
@@ -5254,7 +5307,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (text == null) return;
             string t2 = text.Replace("\r", " ").Replace("\n", " ").Trim();
             if (t2.Length == 0) return;
-            if (t2.Length > 90) t2 = t2.Substring(0, 90);
+            if (t2.Length > 600) t2 = t2.Substring(0, 600);   // v229 同 SpeakOut：90→600，长段落不再念一半
             if (voice == null || voice.Trim().Length == 0) voice = CurVoice();
             bool hasFx = fx != null && fx.Length > 0 && fx != "none";
             int zc = CountSpeakChars(t2);

@@ -22,13 +22,13 @@ SRC = {12: "少年_站姿_v70.png", 13: "少女_站姿_v70.png"}
 
 SEQ = [
     (-0.8, 1.000, 0.000),
-    (-0.35, 0.997, -0.004),
-    (0.3, 0.995, -0.006),
-    (0.8, 1.000, -0.003),
+    (-0.35, 0.999, -0.003),
+    (0.3, 0.998, -0.004),
+    (0.8, 1.000, -0.002),
     (0.8, 1.000, 0.000),
-    (0.35, 0.997, 0.004),
-    (-0.3, 0.995, 0.006),
-    (-0.8, 1.000, 0.003),
+    (0.35, 0.999, 0.003),
+    (-0.3, 0.998, 0.004),
+    (-0.8, 1.000, 0.002),
 ]
 
 
@@ -68,6 +68,14 @@ def build(sp, out_size, ref_bbox):
     px = (out_size[0] - nw) // 2
     py = ry1 - body_h + 1
     canvas.paste(small, (px, py), small)
+    # 旋转/剪切会让内容底边浮 1~2px，这里按实测底边钉回目标脚底线
+    bb2 = canvas.split()[3].getbbox()
+    if bb2:
+        dy = (foot_y if 'foot_y' in dir() else ry1) - bb2[3]
+        if abs(dy) >= 1:
+            shifted = Image.new("RGBA", out_size, (0, 0, 0, 0))
+            shifted.paste(canvas, (0, dy), canvas)
+            canvas = shifted
     return canvas
 
 

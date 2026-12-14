@@ -1320,15 +1320,27 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     Bitmap WalkFrameArt(int fi)
     {
         if (walkFrames == null || fi < 0 || fi >= walkFrames.Length || walkFrames[fi] == null) return null;
+        // 2026-12-14 夜（形象换成人比例后暴露）：走路帧原来固定把内容拉到 186px，
+        // 站着时却是整图铺窗口——内容占比低的形象一走起来人就蹿高一截。
+        // 12 号实测站姿 180 / 走路 186.6（差 3.5%），13 号 159 / 186.6（差 17%）。
+        // 改成按「站姿内容高 / 站姿图高」换算基准，走与站同高。
+        float baseH = 186f;
+        Bitmap faceB = FaceCur();
+        if (faceB != null && faceB.Height > 8)
+        {
+            Rectangle fbb = AlphaBounds(faceB);
+            if (fbb.Height > 8) baseH = 186f * (fbb.Height / (float)faceB.Height);
+        }
+        if (baseH < 100f) baseH = 186f;      // 量不到就退回原口径，不硬改
         float refh = 0f;
         if (walkRefH != null && walkRefH.TryGetValue(species, out refh) && refh > 8f)
         {
             Rectangle bb = AlphaBounds(walkFrames[fi]);
-            float h = 186f * (bb.Height / refh);
-            if (h < 60f) h = 186f;   // 异常小图不参与统一缩放，退回原口径
+            float h = baseH * (bb.Height / refh);
+            if (h < 60f) h = baseH;   // 异常小图不参与统一缩放，退回原口径
             return NormArt(walkFrames[fi], h);
         }
-        return NormArt(walkFrames[fi], 186f);
+        return NormArt(walkFrames[fi], baseH);
     }
     Bitmap[] WalkFramesOf(int sp)
     {
@@ -2797,8 +2809,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     // 这就是"这不是骑马"的根因。现在改成用骑姿立绘（ride_<形象>.png）：腿是分开坐下的，
     // 臀部按 RIDE_SEAT 的比例落在鞍面上，马身再盖住小腿。
     Dictionary<int, Bitmap> rideArtMap = null;
+    // 2026-12-14 夜：12/13 换成 v70 跨坐立绘（白衬衫少年 / 淡青长裙少女），胯点按新图重标
+    // 12: 0.597 -> 0.530（裤裆位置），13: 0.680 -> 0.550（裙摆下大腿根），否则人会飘离鞍面
     static readonly float[] RIDE_SEAT = { 0.606f, 0.668f, 0.680f, 0.665f, 0.680f, 0.652f, 0.680f,
-                                          0.579f, 0.600f, 0.667f, 0.680f, 0.608f, 0.597f, 0.680f };
+                                          0.579f, 0.600f, 0.667f, 0.680f, 0.608f, 0.530f, 0.550f };
     Bitmap RideArt(int sp)
     {
         if (rideArtMap == null)
@@ -3337,7 +3351,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 它只负责按 16ms 敲一下，重绘仍在 UI 线程做，用 pending 标志防积压
         try { timeBeginPeriod(1); } catch { }
         anim.Interval = 16;
-        dgIntervalMs = 16;
+        dgIntervalMs = 16;   // 2026-12-14 22:15 A/B 实测：16ms -> iv p50 13.0 / paint p95 1.8 / fps 76.9 / gc0perK 1.27；10ms -> iv p50 11.1 / paint p95 17.5 / fps 90.1 / gc0perK 10.22。帧率高 17% 但绘制长尾与 GC 压力恶化 10 倍，定 16ms 为稳定档
         anim.Tick += new EventHandler(OnTick);
         animClock.Start();
         // anim.Start() 停用：WM_TIMER 上不去 60fps，改由 pump 驱动
@@ -12733,6 +12747,37 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             catch { }
         }
         p.rideMoveTest = false;
+        // 2026-12-14 夜：12（白衫少年）/13（青衫少女）换成 v70 跨坐立绘、鞍面比例重标，
+        // 单独抓停骑 4 帧 + 走骑 4 帧，确认人确实压在鞍面上、没有悬空或陷进马身
+        foreach (int rsp in new int[] { 12, 13 })
+        {
+            p.species = rsp;
+            p.ApplyPose(rsp);
+            p.actHold = 999;
+            p.actKind = 3;
+            p.actAmt = 1.0f;
+            p.rideIdleTest = true;
+            for (int rk = 0; rk < 4; rk++)
+            {
+                p.t = 1.2f + rk * 0.37f;
+                DumpOne(p, Path.Combine(dir, "selfcheck_ride" + rsp + "_" + rk + ".png"));
+            }
+            p.rideIdleTest = false;
+            p.rideMoveTest = true;
+            p.rideDist = 0f;
+            p.ridePhase = 0f;
+            p.rideLiveSm = 1f;
+            for (int rk = 0; rk < 4; rk++)
+            {
+                p.t = 1.2f + rk * 0.13f;
+                p.rideDist += 5f;
+                DumpOne(p, Path.Combine(dir, "selfcheck_ridewalk" + rsp + "_" + rk + ".png"));
+            }
+            p.rideMoveTest = false;
+        }
+        p.species = 8;
+        p.ApplyPose(8);
+        p.actKind = 0; p.actAmt = 0f; p.actHold = 0;
         // 2026-12-02：五只坐骑各抓一帧，确认点哪只骑哪只、鞍位对得上
         try
         {
@@ -13160,7 +13205,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 231;
+    public const int APP_VER = 233;
 
     public static void Start()
     {

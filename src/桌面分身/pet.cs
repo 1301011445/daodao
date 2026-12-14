@@ -8417,11 +8417,13 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             try { PaintAlphaLayer(); }
             catch (Exception exR)
             {
-                if (alphaFailN < 6)
+                if (alphaFailN < 12)
                 {
                     alphaFailN++;
-                    try { System.IO.File.AppendAllText(@"F:/Daodao/alpha_ulw.log", "reqpaint ERR " + exR.GetType().Name + " " + exR.Message + "\r\n"); } catch { }
+                    try { System.IO.File.AppendAllText(@"F:/Daodao/alpha_ulw.log", DateTime.Now.ToString("HH:mm:ss") + " reqpaint ERR " + exR.GetType().Name + " " + exR.Message + "\r\n"); } catch { }
                 }
+                alphaFailStreak++;
+                if (alphaFailStreak >= 12 && !alphaDegraded) { alphaDegraded = true; DegradeToColorKey("绘帧抛异常 " + exR.GetType().Name); }
             }
             return;
         }
@@ -8482,6 +8484,32 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     Bitmap alphaBuf = null;
     IntPtr alphaDib = IntPtr.Zero, alphaDibBits = IntPtr.Zero, alphaMemDc = IntPtr.Zero;
     int alphaDibW = 0, alphaDibH = 0, alphaFailN = 0;
+    // v228（Q-184/Q-267）：失败要分两本账——一本记"记过几次"（防日志刷屏，上限 12），
+    // 一本记"连着败几次"（到 12 就降级，不许再静默）。上一版只有一本，记满 3 次就彻底闭嘴。
+    int alphaFailStreak = 0;
+    bool alphaDegraded = false;
+
+    // 降级：逐像素上屏这条路走不通时，退回透明键模式。宁可边缘带毛边，
+    // 也不能让用户看到"道"整块透明却毫无提示。
+    void DegradeToColorKey(string why)
+    {
+        try
+        {
+            File.AppendAllText(@"F:/Daodao/alpha_ulw.log",
+                DateTime.Now.ToString("HH:mm:ss") + " DEGRADE 连续失败" + alphaFailStreak + "次 why=" + why + "\r\n");
+        }
+        catch { }
+        alphaLayer = false;
+        AlphaFallbackByColorKey();
+        try { if (trayIcon != null) trayIcon.ShowBalloonTip(4000, "道", "分层上屏连续失败，已切到透明键模式", ToolTipIcon.Warning); } catch { }
+    }
+
+    // 降级后要把窗口重新按透明键画一遍，否则屏幕上留的是上一帧的 alpha 画面
+    void AlphaFallbackByColorKey()
+    {
+        try { ForceLayer(); } catch { }
+        try { Invalidate(); } catch { }
+    }
 
     // 逐像素 alpha 上屏：画进 32bpp 预乘缓冲，倒进常驻 DIB 段，再整块交给 DWM。
     // 这一路是"软边 + 抗锯齿"的唯一活路：洋红透明键会把半透明像素混成粉毛，
@@ -8518,7 +8546,27 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 bi.biSizeImage = w * h * 4;
                 alphaDib = CreateDIBSection(alphaMemDc, ref bi, 0, out alphaDibBits, IntPtr.Zero, 0);
                 alphaDibW = w; alphaDibH = h;
-                if (alphaDib == IntPtr.Zero || alphaDibBits == IntPtr.Zero) return;
+                if (alphaDib == IntPtr.Zero || alphaDibBits == IntPtr.Zero)
+                {
+                    // v228：DIB 建不出来以前是"默默 return"，屏幕上就是一片空。
+                    // 这里记清 err / 尺寸 / 该有图的解包目录，连败到 12 就降级。
+                    alphaFailStreak++;
+                    if (alphaFailN < 12)
+                    {
+                        alphaFailN++;
+                        try
+                        {
+                            string alphaResPath = Path.Combine(AppDir(), "_walk8_" + (species % 14));
+                            System.IO.File.AppendAllText(@"F:/Daodao/alpha_ulw.log",
+                                DateTime.Now.ToString("HH:mm:ss") + " FAIL DIB err=" + Marshal.GetLastWin32Error() + " size=" + w + "x" + h
+                                + " res=" + alphaResPath + " rect=" + Location.X + "," + Location.Y + "," + w + "," + h
+                                + " streak=" + alphaFailStreak + "\r\n");
+                        }
+                        catch { }
+                    }
+                    if (alphaFailStreak >= 12 && !alphaDegraded) { alphaDegraded = true; DegradeToColorKey("DIB 反复建不出来"); }
+                    return;
+                }
             }
             // 注意：GetHbitmap 出来的 DIB alpha 全是 0，上屏就整块透明（窗口像消失）。
             System.Drawing.Imaging.BitmapData bd = alphaBuf.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
@@ -8533,10 +8581,30 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 ABlend bf = new ABlend();
                 bf.Op = 0; bf.Flags = 0; bf.ConstAlpha = 255; bf.AlphaFmt = 1;
                 bool okU = UpdateLayeredWindow(Handle, screenDc, ref dst, ref sz, alphaMemDc, ref src, 0, ref bf, 2);
-                if (!okU && alphaFailN < 3)
+                if (okU) alphaFailStreak = 0;
+                else
                 {
-                    alphaFailN++;
-                    try { System.IO.File.AppendAllText(@"F:/Daodao/alpha_ulw.log", DateTime.Now.ToString("HH:mm:ss") + " FAIL err=" + Marshal.GetLastWin32Error() + " size=" + w + "x" + h + "\r\n"); } catch { }
+                    int errU = Marshal.GetLastWin32Error();
+                    alphaFailStreak++;
+                    // Q-004 硬要求：失败行必须同时有 err、size、资源绝对路径、真实 rect，
+                    // 少一样就只能靠人盯屏幕猜（上次为 err=87 猜了两天，就是缺这一行）。
+                    if (alphaFailN < 12)
+                    {
+                        alphaFailN++;
+                        try
+                        {
+                            string alphaResPath = Path.Combine(AppDir(), "_walk8_" + (species % 14));
+                            System.IO.File.AppendAllText(@"F:/Daodao/alpha_ulw.log",
+                                DateTime.Now.ToString("HH:mm:ss") + " FAIL err=" + errU + " size=" + w + "x" + h
+                                + " FAIL res=" + alphaResPath + " FAIL rect=" + Location.X + "," + Location.Y + "," + w + "," + h
+                                + " mode=" + petMode + " name=" + CurName()
+                                + " dib=" + alphaDib.ToInt64() + " bits=" + alphaDibBits.ToInt64()
+                                + " streak=" + alphaFailStreak + "\r\n");
+                        }
+                        catch { }
+                    }
+                    // 连败到 12 次：不再重试，直接降级 + 托盘提示（不许静默）
+                    if (alphaFailStreak >= 12 && !alphaDegraded) { alphaDegraded = true; DegradeToColorKey("UpdateLayeredWindow err=" + errU); }
                 }
             }
             finally { if (oldBmp != IntPtr.Zero) SelectObject(alphaMemDc, oldBmp); }

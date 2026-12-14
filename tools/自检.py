@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-12-11 | 7z/node 子进程加超时，防挂起拖死整轮自检
+# 程序版本：v0.6 | 2026-12-14 | TTS 延迟超 150ms 记提醒、出声仍算通
 """道 双端自检 v1
 电脑端（exe 8848 HTTP 接口）+ 手机端（apk 包内资源与桥接接口）+ 版本链（源码/包/页面/线上/账本）
 用法：python 自检.py [--quiet]
@@ -184,8 +184,14 @@ def check_chain():
 # ============ 四、延迟抽样（各段真实耗时） ============
 def check_latency():
     import urllib.parse as up
-    b, dt, err = http("http://127.0.0.1:8848/tts?t=" + up.quote("你好呀，今天怎么样"), timeout=20)
-    add("延迟 电脑TTS", len(b) > 2048, "%.2fs" % dt)
+    # v0.5：这句以前每次都撞上合成缓存，量出来永远 0.00s —— 假绿灯。
+    # 尾巴加个每次都不同的数字，量到的才是真合成耗时（细账见 tools\语音\实时率判据.py）。
+    tag = str(int(time.time() * 1000) % 100000)
+    b, dt, err = http("http://127.0.0.1:8848/tts?t=" + up.quote("你好呀，今天怎么样，" + tag), timeout=40)
+    ok200 = len(b) > 2048
+    # 出声就算通；超过 150 ms 标提醒（Q-069 已在跟，阈值与 tools\语音\实时率判据.py 同一口径）
+    add("延迟 电脑TTS", ok200,
+        "%.0f ms（绕缓存）/ %d 字节" % (dt * 1000, len(b)), warn=(ok200 and dt > 0.150))
     t0 = time.time()
     glmLk = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".local", "glm_key.txt")
     glmLj = ""
@@ -214,6 +220,28 @@ def check_latency():
         add("延迟 LLM首字", False, str(e)[:60])
 
 
+# ============ 三·五、分层窗口 7 条契约（Q-004 硬门）============
+def check_layer():
+    # v228 起每次自检必跑：分层上屏这条路一旦破契约，窗口会整块透明却不报错，
+    # 光靠眼睛看是查不出来的（Q-004 查了几天就是这个原因）
+    p = os.path.join(BASE, "tools", "界面", "分层窗口判据.py")
+    if not os.path.exists(p):
+        add("分层窗口契约 L1-L7", False, "缺 分层窗口判据.py")
+        return
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", p], capture_output=True, timeout=90)
+        txt = (r.stdout or b"").decode("utf-8", "ignore")
+        last = [l for l in txt.splitlines() if l.startswith("LWIN|")]
+        if last:
+            m = dict(kv.split("=") for kv in last[0].split("|")[1:] if "=" in kv)
+            ok = m.get("pass") == m.get("checks") and m.get("fail") == "0"
+            add("分层窗口契约 L1-L7", ok, "pass=%s/%s fail=%s" % (m.get("pass"), m.get("checks"), m.get("fail")))
+        else:
+            add("分层窗口契约 L1-L7", False, "没输出 LWIN 汇总行")
+    except Exception as e:
+        add("分层窗口契约 L1-L7", False, str(e)[:60])
+
+
 def register_problems(fails):
     if not fails:
         return 0
@@ -239,6 +267,7 @@ def main():
     check_pc()
     check_apk()
     check_chain()
+    check_layer()
     check_latency()
 
     fails = [(n, m) for n, s, m in rows if s == "FAIL"]

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.6 | 2026-12-14 | TTS 延迟超 150ms 记提醒、出声仍算通
+# 程序版本：v0.7 | 2026-12-14 | v0.7 TTS改清缓存冷测 接入分层窗口L1-L7 28项
 """道 双端自检 v1
 电脑端（exe 8848 HTTP 接口）+ 手机端（apk 包内资源与桥接接口）+ 版本链（源码/包/页面/线上/账本）
 用法：python 自检.py [--quiet]
@@ -184,14 +184,23 @@ def check_chain():
 # ============ 四、延迟抽样（各段真实耗时） ============
 def check_latency():
     import urllib.parse as up
-    # v0.5：这句以前每次都撞上合成缓存，量出来永远 0.00s —— 假绿灯。
-    # 尾巴加个每次都不同的数字，量到的才是真合成耗时（细账见 tools\语音\实时率判据.py）。
-    tag = str(int(time.time() * 1000) % 100000)
-    b, dt, err = http("http://127.0.0.1:8848/tts?t=" + up.quote("你好呀，今天怎么样，" + tag), timeout=40)
+    # v0.7：改成清缓存冷测。v0.5 用"加随机数字尾巴"绕缓存，但数字会让 SAPI 走数字朗读，
+    # 实测虚高 100+ ms（160 ms vs 真值 65 ms），跟 tools\语音\实时率判据.py 的口径对齐。
+    try:
+        import glob
+        tagdir = os.path.join(os.environ.get("TEMP", ""), "daovoice")
+        for f in glob.glob(os.path.join(tagdir, "sw*.wav")):
+            try:
+                os.remove(f)
+            except Exception:
+                pass
+    except Exception:
+        pass
+    b, dt, err = http("http://127.0.0.1:8848/tts?t=" + up.quote("你好呀，今天怎么样"), timeout=40)
     ok200 = len(b) > 2048
     # 出声就算通；超过 150 ms 标提醒（Q-069 已在跟，阈值与 tools\语音\实时率判据.py 同一口径）
     add("延迟 电脑TTS", ok200,
-        "%.0f ms（绕缓存）/ %d 字节" % (dt * 1000, len(b)), warn=(ok200 and dt > 0.150))
+        "%.0f ms（清缓存冷测）/ %d 字节" % (dt * 1000, len(b)), warn=(ok200 and dt > 0.150))
     t0 = time.time()
     glmLk = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".local", "glm_key.txt")
     glmLj = ""

@@ -5015,9 +5015,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     }
 
     // 2026-12-14：本地短句快路从"≤12 字"放到"≤90 字"。
-    // 依据是实测：本机 SAPI 分句合成 RTF 0.025（31 字三句，总 234ms，音频 9.2s），
-    // 而 >12 字走 edge_tts 要 2.3–2.6 秒才开口。所以把 <=90 字全部本机念，
-    // 句间留 120ms 呼吸，拼接成一个 wav 再回给调用方（Content-Length 照旧，不改协议）。
+    // 依据是实测：本机 SAPI 合成 RTF 0.02–0.03，而 >12 字走 edge_tts 要 2.3–2.6 秒才开口，
+    // 所以 ≤90 字全部本机念，整句一次 Speak 出 wav（协议不变：Content-Length + audio/wav）。
+    // v228.2 改：v228.0 是"按标点切多句、逐句合成再拼"，但同一个合成器连续
+    // SetOutputToWaveFile 时第二句会写出 0 字节（seg1531399459.wav 实测 0 B），
+    // 整条被判失败又退回 edge，请求卡 30–40 秒。现在整句一次合成，省掉拼接和这类半句故障。
     public static string TtsWavFast(string text, string voice)
     {
         try
@@ -5028,63 +5030,13 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             int ttsRate = t2.Length <= 6 ? 1 : 0;   // 2026-12-13 短口气 ≤6 字提一档语速
-            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate + "|seg").GetHashCode()).ToString() + ".wav");
+            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate + "|one").GetHashCode()).ToString() + ".wav");
             if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
-            string[] cs = SplitClauses(t2, 14);
-            if (cs.Length == 0) return "";
             if (!System.Threading.Monitor.TryEnter(sapiWavLock, 25000)) return "";   // v228.1 防一句卡死把后续请求全堵在锁上
             try
             {
                 EnsureSapi(voice);
-                if (cs.Length <= 1)
-                {
-                    if (!SpeakToWave(t2, ttsRate, voice, wav)) return "";
-                }
-                else
-                {
-                    System.IO.MemoryStream pcm = new System.IO.MemoryStream();
-                    int oRate = 0, oCh = 0, oBits = 0;
-                    for (int i = 0; i < cs.Length; i++)
-                    {
-                        int rr = cs[i].Length <= 6 ? 1 : 0;
-                        sapiWavSp.Rate = rr;
-                        string cp = Path.Combine(dir, "seg" + Math.Abs((cs[i] + "|" + (voice == null ? "" : voice) + "|r" + rr).GetHashCode()).ToString() + ".wav");
-                        if (!(File.Exists(cp) && new FileInfo(cp).Length > 1024))
-                        {
-                            if (!SpeakToWave(cs[i], rr, voice, cp)) return "";
-                        }
-                        byte[] cb = File.ReadAllBytes(cp);
-                        int r2, ch2, b2;
-                        byte[] p2 = WavPcmOf(cb, out r2, out ch2, out b2);
-                        if (p2 == null) return "";   // 有一句坏了就整条退回上层走 edge，绝不回半句
-                        if (oRate == 0) { oRate = r2; oCh = ch2; oBits = b2; }
-                        if (pcm.Length > 0)
-                        {
-                            int gap = oRate * oCh * (oBits / 8) * 120 / 1000;
-                            pcm.Write(new byte[gap], 0, gap);
-                        }
-                        pcm.Write(p2, 0, p2.Length);
-                    }
-                    byte[] body = pcm.ToArray();
-                    int byteRate = oRate * oCh * (oBits / 8);
-                    using (FileStream fs = new FileStream(wav, FileMode.Create, FileAccess.Write))
-                    using (BinaryWriter bw = new BinaryWriter(fs))
-                    {
-                        bw.Write(Encoding.ASCII.GetBytes("RIFF"));
-                        bw.Write(36 + body.Length);
-                        bw.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
-                        bw.Write(16);
-                        bw.Write((short)1);
-                        bw.Write((short)oCh);
-                        bw.Write(oRate);
-                        bw.Write(byteRate);
-                        bw.Write((short)(oCh * (oBits / 8)));
-                        bw.Write((short)oBits);
-                        bw.Write(Encoding.ASCII.GetBytes("data"));
-                        bw.Write(body.Length);
-                        bw.Write(body);
-                    }
-                }
+                if (!SpeakToWave(t2, ttsRate, voice, wav)) return "";
             }
             finally { System.Threading.Monitor.Exit(sapiWavLock); }
             return File.Exists(wav) && new FileInfo(wav).Length > 2048 ? wav : "";
@@ -13202,6 +13154,17 @@ static class SyncServer
         }
         catch { }
         if (l == null) return;
+        // v228.2：开服就在后台把 SAPI 声库拉起来（实测冷启 1–4 秒、热了 16–83 ms），
+        // 免得用户第一句话赶上冷启，误以为"道说话还是慢"。
+        try
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { DesktopPet.TtsWavFast("嗯", ""); } catch { }
+                try { System.Threading.Thread.Sleep(300); DesktopPet.TtsWavFast("道在，你说吧", ""); } catch { }
+            });
+        }
+        catch { }
         while (true)
         {
             try

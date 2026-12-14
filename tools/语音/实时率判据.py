@@ -1,4 +1,4 @@
-# 程序版本：v0.1 | 2026-12-14 | 首版：短句实时率 RTF 与首包延迟（语音能力老账 0.44 复测）
+# 程序版本：v0.3 | 2026-12-14 | v0.2 冷测口径（删sw缓存）4判据 首包/短句RTF/长句/空文本
 # -*- coding: utf-8 -*-
 """实时率判据（语音能力）
 
@@ -72,9 +72,21 @@ def tts(txt):
     return ttfb, time.time() - t0, buf
 
 
-tag = str(int(time.time() * 1000) % 100000)  # 换个尾巴避开缓存，量的才是真合成
+tag = ""  # v0.2：不再靠"拼随机数字尾巴"绕过缓存——实测带数字会让 SAPI 走数字朗读，多花 100+ ms，
+          # 量到的不是正常句子的速度。改成开跑前直接删本机 sw*.wav 缓存，用原句冷测。
 try:
-    f_short, t_short, b_short = tts(SHORT + "，" + tag)
+    import glob
+    import os
+    _d = os.path.join(os.environ.get("TEMP", ""), "daovoice")
+    for _f in glob.glob(os.path.join(_d, "sw*.wav")):
+        try:
+            os.remove(_f)
+        except Exception:
+            pass
+except Exception:
+    pass
+try:
+    f_short, t_short, b_short = tts(SHORT)
     d_short = wav_dur(b_short)
     rtf_short = (t_short / d_short) if d_short else None
     chk("R1 首包延迟", f_short is not None and f_short <= 0.150,
@@ -85,7 +97,7 @@ try:
     else:
         chk("R2 短句 RTF", False, "返回不是 wav，算不出时长（%d 字节）" % len(b_short))
 
-    f_long, t_long, b_long = tts(LONG + "，" + tag)
+    f_long, t_long, b_long = tts(LONG)
     d_long = wav_dur(b_long)
     if d_long:
         rtf_long = t_long / d_long

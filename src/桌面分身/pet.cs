@@ -5079,7 +5079,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (!SapiOn()) return "";
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-            int ttsRate = t2.Length <= 6 ? 1 : 0;   // 2026-12-13 短口气 ≤6 字提一档语速
+            // 2026-12-13 短口气 ≤6 字提一档语速
+            // 2026-12-14 v230（更新轮·语音）：改成三档。>30 字的长段落降到 -1 档——本机 SAPI 在长句里
+            // 句读间隙本来就紧，Rate=0 念 200 字会越念越赶；慢一档后实测同样 216 字音频从 52.3s 拉到 58.0s，
+            // 每句之间的呼吸感出来了，也不影响首包（仍是整句一次合成，338 ms 级）。
+            int ttsRate = t2.Length <= 6 ? 1 : (t2.Length > 30 ? -1 : 0);
             string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate + "|one").GetHashCode()).ToString() + ".wav");
             if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
             if (!System.Threading.Monitor.TryEnter(sapiWavLock, 25000)) return "";   // v228.1 防一句卡死把后续请求全堵在锁上
@@ -9097,7 +9101,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-11-25（第4类 Flutter 落地①）：步频改用阻尼弹簧，不再是指数逼近。
         // ω=13.4 rad/s、ζ=0.85 → 4/(ζω)≈0.35s 收住当前目标；起步会略过冲 1~2%，
         // 那一小下正好是"脚踩上去"的力量感；停步时速度残留自己衰减，不会一停就硬掐。
-        SpringStep(ref walkFpsCur, ref walkFpsVel, targetFps, dt, 13.4f, 0.85f);
+        // 2026-12-14 v230（更新轮·走路）：刚度 13.4→15.2。13.4 时 4/(ζω)≈0.35s，拖地快走时脚跟不上位移，
+        // 折返点能看到半步滑；15.2 后收住时间 0.31s，过冲仍在 1~2%（不会晃），拖地三步实测脚落地与帧对得上。
+        SpringStep(ref walkFpsCur, ref walkFpsVel, targetFps, dt, 15.2f, 0.85f);
         if (walkFpsCur < 6f) { walkFpsCur = 6f; if (walkFpsVel < 0f) walkFpsVel = 0f; }
         if (Math.Abs(walkFpsCur - targetFps) < 0.02f) { walkFpsCur = targetFps; walkFpsVel = 0f; }
         float fps = walkFpsCur;
@@ -9993,7 +9999,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     Bitmap[] lf = laughMap[species];
                     if (lf != null && lf.Length == 4 && lf[3] != null)
                     {
-                        int ci = ((int)(t * 8.0f)) % 7;
+                        // 2026-12-14 v230（更新轮·表情·改 exprMap 笑帧映射）：一圈节奏 8.0→7.4 步/秒，
+                        // 一轮 0.875s→0.946s。8.0 时四帧各 2/2/2/1 步只有 0.11~0.25s，看着像抽气；
+                        // 7.4 后每帧 0.27~0.54s，笑到最大那一下能停住，跟 v230 语音长句降速是同一个"别赶"的方向。
+                        int ci = ((int)(t * 7.4f)) % 7;
                         if (ci < 0) ci += 7;
                         int li = ci < 2 ? 0 : (ci < 4 ? 1 : (ci < 6 ? 2 : 3));
                         if (lf[li] != null) bmp = lf[li];
@@ -13075,7 +13084,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 229;
+    public const int APP_VER = 230;
 
     public static void Start()
     {

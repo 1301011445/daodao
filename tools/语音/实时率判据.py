@@ -1,4 +1,4 @@
-# 程序版本：v0.3 | 2026-12-14 | v0.2 冷测口径（删sw缓存）4判据 首包/短句RTF/长句/空文本
+# 程序版本：v0.4 | 2026-12-14 | 加 R5 长文（216 字）必须仍走本机且不被截断（v229 前实测 4021 ms + 砍到 90 字）
 # -*- coding: utf-8 -*-
 """实时率判据（语音能力）
 
@@ -11,9 +11,11 @@ RTF（real-time factor）= 合成耗时 / 音频时长，>1 就是说得比放�
   R2 短句 RTF ≤ 0.10（一句 10 字内的短句，合成耗时不到音频时长的十分之一）
   R3 长句 RTF ≤ 0.30（30 字级别的叙事句，允许慢一点但不能超三分之一）
   R4 空文本要返回错误而不是静默给空音频（防"说了没声"）
+  R5 长文（216 字）仍走本机：耗时 ≤ 800 ms、返回 wav、字节 ≥ 1.5 MB（字节门槛就是"没被截到 90 字"的证据）
+     v229 前实测这条路是 4021 ms 的 audio/mpeg 且只念前 90 字，等于长段落后半句被吃掉。
 
 用法：python 实时率判据.py [--host 127.0.0.1:8848]
-末行：RTF|checks=4|pass=N|fail=N|PASS|FAIL
+末行：RTF|checks=5|pass=N|fail=N|PASS|FAIL
 """
 import json
 import sys
@@ -27,6 +29,8 @@ if "--host" in sys.argv:
 
 SHORT = "今天天气不错"
 LONG = "我把昨天的数学题又算了一遍，最后一步还是把符号看反了，明天再重做一次"
+UNIT = "今天风从山口那边吹过来，带着一点草的味道，我坐在门槛上把鞋上的土磕干净，想着下午还要去地里看看水路有没有堵。"
+VERY_LONG = UNIT * 4
 
 res = []
 
@@ -105,10 +109,23 @@ try:
             "RTF=%.3f（耗时 %.0f ms / 音频 %.0f ms）" % (rtf_long, t_long * 1000, d_long * 1000))
     else:
         chk("R3 长句 RTF", False, "返回不是 wav，算不出时长（%d 字节）" % len(b_long))
+
+    # R5：长文不能退回 edge、也不能被砍到 90 字。
+    # v229 前这条路实测 4021 ms、content-type=audio/mpeg、114768 字节（只念前 90 字）；
+    # v229 后实测 338 ms、audio/wav、2307214 字节（216 字念全）。
+    f_vl, t_vl, b_vl = tts(VERY_LONG)
+    d_vl = wav_dur(b_vl)
+    ok_len = len(b_vl) >= 1500000
+    ok_ms = t_vl <= 0.800
+    chk("R5 长文不截断", (d_vl is not None) and ok_len and ok_ms,
+        "216 字：耗时 %.0f ms / %d 字节 / wav=%s / 音频 %.1fs / RTF=%.3f" % (
+            t_vl * 1000, len(b_vl), d_vl is not None, (d_vl or 0),
+            (t_vl / d_vl) if d_vl else -1))
 except Exception as e:
     chk("R1 首包延迟", False, "打不通 /tts：%s" % str(e)[:60])
     chk("R2 短句 RTF", False, "同上")
     chk("R3 长句 RTF", False, "同上")
+    chk("R5 长文不截断", False, "同上")
 
 try:
     code = 0

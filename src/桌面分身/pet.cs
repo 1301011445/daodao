@@ -167,6 +167,20 @@ public class DesktopPet : Form
     {
         dgPm[dgPmI] = ms; dgPmI = (dgPmI + 1) % dgPm.Length; if (dgPmN < dgPm.Length) dgPmN++;
     }
+    // 2026-12-14 第1类七轮：paint 只 1.6ms 却出帧 17.3ms，说明大头在 OnTick 的别处。
+    // 光看总时长还是不知道花在哪，所以拆两段：logic（8230 起到 steady 判定前）、total（整跳）。
+    static double[] dgLg = new double[300];
+    static int dgLgN = 0, dgLgI = 0;
+    static double[] dgTt = new double[300];
+    static int dgTtN = 0, dgTtI = 0;
+    static void DgLogic(double ms)
+    {
+        dgLg[dgLgI] = ms; dgLgI = (dgLgI + 1) % dgLg.Length; if (dgLgN < dgLg.Length) dgLgN++;
+    }
+    static void DgTotal(double ms)
+    {
+        dgTt[dgTtI] = ms; dgTtI = (dgTtI + 1) % dgTt.Length; if (dgTtN < dgTt.Length) dgTtN++;
+    }
     // 环形缓冲取样求 avg/p50/p95/max；n<3 直接报样本不足，不给假分数
     System.Threading.Timer pump;
     // 出一个帧就置忙，画完再放开：Threading.Timer 比 UI 线程快的时候不许把消息队列灌满
@@ -239,6 +253,7 @@ public class DesktopPet : Form
     public static string DgReset()
     {
         dgIvN = 0; dgIvI = 0; dgPmN = 0; dgPmI = 0; dgTickCount = 0;
+        dgLgN = 0; dgLgI = 0; dgTtN = 0; dgTtI = 0;
         return "RESET";
     }
     public static string DiagCmd()
@@ -253,8 +268,15 @@ public class DesktopPet : Form
             double.TryParse(b > 0 ? iv.Substring(a + 4, b - a - 4) : iv.Substring(a + 4), out p50);
         }
         double fps = p50 > 0.1 ? 1000.0 / p50 : 0;
-        return "DIAG|iv(" + iv + ")|paint(" + pm + ")|ticks=" + dgTickCount +
-               "|interval=" + dgIntervalMs + "|fps=" + fps.ToString("F1") + "|ver=" + SyncServer.APP_VER;
+        // 第1类七轮：p95 抖动要归因。若每千帧 gen0 次数明显 >0，说明绘制路径在每帧小分配，
+        // 抖动是 GC 停顿，不是调度——那就不该去改脏矩形。
+        int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        double g0pk = dgTickCount > 0 ? g0 * 1000.0 / dgTickCount : 0;
+        return "DIAG|iv(" + iv + ")|paint(" + pm + ")|logic(" + DgCalc(dgLg, dgLgN, dgLgI) +
+               ")|total(" + DgCalc(dgTt, dgTtN, dgTtI) + ")|ticks=" + dgTickCount +
+               "|interval=" + dgIntervalMs + "|fps=" + fps.ToString("F1") +
+               "|gc=" + g0 + "/" + g1 + "/" + g2 + "|gc0perK=" + g0pk.ToString("F2") +
+               "|ver=" + SyncServer.APP_VER;
     }
     float animLastDt = 0.045f;
     float t = 0f;
@@ -3299,6 +3321,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // anim.Start() 停用：WM_TIMER 上不去 60fps，改由 pump 驱动
         // 2026-11-22 实测 p50=29ms ≈ 两倍 16ms，说明每帧至少漏一个泵点：把泵周期压到 10ms，
         // 用更密的敲门抵消 BeginInvoke 的排队延迟；忙标志仍在，不会把消息队列灌满。
+        // 2026-12-14 第1类七轮 A/B：泵周期 10ms 与 16ms 各跑一轮，真数据说话——
+        //   10ms：iv p50=12.0 p95=21.8，fps 83.3
+        //   16ms：iv p50=29.1 p95=32.3，fps 34.4   ← 更差
+        // 原因：PumpTick 用 busy 丢点，周期一旦贴近目标帧间隔，丢一次就是整整一帧（16→32）。
+        // 周期必须显著小于目标间隔，让被丢的点有下一个就近的敲门机会。所以留 10ms，不要"优化"成 16。
         try { pump = new System.Threading.Timer(PumpTick, null, 10, 10); } catch { }
 
         blinkNextT = 0.9f;
@@ -8229,6 +8256,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
 
     void OnTick(object s, EventArgs e)
     {
+        // 第1类七轮：这一跳整体耗时与纯逻辑耗时各记一本账，paint 另有 DgPaint
+        Stopwatch tkSw = Stopwatch.StartNew();
         if (showTries < 40)
         {
             showTries++;
@@ -8561,6 +8590,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             }
             catch { }
         }
+        DgLogic(tkSw.Elapsed.TotalMilliseconds);
         bool busy = mouseDown || walkTargetX != -999999 || bubbleFrames > 0 || waveTicks > 0
                     || speaking || blinkFrames > 0 || actHold > 0 || moodTicks > 0
                     || runTicks > 0 || walkTicks > 0 || thinkTicks > 0 || edgeStay > 0;
@@ -8573,6 +8603,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         {
             RequestPaint();
         }
+        DgTotal(tkSw.Elapsed.TotalMilliseconds);
     }
 
     bool alphaInit = false;
@@ -13088,7 +13119,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 230;
+    public const int APP_VER = 231;
 
     public static void Start()
     {

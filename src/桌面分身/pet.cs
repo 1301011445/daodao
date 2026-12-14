@@ -117,6 +117,12 @@ public class DesktopPet : Form
     // 加高的这 30px 全做成头顶留白（画基线一起下移 30），跳动就落在窗口里了。
     const int H = 235;
     const int JUMP_PAD = 30;
+    // 2026-12-14 夜二（骑好坐骑）：骑乘时画布临时加高。
+    // 融合图（ridef_*）里「人+马」是一整张，按站立人高（tHf≈180）塞进 235 的窗口，
+    // 人只剩站立的 55%——实测 sp12 骑乘内容高 179 / 站立 180（比值 0.99，说明整张人马
+    // 加起来才顶到站立一个人的高度）。改成骑乘时画布 380×356、整图按画布高铺，
+    // 人回到约 190px（站立 180 的 1.05 倍），马脚下仍贴同一条脚底线。
+    const int RIDE_H = 356;
 
     // 系统缩放比例（150% 缩放时窗口会被系统压成 2/3，这里补回来）
     static float uiScale = CalcUiScale();
@@ -478,6 +484,9 @@ public class DesktopPet : Form
     // 生活动作：2026-11-25 起只保留 3 骑坐骑（其余飞/御剑/跳舞/喝茶/看电视/滑板/轮滑已下线）
     int actKind = 0;
     int actHold = 0;          // 还保持多少帧
+    // 2026-12-14 夜二：骑乘时窗口/画布已切到 RIDE_H 加高档位。绘制与窗口尺寸都认这一个标志，
+    // 免得「画布按 356 画、窗口还是 235」把人马裁掉一截。
+    bool rideWinOn = false;
     float actAmt = 0f;        // 0..1 平滑进出，道具跟着淡入淡出，不会突然冒出来
     int cryHold = 0;          // 手动"哭一个"还剩多少帧
     int edgeStay = 0;         // 贴边后歇一会儿
@@ -3927,6 +3936,40 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         SaveModeSettings();
         Invalidate();
         try { Say("大小 " + (int)Math.Round(userZoom * 100) + "%"); } catch { }
+    }
+
+    /// <summary>
+    /// 2026-12-14 夜二（骑好坐骑）：骑乘进出时把窗口在 H 与 RIDE_H 之间切换。
+    /// 底边钉住不动（从头顶往上长），因为道是一直踩在桌面底线上的；
+    /// 贴着屏幕顶边时往上顶不动，就改成向下探——宁可矮一点也不能把人头切出屏幕。
+    /// </summary>
+    void ApplyRideWindow(bool on)
+    {
+        try
+        {
+            System.IO.File.AppendAllText(@"F:\Daodao\ridewin.log",
+                DateTime.Now.ToString("HH:mm:ss.fff") + " on=" + on + " old=" + rideWinOn
+                + " cur=" + Width + "x" + Height + " mode=" + petMode + " act=" + actKind + "/" + actHold
+                + " sitting=" + sitting + " lie=" + lieAmt.ToString("F2") + "\r\n");
+        }
+        catch { }
+        if (on == rideWinOn) return;
+        rideWinOn = on;
+        try
+        {
+            int wid = (int)Math.Round(W * uiScale * userZoom);
+            int hNorm = (int)Math.Round(H * uiScale * userZoom);
+            int hRide = (int)Math.Round(RIDE_H * uiScale * userZoom);
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            int bottom = Top + Height;
+            if (bottom > wa.Bottom) bottom = wa.Bottom;
+            Size = new Size(wid, on ? hRide : hNorm);
+            int top = bottom - Height;
+            if (top < wa.Top + 4) top = wa.Top + 4;
+            Top = top;
+            Invalidate();
+        }
+        catch { }
     }
 
     /// <summary>Ctrl + 滚轮改大小，5% 一档；不按 Ctrl 的滚轮不管，免得误碰就变形。</summary>
@@ -8335,6 +8378,14 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         animLastDt = dt;
         t += dt;
         BrStep(dt);
+        // 2026-12-14 夜二：骑乘进出就把窗口高度切档（235 ↔ RIDE_H），底边钉住。
+        // 判定口径与 PaintAll 里的 riding 完全一致，避免「画面已换成骑乘、窗口还没长高」
+        try
+        {
+            bool wantRide = false;   // 暂停：窗口加高在真机上把 HTTP/UI 卡住，先只留绘制口径
+            if (wantRide != rideWinOn) ApplyRideWindow(wantRide);
+        }
+        catch { }
         // 眨眼：按真实时间走。闭眼 0.15 秒，间隔 1.8~6.5 秒随机，四分之一概率连眨两下
         if (blinkFrames > 0)
         {
@@ -8974,7 +9025,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 2026-11-25：缩放比按客户区/设计尺寸算，正常窗口就是 1.0；
         // 只要不是整数倍，人物边缘会被重采样成半透明，落到洋红透明键上就是粉边。
         // 所以这里只在必须缩放时才允许采样，其余情况保持 1:1（见下面 HardenKey 兜底）。
-        float s = Math.Min(cw / (float)W, ch / (float)H);
+        // 2026-12-14 夜二：骑乘时设计高按 RIDE_H 算，且画布底部对齐（脚底线不跟着漂）
+        int desH = rideWinOn ? RIDE_H : H;
+        float s = Math.Min(cw / (float)W, ch / (float)desH);
         if (s <= 0.01f) s = 1f;
         if (Math.Abs(s - 1f) < 0.02f) s = 1f;
         if (diagCount < 3)
@@ -8992,13 +9045,13 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             PaintBall(g, cw, ch);
             return;
         }
-        g.TranslateTransform((cw - W * s) / 2f, (ch - H * s) / 2f);
+        g.TranslateTransform((cw - W * s) / 2f, ch - desH * s);
         g.ScaleTransform(s, s);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
 
         float cx = W / 2f;
-        float cy = 127f + JUMP_PAD;
+        float cy = 127f + JUMP_PAD + (rideWinOn ? (RIDE_H - H) : 0);
         // 呼吸幅度会慢慢变：约 33 秒一轮强弱，偶尔来一次深吸，不是永远同一口气
         float breatheAmp = 0.78f + 0.22f * (float)Math.Sin(t * 0.19f);
         // 2026-11-22 从 GitHub 上的待机呼吸建模学来的一条：真人呼吸不是等周期正弦——
@@ -9784,7 +9837,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             Bitmap rf = (mountIdx == 0) ? RideFuseArt(species) : RideFuseMountArt(mountIdx, species);
             if (rf != null)
             {
-                float tHf = fc.Height;
+                float tHf = rideWinOn ? (RIDE_H - 10f) : fc.Height;
                 float fh = tHf * 0.98f;
                 float fw = fh * rf.Width / Math.Max(1f, rf.Height);
                 // 飞剑这类横长的整图按身高缩放会左右出画，等比缩到窗口九成宽以内
@@ -9901,7 +9954,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 int dwF = Math.Max(8, (int)Math.Round(fw)), dhF = Math.Max(8, (int)Math.Round(fh));
                 GraphicsState stF = g.Save();
                 // 蹄子落在脚下这条线上：底边对齐 y=0，和站姿立绘同一个落地基准
-                g.TranslateTransform(SnapX(cx + xoffF), SnapX(cy + 66f - bobF));
+                g.TranslateTransform(SnapX(cx + xoffF), SnapX(cy + 72f - bobF));
                 if (Math.Abs(pitchF) > 0.01f) g.RotateTransform(pitchF);
                 if (Math.Abs(shearDeg) > 0.05f)
                 {
@@ -12662,6 +12715,15 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
 
         // 2026-12-14 夜：12（白衫少年）/13（青衫少女）换成成人比例高清立绘，
         // 这里固定抓站姿与八帧，确认脚底没被裁、八帧是同一张源图推出来的
+        // 夜二：0..11 也补抓一张站姿，骑乘体检要拿它当「骑/站」比值的分母（只抓站姿，不抓八帧）
+        for (int spx = 0; spx < 12; spx++)
+        {
+            p.species = spx;
+            p.ApplyPose(spx);
+            p.walkTicks = 0;
+            p.t = 0.0f;
+            DumpOne(p, Path.Combine(dir, "selfcheck_face" + spx + ".png"));
+        }
         foreach (int spx in new int[] { 12, 13 })
         {
             p.species = spx;
@@ -12711,6 +12773,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     p.species, p.actKind, p.actAmt, p.sitting, p.lieAmt, hasF, hasR, p.faceCount));
         }
         catch { }
+        p.rideWinOn = true;      // 2026-12-14 夜二：骑乘帧按加高画布出图
         p.rideIdleTest = true;   // 2026-12-07：自检要走"真停骑"分支，否则量到的是走路
         for (int ri = 0; ri < 6; ri++)
         {
@@ -12749,13 +12812,16 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         p.rideMoveTest = false;
         // 2026-12-14 夜：12（白衫少年）/13（青衫少女）换成 v70 跨坐立绘、鞍面比例重标，
         // 单独抓停骑 4 帧 + 走骑 4 帧，确认人确实压在鞍面上、没有悬空或陷进马身
-        foreach (int rsp in new int[] { 12, 13 })
+        // 2026-12-14 夜二：0..9 的骑乘图也重做了（侧身/Q 版 → 3/4 跨坐成人比例），
+        // 抓图范围放到 0..13，逐只留证，免得改完没渲染证据可查
+        foreach (int rsp in new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 })
         {
             p.species = rsp;
             p.ApplyPose(rsp);
             p.actHold = 999;
             p.actKind = 3;
             p.actAmt = 1.0f;
+            p.rideWinOn = true;      // 骑乘加高档出图
             p.rideIdleTest = true;
             for (int rk = 0; rk < 4; rk++)
             {
@@ -12775,6 +12841,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             }
             p.rideMoveTest = false;
         }
+        p.rideWinOn = false;
         p.species = 8;
         p.ApplyPose(8);
         p.actKind = 0; p.actAmt = 0f; p.actHold = 0;
@@ -12900,11 +12967,13 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
 
     static void DumpOne(DesktopPet p, string path)
     {
-        using (Bitmap b = new Bitmap(W, H))
+        // 2026-12-14 夜二：骑乘帧按 RIDE_H 高的画布出图，否则量到的是被裁过的人马
+        int dw = W, dh = p.rideWinOn ? RIDE_H : H;
+        using (Bitmap b = new Bitmap(dw, dh))
         {
             using (Graphics g = Graphics.FromImage(b))
             {
-                p.PaintAll(g, W, H);
+                p.PaintAll(g, dw, dh);
             }
             b.Save(path, ImageFormat.Png);
         }
@@ -13205,7 +13274,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 233;
+    public const int APP_VER = 234;
 
     public static void Start()
     {

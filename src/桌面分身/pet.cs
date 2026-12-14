@@ -4916,6 +4916,46 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         try { sapiWavSp.SelectVoice(want); } catch { }
     }
 
+    // v228.1 修：复用同一个合成器连续 SetOutputToWaveFile/Speak 时，第二句会产出 0 字节
+    // （实测 seg1531399459.wav = 0 B → WavPcmOf 拿到 null → 整条退回 edge，请求卡 40 秒）。
+    // 现在每句写完都验文件大小，坏了就把合成器换新的重试一次，仍坏才判失败。
+    static bool SpeakToWave(string text, int rate, string voice, string path)
+    {
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                if (attempt == 0 && sapiWavSp != null)
+                {
+                    sapiWavSp.Rate = rate;
+                    sapiWavSp.SetOutputToWaveFile(path);
+                    sapiWavSp.Speak(text);
+                    sapiWavSp.SetOutputToNull();
+                }
+                else
+                {
+                    string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
+                    using (System.Speech.Synthesis.SpeechSynthesizer sp = new System.Speech.Synthesis.SpeechSynthesizer())
+                    {
+                        try { sp.SelectVoice(want); } catch { }
+                        sp.Rate = rate;
+                        sp.SetOutputToWaveFile(path);
+                        sp.Speak(text);
+                        sp.SetOutputToNull();
+                    }
+                }
+            }
+            catch { }
+            try
+            {
+                if (File.Exists(path) && new FileInfo(path).Length > 1024) return true;
+            }
+            catch { }
+            try { if (File.Exists(path)) File.Delete(path); } catch { }
+        }
+        return false;
+    }
+
     // v228：按标点切小句，单句最长 14 字（SAPI 一句越长越慢，切开后每句都快）
     static string[] SplitClauses(string t, int max)
     {
@@ -4992,15 +5032,13 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
             string[] cs = SplitClauses(t2, 14);
             if (cs.Length == 0) return "";
-            lock (sapiWavLock)
+            if (!System.Threading.Monitor.TryEnter(sapiWavLock, 25000)) return "";   // v228.1 防一句卡死把后续请求全堵在锁上
+            try
             {
                 EnsureSapi(voice);
                 if (cs.Length <= 1)
                 {
-                    sapiWavSp.Rate = ttsRate;
-                    sapiWavSp.SetOutputToWaveFile(wav);
-                    sapiWavSp.Speak(t2);
-                    sapiWavSp.SetOutputToNull();
+                    if (!SpeakToWave(t2, ttsRate, voice, wav)) return "";
                 }
                 else
                 {
@@ -5008,13 +5046,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     int oRate = 0, oCh = 0, oBits = 0;
                     for (int i = 0; i < cs.Length; i++)
                     {
-                        sapiWavSp.Rate = cs[i].Length <= 6 ? 1 : 0;
-                        string cp = Path.Combine(dir, "seg" + Math.Abs((cs[i] + "|" + (voice == null ? "" : voice) + "|r" + sapiWavSp.Rate).GetHashCode()).ToString() + ".wav");
+                        int rr = cs[i].Length <= 6 ? 1 : 0;
+                        sapiWavSp.Rate = rr;
+                        string cp = Path.Combine(dir, "seg" + Math.Abs((cs[i] + "|" + (voice == null ? "" : voice) + "|r" + rr).GetHashCode()).ToString() + ".wav");
                         if (!(File.Exists(cp) && new FileInfo(cp).Length > 1024))
                         {
-                            sapiWavSp.SetOutputToWaveFile(cp);
-                            sapiWavSp.Speak(cs[i]);
-                            sapiWavSp.SetOutputToNull();
+                            if (!SpeakToWave(cs[i], rr, voice, cp)) return "";
                         }
                         byte[] cb = File.ReadAllBytes(cp);
                         int r2, ch2, b2;
@@ -5049,6 +5086,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     }
                 }
             }
+            finally { System.Threading.Monitor.Exit(sapiWavLock); }
             return File.Exists(wav) && new FileInfo(wav).Length > 2048 ? wav : "";
         }
         catch { return ""; }

@@ -536,7 +536,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   // 步幅是量的八帧脚底中心极差占素材高的比例（tools\形象\_measure_stride.py）：
   // 6 号 1.69%（腿几乎不动）、8 号 9.11%、10 号 3.68%。6 号那套素材本身不迈步，靠改代码救不了，已登记重出。
   var walkPhaseD = 0, walkPhaseD2 = 0;
-  var WALK_STRIDE = { 6: 0.0169, 8: 0.0911, 10: 0.0368 };
+  var WALK_STRIDE = { 6: 0.0169, 8: 0.0911, 10: 0.0950 };
   var WALK_CYC_LO = 0.7, WALK_CYC_HI = 3.8;      // 循环/秒（一循环=两步；上限防"抽筋"，下限防"放慢镜头"）
   function walkCycPerSec(sp, spd) {
     var two = (WALK_STRIDE[sp] || 0.06) * 2 * TARGET_H;
@@ -1737,7 +1737,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER='238';
+  var HTML_VER='240';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;
@@ -3174,6 +3174,9 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
 
 </body>
 </html>
+
+
+
 
 
 

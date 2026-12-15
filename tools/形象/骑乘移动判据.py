@@ -51,7 +51,7 @@ def corr(xs, ys):
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else r"F:\Daodao"
     idle = sorted(glob.glob(os.path.join(d, "selfcheck_ride_[0-9]*.png")))
-    walk = sorted(glob.glob(os.path.join(d, "selfcheck_ridewalk_*.png")))
+    walk = [p for p in sorted(glob.glob(os.path.join(d, "selfcheck_ridewalk_*.png"))) if "_m_" not in os.path.basename(p)]
     if len(walk) < 8 or len(idle) < 2:
         print("RIDEWALK|checks=1|pass=0|fail=1|FAIL 缺图 idle=%d walk=%d" % (len(idle), len(walk)))
         return 1

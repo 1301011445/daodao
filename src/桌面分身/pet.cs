@@ -9927,17 +9927,19 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 // 但下压量只留三成走位移（全量会让蹄子陷到地面线下 2px 以上，判据直接判穿地），
                 // 其余交给下面的 sxF/syF 压扁，体积守恒、看着仍是踩实了。
                 float shockR = tHf * 0.012f * (0.35f + 0.65f * liveR) * trotW;
-                bobF -= shockR * 0.30f * rideImpulse;
+                // 2026-12-15（动作优化）：落蹄下压只走压扁，不走位移。实测支撑相 3 帧底边比停骑基准线低 3~4px，
+                // 判据判成"穿地 +4px、接地帧 0%"。位移归零后支撑相正好压在基准线上，重量感交给 syF 压扁。
+                bobF -= shockR * 0.0f * rideImpulse;
                 // 俯仰故意跟起伏错开 1.15 弧度：落蹄抬头、腾空回正，两条曲线不同步才像活的
                 // 停骑不加整体俯仰：绕蹄线转 2.6°，这幅 160px 宽的图底角会跟着上下 ±4px，
                 // 截图里就是蹄子离地，反而不像站着。停骑的活气全交给 syF 呼吸 + 剪切 + 上身延迟 + 点头
-                float pitchF = (float)Math.Sin(ridePhase - 1.15f) * 4.6f * liveR * trotW;
+                float pitchF = (float)Math.Sin(ridePhase - 1.15f) * 2.4f * liveR * trotW;   // 2026-12-15：4.6°→2.4°，绕蹄线转会让底角下探 3~4px 造成"穿地 +4px"
                 // 前后错位：蹄子钉在线上、身子却往前冲，给 ±1.1% 身高的反向位移
                 float xoffF = -(float)Math.Cos(ridePhase) * tHf * 0.011f * liveR * trotW
                             + (float)Math.Sin(t * 1.3f) * tHf * 0.003f * idleR;
                 // 剪切：整张图绕蹄线做前后倾，越往上摆得越多。单张立绘的腿不会自己迈，
                 // 靠这一下"上下身不同步的倾摆"做出跨步的轮廓变化，比单纯上下颠像马在走
-                float shearDeg = (float)Math.Cos(ridePhase - 0.35f) * 4.2f * liveR * trotW
+                float shearDeg = (float)Math.Cos(ridePhase - 0.35f) * 2.4f * liveR * trotW   // 2026-12-15：4.2°→2.4°，同上，留轮廓变化不越地线
                                + (float)Math.Cos(t * 1.7f - 0.35f) * 3.0f * idleR;
                 // 压弹：腾空拉长、落地压扁，绕蹄线缩放，不做整图裁切
                 float sxF = 1f - (EaseOutCubic(rise) - 0.5f) * 0.045f * liveR * trotW;
@@ -13285,7 +13287,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 238;
+    public const int APP_VER = 240;
 
     public static void Start()
     {
@@ -13998,6 +14000,10 @@ static class SyncServer
         return ls.Count + ks.Count + ms.Count;
     }
 }
+
+
+
+
 
 
 

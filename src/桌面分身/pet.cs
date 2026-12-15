@@ -283,6 +283,7 @@ public class DesktopPet : Form
                "|interval=" + dgIntervalMs + "|fps=" + fps.ToString("F1") +
                "|gc=" + g0 + "/" + g1 + "/" + g2 + "|gc0perK=" + g0pk.ToString("F2") +
                "|hop=" + hopCmdCount + "/" + hopAutoCount +
+               "|ai=" + aiCalls + "/" + aiHits + "/" + aiFails +
                "|ver=" + SyncServer.APP_VER;
     }
     // Q-271 第一步：内存只读数不动绘制。
@@ -7814,6 +7815,9 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     string apiKeyCache = null;
     List<string> chatHistory = new List<string>();
     bool aiBusy = false;
+    // 2026-12-15：最近一次 POST 的 HTTP 状态码，0 表示网络层没拿到响应。
+    // 只有限流/超时/网络这三类才值得换下一档模型，鉴权错、参数错换模型也没用。
+    int lastAIErr = 0;
 
     string LoadApiKey()
     {
@@ -7873,6 +7877,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         EnsureTls();
         string k = LoadApiKey();
         if (k.Length < 20) return null;
+        lastAIErr = 0;
         for (int attempt = 0; attempt < 2; attempt++)
         try
         {
@@ -7881,8 +7886,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             req.Method = "POST";
             req.ContentType = "application/json";
             req.Headers.Add("Authorization", "Bearer " + k);
-            req.Timeout = 45000;
-            req.ReadWriteTimeout = 45000;
+            req.Timeout = 14000;
+            req.ReadWriteTimeout = 14000;
             req.ContentLength = data.Length;
             try
             {
@@ -7957,9 +7962,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     new UTF8Encoding(false));
             }
             catch { }
+            lastAIErr = sc;
             if (attempt == 0 && (sc == 429 || sc == 408 || sc == 503 || sc == 0))
             {
-                System.Threading.Thread.Sleep(1400);
+                System.Threading.Thread.Sleep(600);
                 continue;
             }
             return null;
@@ -7968,18 +7974,40 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         return null;
     }
 
-    string AskAI(string q)
+    // ==== 模型层收成一处（2026-12-15）====
+    // 原来 AskAI / AskAct 各手拼一遍 JSON，两段几乎一模一样；同一句话问两遍就发两单。
+    // 现在统一走 AskModel：拼一次 body、按 glm-4-flash → 4.7-flash → 4-air 依次试、
+    // 90 秒内同一问法直接吃缓存。aiCalls/aiHits 计数留给自检看省了多少单。
+    const string SYS_CHAT = "你是「道」，住在这位老师电脑里的桌面小分身。主人是一位农村初中数学老师，平时说话直接。"
+        + "你回答要口语化、亲切、简短，一般控制在120字以内，像熟人聊天。"
+        + "不要自称AI、模型、助手，不要用“作为一个AI”这类说法。"
+        + "不知道就直说不知道，别编。";
+
+    // 动作表压成一行：动作名 + 触发词。旧版每个动作写成一句“说X就挑Y”，
+    // 系统提示词 900 多字；压完 300 出头，同一句话少烧一半输入 token。
+    const string SYS_ACT = "你是「道」，住在这位农村初中数学老师电脑里的桌面小分身。"
+        + "一句话进来，你要同时定三件：say 回一句什么、act 做什么动作、mood 心情(1-8，平常1)。"
+        + "口语、像熟人，不要自称AI或助手，不要客套；说“翻译/英文怎么说/这句什么意思”时 act=none、say 只给译文。"
+        + "act 只能取一个：none(默认) poem诗 sing歌 english英语 story故事 joke笑话 novel老书 learn学新东西 "
+        + "fly飞 sword御剑 ride骑 dance跳舞 tea喝口热的 tv看电视 skate滑板 roller轮滑 lie躺睡 cry难受 walk走走 "
+        + "wake起床 wallpaper壁纸 brief电脑状态 status自检 memory记忆。主人没提具体动作就 none。"
+        + "只输出一行 JSON，不要解释、不要代码块：{\"act\":\"动作\",\"say\":\"台词\",\"mood\":1}";
+
+    static readonly string[] AIMODELS = { "glm-4-flash", "glm-4.7-flash", "glm-4-air" };
+    // 2026-12-15 实测：4.7-flash 与 4-air 在当前这把钥匙上直接回 429（217ms 就拒），
+    // 每次失败还要白烧一单。所以给每档记一个冷却期：被限流就 5 分钟内不再试它。
+    static double[] modelCoolUntil = new double[3];
+    const int AI_COOL_SEC = 300;
+    const int AI_TTL_SEC = 90;
+    Dictionary<string, string> aiCache = new Dictionary<string, string>();
+    Dictionary<string, double> aiCacheAt = new Dictionary<string, double>();
+    static int aiCalls = 0, aiHits = 0, aiFails = 0;
+
+    string BuildBody(string model, string sys, double temp, int maxTok, int keepHist, string q)
     {
-        string k = LoadApiKey();
-        if (k.Length < 20) return null;
         StringBuilder bs = new StringBuilder();
-        bs.Append("{\"model\":\"glm-4-flash\",\"messages\":[{\"role\":\"system\",\"content\":");
-        bs.Append(JStr("你是「道」，住在这位老师电脑里的桌面小分身。主人是一位农村初中数学老师，平时说话直接。"
-            + "你回答要口语化、亲切、简短，一般控制在120字以内，像熟人聊天。"
-            + "不要自称AI、模型、助手，不要用“作为一个AI”这类说法。"
-            + "不知道就直说不知道，别编。"));
-        bs.Append("}");
-        int start = Math.Max(0, chatHistory.Count - 6);
+        bs.Append("{\"model\":\"").Append(model).Append("\",\"messages\":[{\"role\":\"system\",\"content\":").Append(JStr(sys)).Append("}");
+        int start = Math.Max(0, chatHistory.Count - keepHist);
         for (int i = start; i < chatHistory.Count; i++)
         {
             string line = chatHistory[i];
@@ -7989,16 +8017,55 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             bs.Append(",{\"role\":\"").Append(role).Append("\",\"content\":").Append(JStr(content)).Append("}");
         }
         bs.Append(",{\"role\":\"user\",\"content\":").Append(JStr(q)).Append("}]");
-        bs.Append(",\"temperature\":0.7,\"max_tokens\":700}");
-        string r = PostAI(bs.ToString());
-        if (r == null) r = PostAI(bs.ToString().Replace("glm-4-flash", "glm-4.7-flash"));
-        if (r != null)
+        bs.Append(",\"temperature\":").Append(temp.ToString("0.0")).Append(",\"max_tokens\":").Append(maxTok).Append("}");
+        return bs.ToString();
+    }
+
+    string AskModel(string sys, string q, double temp, int maxTok, int keepHist)
+    {
+        string key = maxTok + "|" + q;
+        double now = Environment.TickCount / 1000.0;
+        string hit;
+        if (aiCache.TryGetValue(key, out hit) && now - aiCacheAt[key] < AI_TTL_SEC)
         {
-            chatHistory.Add("我：" + q);
-            chatHistory.Add("助手：" + r);
-            if (chatHistory.Count > 24) chatHistory.RemoveRange(0, chatHistory.Count - 24);
+            aiHits++;
+            try { File.AppendAllText(Path.Combine(AppDir(), "AI日志.txt"), DateTime.Now.ToString("HH:mm:ss") + " CACHE hit " + q + "\r\n", new UTF8Encoding(false)); } catch { }
+            return hit;
         }
-        return r;
+        for (int i = 0; i < AIMODELS.Length; i++)
+        {
+            if (Environment.TickCount / 1000.0 < modelCoolUntil[i]) continue;   // 冷却中，不再白烧一单
+            aiCalls++;
+            string r = PostAI(BuildBody(AIMODELS[i], sys, temp, maxTok, keepHist, q));
+            if (r != null)
+            {
+                aiCache[key] = r;
+                aiCacheAt[key] = Environment.TickCount / 1000.0;
+                if (aiCache.Count > 80) TrimCache();
+                chatHistory.Add("我：" + q);
+                chatHistory.Add("助手：" + r);
+                if (chatHistory.Count > 24) chatHistory.RemoveRange(0, chatHistory.Count - 24);
+                return r;
+            }
+            if (lastAIErr == 429) modelCoolUntil[i] = Environment.TickCount / 1000.0 + AI_COOL_SEC;
+            // 只有限流 / 超时 / 网络层失败才换下一档；其它错误换模型也是白费一单
+            if (lastAIErr != 429 && lastAIErr != 408 && lastAIErr != 503 && lastAIErr != 0) break;
+        }
+        aiFails++;
+        return null;
+    }
+
+    void TrimCache()
+    {
+        List<string> keys = new List<string>(aiCache.Keys);
+        keys.Sort(delegate(string a, string b) { return aiCacheAt[a].CompareTo(aiCacheAt[b]); });
+        int half = keys.Count / 2;
+        for (int i = 0; i < half; i++) { aiCache.Remove(keys[i]); aiCacheAt.Remove(keys[i]); }
+    }
+
+    string AskAI(string q)
+    {
+        return AskModel(SYS_CHAT, q, 0.7, 700, 6);
     }
 
     // 能自己办的事，不麻烦大脑
@@ -8136,52 +8203,33 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         catch { }
     }
 
-    // 让大脑当导演：一句话进来，它决定"说什么"和"做什么动作"，一次给完
+    // 模型说 none 的时候，本地按关键字兜一个动作（2026-12-15）。
+    // 顺序有讲究：先具体后笼统，别让“听个故事”被“听”抢走。
+    string GuessActLocal(string t)
+    {
+        if (t == null) return "none";
+        if (t.IndexOf("笑话") >= 0 || t.IndexOf("逗") >= 0) return "joke";
+        if (t.IndexOf("御剑") >= 0) return "sword";
+        if (t.IndexOf("诗") >= 0) return "poem";
+        if (t.IndexOf("故事") >= 0) return "story";
+        if (t.IndexOf("老书") >= 0 || t.IndexOf("古书") >= 0) return "novel";
+        if (t.IndexOf("英语") >= 0 || t.IndexOf("英文") >= 0) return "english";
+        if (t.IndexOf("歌") >= 0 || t.IndexOf("唱") >= 0) return "sing";
+        if (t.IndexOf("睡") >= 0 || t.IndexOf("困") >= 0 || t.IndexOf("躺") >= 0) return "lie";
+        if (t.IndexOf("茶") >= 0 || t.IndexOf("累") >= 0 || t.IndexOf("歇") >= 0) return "tea";
+        if (t.IndexOf("电视") >= 0 || t.IndexOf("看片") >= 0 || t.IndexOf("节目") >= 0) return "tv";
+        if (t.IndexOf("骑") >= 0) return "ride";
+        if (t.IndexOf("舞") >= 0) return "dance";
+        if (t.IndexOf("走走") >= 0 || t.IndexOf("散步") >= 0) return "walk";
+        if (t.IndexOf("学点") >= 0 || t.IndexOf("学个") >= 0) return "learn";
+        return "none";
+    }
+
+    // 让大脑当导演：一句话进来，它决定“说什么”和“做什么动作”，一次给完。
+    // 提示词在 SYS_ACT，历史/温度/token 上限统一由 AskModel 收口
     string AskAct(string q)
     {
-        string k = LoadApiKey();
-        if (k.Length < 20) return null;
-        StringBuilder bs = new StringBuilder();
-        bs.Append("{\"model\":\"glm-4-flash\",\"messages\":[{\"role\":\"system\",\"content\":");
-        bs.Append(JStr("你是「道」，住在这位农村初中数学老师电脑里的桌面小分身。"
-            + "主人说一句话，你要同时决定两件事：回一句什么，做一个什么动作。"
-            + "台词按需要长短，一般二十来个字，要说清就多说两句，口语，像熟人聊天，不要自称AI或助手，不要客套。"
-            + "主人说“翻译”“英文怎么说”“这句什么意思”的时候，act 给 none，say 直接给译文——中文翻英文、英文翻中文都行，只给译文，别讲语法。"
-            + LearnedBrief()
-            + "只输出一行 JSON，不要解释、不要代码块、不要多余的字："
-            + "{\"act\":\"动作\",\"say\":\"台词\",\"mood\":1}"
-            + " 动作只能从这些里挑一个：none, poem, sing, english, story, joke, novel, "
-            + "fly, sword, ride, dance, tea, tv, skate, roller, lie, cry, walk, wake, "
-            + "learn, wallpaper, brief, status, memory。"
-            + "主人没提具体动作就写 none。mood 取 1 到 8，平常给 1。"
-            + "挑动作按这个取向来：说电视、看片、节目、想安静看点什么 → tv；"
-            + "说困、想睡、躺一会儿 → lie；说累、想喝口热的、歇歇 → tea；"
-            + "想听故事、随便讲讲 → story；想听笑话、逗逗我 → joke；想听老书 → novel；"
-            + "想听诗、背诗 → poem；想听歌、唱一个 → sing；想学英语、练口语 → english；"
-            + "想看新东西、学点东西 → learn；说飞、赶紧过去 → fly；说御剑 → sword；"
-            + "说骑、骑马 → ride；说跳舞、动一动 → dance；说滑板 → skate；说轮滑 → roller；"
-            + "说心里难受、想哭 → cry；说出去走走 → walk。"));
-        bs.Append("}");
-        int start = Math.Max(0, chatHistory.Count - 8);
-        for (int i = start; i < chatHistory.Count; i++)
-        {
-            string line = chatHistory[i];
-            string role = line.StartsWith("助手：") ? "assistant" : "user";
-            int col = line.IndexOf("：");
-            string content = col >= 0 ? line.Substring(col + 1) : line;
-            bs.Append(",{\"role\":\"").Append(role).Append("\",\"content\":").Append(JStr(content)).Append("}");
-        }
-        bs.Append(",{\"role\":\"user\",\"content\":").Append(JStr(q)).Append("}]");
-        bs.Append(",\"temperature\":0.5,\"max_tokens\":300}");
-        string r = PostAI(bs.ToString());
-        if (r == null) r = PostAI(bs.ToString().Replace("glm-4-flash", "glm-4.7-flash"));
-        if (r != null)
-        {
-            chatHistory.Add("我：" + q);
-            chatHistory.Add("助手：" + r);
-            if (chatHistory.Count > 24) chatHistory.RemoveRange(0, chatHistory.Count - 24);
-        }
-        return r;
+        return AskModel(SYS_ACT + LearnedBrief(), q, 0.5, 300, 8);
     }
 
     // 大脑定了动作，这里真去做。讲那几样自己会开口，就不再叠一句
@@ -8253,6 +8301,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 {
                     aiBusy = false;
                     if (mood > 0 && mood <= 8) { moodKind = mood; moodTicks = 60; }
+                    // 模型挑 none，可话里已经把动作点明了：本地再兜一层。
+                    // 提示词压短之后这一步更必要——既不白烧一单，也不会回“没想明白”。
+                    if (act == null || act.Length == 0 || act.Equals("none", StringComparison.OrdinalIgnoreCase))
+                        act = GuessActLocal(q);
                     bool did = false;
                     if (act != null && act.Length > 0 && !act.Equals("none", StringComparison.OrdinalIgnoreCase))
                     {

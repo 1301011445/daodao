@@ -331,3 +331,9 @@
 [2026-12-15 09:05] 第2类首学（Chromium / Skia 合成与采样）| 已学 | 判据 tools\界面\合成判据.py C1-C9，真跑 COMPOSE|n=9|pass=8|fail=0|warn=1|PASS（改前 6/9：C7 C8 FAIL）| 来源 5（Skia SkCanvas.cpp / SkSamplingOptions.h / MDN imageSmoothingQuality / MS Learn SKSamplingOptions / Chromium how_cc_works）| 落地：dao.html imageSmoothingQuality='high'（L694）+ 两端条带源矩形取整（pet.cs L10462、dao.html L1192）；exe 56,950,784 B / apk 64,872,297 B（vc235/vn2.35）/ 两页 finished / 线上 data-ver=235，自检全 OK；paint avg 1.2→1.4ms、fps 89.3→90.9 | 文档 乐谱学习_第2类_合成与采样.md | 归档 39 类 缺口 0 | 下一轮 第3类（Live2D/Spine 分层与形变）
 2026-12-15 复现（+21 天·第3类）：tools\形象\蒙皮判据.py 5/5 PASS（S1 ΣrigW=3.76、S3 条带相邻差 1.53px≤1.6、S4 stripH=3.92、S5 相位差 0.60rad）→ 复现通过；同轮跑到回归两处：tools\形象\骑乘移动判据.py 1/5 PASS（接地帧 0%、穿地 +4px、抬升 204px、头顶-蹄线相关 0.43）、tools\形象\走路步幅判据.py 4/14 PASS（Q-263）→ 已挂待优化，不算复现失败
 2026-12-15 歌词学习（第八轮 3 首）：《一生所爱》主歌怀来辙→副歌转灰堆（转韵在副歌首句）/《恋曲1990》中东辙（ing）/《牡丹亭·皂罗袍》言前辙（一支到底不转韵）；可落地：①副歌首句用 ≤11 字让步短句并先把韵脚押住（改《归途的月光》L6）②主歌每段 ≥1 句 AA 叠字起句（新增可脚本判据）③同一支曲内辙数=1、转韵只许在主歌→副歌边界（接 L5 首尾复现）
+
+[2026-12-15 第3类五轮·骑乘四腿相位]
+- 判据 tools\形象\骑乘相位判据.py 5 条：RIDEPH|checks=5|pass=4|fail=1|FAIL（R5 四腿各自相位不过：独立相位量 0 个）
+- R1 里程推相位 PASS｜R2 冲击 0.012 身高+Exp(-20dt) PASS｜R3 bobF-=shockR*0.0 PASS｜R4 俯仰剪切 2.4°/2.4° PASS
+- 卡点：坐骑是人马一体位图，无分层可挂第二套相位；已登记问题库 key=rideph:legphase
+- 文档：F:\Daodao\乐谱学习_第3类五轮_骑乘四腿相位.md

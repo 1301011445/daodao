@@ -10008,14 +10008,21 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 if (mtC != null) mDx = mh2 * (mtC.Width / (float)Math.Max(1, mtC.Height)) * MOUNT_DX_D[mIdx];
                 float saddle = mTop + mh2 * MOUNT_SEAT_D[mIdx];   // 鞍面按坐骑各自标定
                 // 兽形坐骑露腰以上的部分要更"实"一些，人放大到 0.95 马高；云/剑/鹤维持 0.86
+                // 2026-12-15：木马档 0.95→0.86。新跨坐立绘腿张得更开，0.95 时两侧大腿会
+                // 从马脖子两侧伸出来，切口也正好压在马鬃上方；缩到 0.86 才整个坐进马背。
                 bool beast0 = (mountIdx == 2 || mountIdx == 4);
-                float rh = mh2 * (mountIdx == 2 ? 0.95f : (mountIdx == 4 ? 0.80f : 0.86f));
+                float rh = mh2 * (mountIdx == 2 ? 0.86f : (mountIdx == 4 ? 0.80f : 0.86f));
                 float rw = rh * rd.Width / Math.Max(1f, rd.Height);
                 // 兽形坐骑（木马/小鹿）只露腰以上：腰线正好压在坐骑背线上，
                 // 腿整段交给坐骑身子挡住，不会再有"腿垂在马脖子前面"。
                 bool beast = beast0;
                 float waistR = 0.47f;
-                float seatR = beast ? waistR : RIDE_SEAT[(species >= 0 && species < 14) ? species : 0];
+                // 2026-12-15：腰线不再全形象写死 0.47。12/13 换成跨坐立绘后臀点在 0.53/0.55，
+                // 还按 0.47 裁就会从大腿中间横切一刀、切口露在马背上方（--dumpride 12 2 可见）。
+                // 每个形象用自己的胯点：有 RIDE_SEAT 的用它，其余沿用 0.47。
+                int spiW = (species >= 0 && species < 14) ? species : 0;
+                if (RIDE_SEAT[spiW] > 0.5f) waistR = RIDE_SEAT[spiW];
+                float seatR = beast ? waistR : RIDE_SEAT[spiW];
                 float rTop = saddle - rh * seatR + (beast ? 0f : rh * 0.05f);
                 float bobbing = (float)Math.Sin(t * 6.4f) * tH * 0.010f;
                 int dwR = Math.Max(8, (int)Math.Round(rw)), dhR = Math.Max(8, (int)Math.Round(rh));
@@ -10030,7 +10037,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                 DrawActProps(g, fc.Width, tH, true);
                 // 腿只在鞍线以上露出（大腿压住鞍），鞍线以下交给坐骑的背——通用立绘是站姿，
                 // 整幅画上去必然是"站在坐骑前面"。裁到鞍线略下 10% 就是跨坐。
-                float cutFrac = beast ? (waistR + 0.03f) : 1f;
+                float cutFrac = beast ? (waistR + 0.10f) : 1f;   // 0.03 太浅：切口只比鞍线低 3% 身高，还露在马背上；0.10 才沉进马身
                 if (cutFrac > 1f) cutFrac = 1f;
                 if (cutFrac < 0.25f) cutFrac = 0.25f;
                 int rxR = (int)Math.Round(-rw / 2f + mDx);
@@ -13987,4 +13994,5 @@ static class SyncServer
         return ls.Count + ks.Count + ms.Count;
     }
 }
+
 

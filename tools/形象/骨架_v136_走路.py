@@ -81,7 +81,11 @@ def warp_frame(base, bob, split, dx=0.0):
     return Image.fromarray(out)
 
 
-def make_strip(sp, apply=False):
+def make_strip(sp, apply=False, bob_px=None, split_min=None, split_px=None, step_px=None):
+    bobP = BOB_PX if bob_px is None else bob_px
+    sMin = SPLIT_MIN if split_min is None else split_min
+    sPx = SPLIT_PX if split_px is None else split_px
+    stPx = STEP_PX if step_px is None else step_px
     p = os.path.join(APK, 'stand_%d.png' % sp)
     if not os.path.exists(p):
         print('SKIP sp%d 无 stand' % sp)
@@ -89,10 +93,10 @@ def make_strip(sp, apply=False):
     base = Image.open(p).convert('RGBA')
     frames = []
     for i in range(8):
-        bob = -BOB_PX * np.sin(2 * np.pi * 2 * i / 8)          # 负=上移
+        bob = -bobP * np.sin(2 * np.pi * 2 * i / 8)          # 负=上移
         # 每一帧都保持分开（最小 3px），contact 帧最宽：8 帧都有两簇，不会出现并拢↔分开的跳变
-        split = SPLIT_MIN + SPLIT_PX * abs(np.cos(2 * np.pi * 2 * i / 8))
-        dx = STEP_PX * np.sin(2 * np.pi * i / 8)   # 一个循环 8 帧，脚整体前后各走 STEP_PX → 步幅 2*STEP
+        split = sMin + sPx * abs(np.cos(2 * np.pi * 2 * i / 8))
+        dx = stPx * np.sin(2 * np.pi * i / 8)   # 一个循环 8 帧，脚整体前后各走 STEP_PX → 步幅 2*STEP
         fr = warp_frame(base, bob, split, dx)
         frames.append(fr)
     strip = Image.new('RGBA', (W * 8, H), (0, 0, 0, 0))
@@ -116,12 +120,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sp', nargs='+', type=int, required=True)
     ap.add_argument('--apply', action='store_true')
+    ap.add_argument('--bob', type=float, default=None)
+    ap.add_argument('--split-min', type=float, default=None)
+    ap.add_argument('--split', type=float, default=None)
+    ap.add_argument('--step', type=float, default=None)
     args = ap.parse_args()
     ok = 0
     for sp in args.sp:
-        ok += 1 if make_strip(sp, args.apply) else 0
+        ok += 1 if make_strip(sp, args.apply, args.bob, args.split_min, args.split, args.step) else 0
     print('BONE136|sp=%d|%s' % (ok, 'APPLIED' if args.apply else 'DRYRUN'))
 
 
 if __name__ == '__main__':
     main()
+

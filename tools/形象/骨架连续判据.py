@@ -129,10 +129,40 @@ def main():
                     jmax = max(jmax, abs(g[i] - g[i - 1]))
         jr = jmax / float(H)
 
+        # C5（2026-12-15 骨架优化日新增·诊断项，不计入 pass/fail）：
+        # 底带「道具岛」——宽度 ≤8px 且离主体 ≥6px 的孤立段。有岛的形象分腿一挪就
+        # 被算成 3~4 簇（sp11 真跑 8.7%~21% 假跳），必须先按实物分腿再谈判据。
+        band = np.array(Image.open(fp).convert("RGBA"))[:, :, 3]
+        isl = 0
+        for i in range(8):
+            f = band[:, i * W:(i + 1) * W]
+            ys = np.where(f > 40)[0]
+            if len(ys) == 0:
+                continue
+            bot = ys.max()
+            mask = (f[max(0, bot - 12):bot + 1] > 40).any(axis=0)
+            segs, s0 = [], None
+            for x in range(len(mask)):
+                if mask[x] and s0 is None:
+                    s0 = x
+                elif not mask[x] and s0 is not None:
+                    if x - s0 >= 2:
+                        segs.append((s0, x - 1))
+                    s0 = None
+            if s0 is not None:
+                segs.append((s0, len(mask) - 1))
+            if len(segs) >= 2:
+                keep = max(segs, key=lambda q: q[1] - q[0])
+                for a0, a1 in segs:
+                    if (a0, a1) == keep:
+                        continue
+                    if (a1 - a0 + 1) <= 8 and min(abs(a0 - keep[1]), abs(keep[0] - a1)) >= 6:
+                        isl += 1
+
         ok = (amp >= REF_AMP) and (pk == 2 and vl == 2) and (dmax <= REF_D) \
              and (nbad == 0) and (split >= 2) and (jr <= REF_J)
-        print("%s sp%-2d 起伏 %4.1f%% 峰%d谷%d 相邻头跳 %4.1f%% 脚簇异常%d 分开%d帧 脚横跳 %4.1f%%" %
-              ("PASS" if ok else "FAIL", sp, amp * 100, pk, vl, dmax * 100, nbad, split, jr * 100))
+        print("%s sp%-2d 起伏 %4.1f%% 峰%d谷%d 相邻头跳 %4.1f%% 脚簇异常%d 分开%d帧 脚横跳 %4.1f%% 岛%d" %
+              ("PASS" if ok else "FAIL", sp, amp * 100, pk, vl, dmax * 100, nbad, split, jr * 100, isl))
         p += 1 if ok else 0
         f_ += 0 if ok else 1
     print("BONECONT|sp=%d|pass=%d|fail=%d|%s" % (p + f_, p, f_, "PASS" if f_ == 0 else "FAIL"))

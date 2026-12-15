@@ -95,6 +95,25 @@ if ($raw -eq $before) {
     L ('下载页已对齐：v' + $ver + ' / 电脑 ' + $exeMB + 'MB / 手机 ' + $apkMB + 'MB / ' + $today)
 }
 
+# ---- 版本清单页同步（同一套闸门之后才动，保证两页 data-ver / 字节数一起走） ----
+$manSrc = 'F:\Daodao\版本清单_src'
+$manPage = Join-Path $manSrc 'index.html'
+$manApp = 'app_17hpue26uuw'
+if (Test-Path -LiteralPath $manPage) {
+    $mr = [IO.File]::ReadAllText($manPage, [Text.Encoding]::UTF8)
+    $mbefore = $mr
+    $mr = $mr -replace 'data-ver="\d+"', ('data-ver="' + $ver + '"')
+    if ($exe) { $mr = $mr -replace '(电脑\s*)[\d,]+(\s*字节)', ('${1}' + $exe.Length.ToString('N0').Replace(',', ',') + '${2}') }
+    if ($apk) { $mr = $mr -replace '(手机\s*)[\d,]+(\s*字节)', ('${1}' + $apk.Length.ToString('N0') + '${2}') }
+    if ($mr -ne $mbefore) {
+        Copy-Item -LiteralPath $manPage -Destination (Join-Path $manSrc ('index.v' + $ver + '.bak')) -Force
+        [IO.File]::WriteAllText($manPage, $mr, (New-Object Text.UTF8Encoding($false)))
+        L ('清单页已对齐：v' + $ver + ' / 电脑 ' + $exe.Length + ' 字节 / 手机 ' + $apk.Length + ' 字节')
+    } else {
+        L ('清单页已经是最新的（v' + $ver + '）')
+    }
+}
+
 # 发布（cwd 与 lark-cli 必须同一条命令，路径用相对）
 if ($NoPublish) { L '（-NoPublish 试跑）只对齐源码，不发布'; exit 0 }
 $cli = Find-LarkCli
@@ -103,31 +122,39 @@ if (-not $cli) {
     exit 0
 }
 L ('lark-cli = ' + $cli)
-Push-Location $src
-$out = (& $cli apps +deploy --file-path ./index.html --app-id $appId 2>$null | Out-String)
-Pop-Location
-$json = $null
-$st = $out.IndexOf('{')
-if ($st -ge 0) { try { $json = $out.Substring($st) | ConvertFrom-Json } catch { } }
-if (-not $json) { L ('网页发布返回看不懂: ' + ($out -replace "`r?`n", ' ').Substring(0, [Math]::Min(160, $out.Length))); exit 1 }
 
-if ($json.ok -ne $true) {
-    $err = ($json.error | ConvertTo-Json -Depth 4 -Compress)
-    L ('网页发布失败: ' + $err)
-    exit 1
-}
-
-$url = $json.data.online_url
-$rid = $json.data.release_id
-if (-not $url -and $rid) {
-    for ($i = 0; $i -lt 12; $i++) {
-        Start-Sleep -Seconds 10
-        $r = & $cli apps +release-get --app-id $appId --release-id $rid 2>&1 | Out-String
-        $st2 = $r.IndexOf('{')
-        if ($st2 -lt 0) { continue }
-        try { $rj = $r.Substring($st2) | ConvertFrom-Json } catch { continue }
-        if ($rj.data.status -eq 'finished') { $url = $rj.data.online_url; break }
+function Publish($dir, $id, $name) {
+    Push-Location $dir
+    $out = (& $cli apps +deploy --file-path ./index.html --app-id $id 2>$null | Out-String)
+    Pop-Location
+    $json = $null
+    $st = $out.IndexOf('{')
+    if ($st -ge 0) { try { $json = $out.Substring($st) | ConvertFrom-Json } catch { } }
+    if (-not $json) {
+        L ($name + ' 发布返回看不懂: ' + ($out -replace "`r?`n", ' ').Substring(0, [Math]::Min(160, $out.Length)))
+        return $false
     }
+    if ($json.ok -ne $true) {
+        L ($name + ' 发布失败: ' + ($json.error | ConvertTo-Json -Depth 4 -Compress))
+        return $false
+    }
+    $url = $json.data.online_url
+    $rid = $json.data.release_id
+    if (-not $url -and $rid) {
+        for ($i = 0; $i -lt 12; $i++) {
+            Start-Sleep -Seconds 10
+            $r = & $cli apps +release-get --app-id $id --release-id $rid 2>&1 | Out-String
+            $st2 = $r.IndexOf('{')
+            if ($st2 -lt 0) { continue }
+            try { $rj = $r.Substring($st2) | ConvertFrom-Json } catch { continue }
+            if ($rj.data.status -eq 'finished') { $url = $rj.data.online_url; break }
+        }
+    }
+    if ($url) { L ($name + ' 已发布 -> ' + $url) } else { L ($name + ' 发布受理了，但没等到完成（release ' + $rid + '）') }
+    return $true
 }
-if ($url) { L ('网页已发布 -> ' + $url) } else { L ('网页发布受理了，但没等到完成（release ' + $rid + '）') }
-exit 0
+
+$okDl = Publish $src $appId '下载页'
+$okMan = $true
+if (Test-Path -LiteralPath $manPage) { $okMan = Publish $manSrc $manApp '清单页' }
+if ($okDl -and $okMan) { exit 0 } else { exit 1 }

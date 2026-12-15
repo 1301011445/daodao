@@ -507,11 +507,27 @@ def speak(text, mood=0):
 
 
 # ---------------- 输出 ----------------
+def _out(obj):
+    """往 stdout 打一行 JSON。管道被父进程关掉时（道重启、窗口关掉），
+    print 会抛 OSError [Errno 22]，老代码直接在 except 里再炸一次、留一堆红字。
+    这里统一兜住：写不出去就安静退出，让新的子进程接管。"""
+    try:
+        print(json.dumps(obj, ensure_ascii=False), flush=True)
+        return True
+    except (OSError, ValueError):
+        try:
+            sys.stdout = open(os.devnull, "w", encoding="utf-8")
+        except Exception:
+            pass
+        os._exit(0)
+    except Exception:
+        return False
+
+
 def emit(state, heard="", reply="", mood=0, act="", mount=0):
     """把一轮结果以一行 JSON 打到 stdout，给道的窗口读。"""
-    print(json.dumps({"state": state, "heard": heard, "reply": reply, "mood": mood,
-                      "act": act, "mount": mount},
-                     ensure_ascii=False), flush=True)
+    _out({"state": state, "heard": heard, "reply": reply, "mood": mood,
+          "act": act, "mount": mount})
 
 
 # ---------------- 主流程 ----------------
@@ -644,7 +660,7 @@ def do_listen():
     import numpy as np
     rms = float(np.sqrt(np.mean(audio.astype(np.float64) ** 2))) if audio.size else 0.0
     text = recognize()
-    print(json.dumps({"rms": round(rms, 1), "text": text}, ensure_ascii=False))
+    _out({"rms": round(rms, 1), "text": text})
     return 0
 
 
@@ -680,10 +696,10 @@ def do_wake():
             import numpy as np
             rms = float(np.sqrt(np.mean(audio.astype(np.float64) ** 2))) if audio.size else 0.0
             text = recognize()
-            print(json.dumps({"rms": round(rms, 1), "text": text}, ensure_ascii=False), flush=True)
+            _out({"rms": round(rms, 1), "text": text})
             time.sleep(0.05)
         except Exception as e:
-            print(json.dumps({"rms": 0, "text": "", "err": repr(e)}, ensure_ascii=False), flush=True)
+            _out({"rms": 0, "text": "", "err": repr(e)})
             time.sleep(0.5)
 
 
@@ -798,7 +814,7 @@ def do_probe():
     except Exception as e:
         out["key"] = "fail %r" % (e,)
     out["mem"] = os.path.exists(MEM_FILE)
-    print(json.dumps(out, ensure_ascii=False))
+    _out(out)
     return 0
 
 

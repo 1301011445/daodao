@@ -689,6 +689,9 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     cv.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
     ctx.imageSmoothingEnabled = true;
+    // 2026-12-15 第2类（Chromium/Skia 采样档）：canvas 默认 low（双线性），把大图缩到手机尺寸会糊；
+    // 显式 high 才走高质量滤波。条带源矩形同步取整（见下面 syp），避免每帧在半像素上重采样。
+    ctx.imageSmoothingQuality = 'high';
     // 气泡底边贴着立绘头顶：气泡往上长，脸永远露得出来
     var stageH = document.getElementById('stage').clientHeight;
     var headTop = stageH - (cv.offsetTop || 0);
@@ -1186,7 +1189,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       var lift = (fy > 0.78) ? (-0.9 * easeOutCubic((fy - 0.78) / 0.22)) * Math.sin(t * 1.05 + fy * 1.6) : 0;
       yy = -TARGET_H + i * stripH + lift;
       sh = stripH + 1.1;
-      syp = i * stripH * imgScale;
+      syp = Math.round(i * stripH * imgScale);
       shp = Math.min(img.naturalHeight - syp, sh * imgScale);
       if (shp <= 0.5) continue;
       ctx.drawImage(SPR(img), 0, syp, img.naturalWidth, shp, -baseW / 2 + off, yy, baseW, sh);
@@ -1734,7 +1737,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER='234';
+  var HTML_VER='235';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;

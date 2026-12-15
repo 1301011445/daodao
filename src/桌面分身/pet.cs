@@ -10459,7 +10459,10 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             // 招手时头点一点：只有最上面那几条动，幅度小于手，不然整只都在晃
             if (waving && fy < 0.24f) yy += 2.0f * (float)Math.Sin(t * 7.0f + 1.1f);
             float sh = stripH + 2.4f;      // 竖着重叠 2.4px：相邻条横向差一格也不会漏洞
-            float syp = i * stripH;
+            // 2026-12-15 第2类（Skia 整像素源矩形）：原来 syp 是浮点，每条切片的源矩形都落在半像素上，
+        // GDI+ 每次 drawImage 都要重采样一遍，走路时整条边缘逐帧抖一层（看着像"边缘在呼吸"）。
+        // 源 y 取整后采样网格固定在设备像素上，切片变 1:1 搬运，边缘不再逐帧重算。
+        float syp = (float)Math.Round(i * stripH);
             float shp = Math.Min(dsp.Height - syp, sh);
             if (shp <= 0.5f) continue;
 
@@ -13281,7 +13284,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 234;
+    public const int APP_VER = 235;
 
     public static void Start()
     {

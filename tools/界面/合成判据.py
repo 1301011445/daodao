@@ -87,6 +87,30 @@ def main():
                  "整窗 Invalidate()=%d 处 / 区域 Invalidate=%d 处 → 低收益未做（paint avg=%.1fms）"
                  % (whole, dirty, float(m.group(1)) if m else -1)))
 
+    # ===== 2026-12-15 第2类首学（Chromium/Skia 采样档与整像素源矩形）新增 C7-C9 =====
+    # C7 Chromium: canvas 采样档默认是 low（bilinear），把大图缩到手机尺寸会糊；
+    #    显式 imageSmoothingQuality='high' 才走高质量滤波（Skia 采样选项升级）。
+    html = ""
+    try:
+        html = io.open(os.path.join(ROOT, "src", "_apk", "assets", "dao.html"), encoding="utf-8", errors="replace").read()
+    except Exception:
+        html = ""
+    qn = len(re.findall(r"imageSmoothingQuality\s*=\s*['\"]high['\"]", html))
+    rows.append(("C7", "canvas 采样档 high", qn >= 1, "dao.html imageSmoothingQuality='high' %d 处（应 >=1）" % qn))
+
+    # C8 Skia: 源矩形落整数设备像素；条带切片若用浮点 syp，每帧都在半像素上重采样，
+    #    走路时整条边缘逐帧抖一层。判据：pet.cs 与 dao.html 两端的条带源 y 都做取整。
+    csRound = len(re.findall(r"float syp = \(float\)Math\.Round\(i \* stripH\)", src))
+    jsRound = len(re.findall(r"syp\s*=\s*Math\.round\(i \* stripH \* imgScale\)", html))
+    rows.append(("C8", "条带源矩形取整（两端）", csRound >= 1 and jsRound >= 1,
+                 "pet.cs 取整=%d / dao.html 取整=%d（两端都要）" % (csRound, jsRound)))
+
+    # C9 Chromium cc: 一帧只提交一次层（commit），多处提交等于同帧多次上屏。
+    body = re.search(r"void PaintAlphaLayer\(\)[\s\S]*?\n    \}\n", src)
+    ncommit = body.group(0).count("UpdateLayeredWindow(") if body else -1
+    rows.append(("C9", "一帧一次层提交", ncommit == 1, "PaintAlphaLayer 内 UpdateLayeredWindow 调用 %d 次（应 1）" % ncommit))
+
+
     p = sum(1 for r in rows if r[2] is True)
     f = sum(1 for r in rows if r[2] is False)
     w = sum(1 for r in rows if r[2] is None)

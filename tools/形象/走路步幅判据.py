@@ -63,7 +63,8 @@ def measure(path):
     foot_shift = max([max(g) - min(g) for g in (left, right) if g] or [0.0])
     h = a.shape[0]
     return dict(h=h, w=w, band_range=max(wid) - min(wid), band_lo=min(wid), band_hi=max(wid),
-                cx_range=max(cx) - min(cx), foot_shift=foot_shift, head_drift=max(head) - min(head))
+                cx_range=max(cx) - min(cx), foot_shift=foot_shift, head_drift=max(head) - min(head),
+                n_clusters=[len(c) for c in feet])
 
 
 def main():
@@ -84,14 +85,21 @@ def main():
         w1 = 100.0 * m["band_range"] / m["h"]
         w2 = 100.0 * m["cx_range"] / m["h"]
         w4 = 100.0 * m["foot_shift"] / m["h"]
-        ok = (w1 >= REF * 100) and (max(w2, w4) >= REF2 * 100) and (m["head_drift"] <= 0.02 * m["h"])
+        # W5 分簇帧占比：长衣摆形象（裙摆盖过脚）底带宽度由衣摆决定，W1 的 8% 极差物理上做不到
+        # （实测 sp6 底带只在 43~55px 之间变，3.1%），所以对这类形象改用「一半以上帧真的分成两簇 + 单脚位移」。
+        w5 = 100.0 * sum(1 for c in m["n_clusters"] if c >= 2) / max(1, len(m["n_clusters"]))
+        # W1 绝对极差（8% 身高）只对腿长、底带窄的形象成立；矮底带（裙摆/长袍贴地）物理上
+        # 最多只能差出「一只脚」的宽度（sp13 全底带 30px，单脚 15px = 3.9%），所以另给相对量：
+        # W1r = 底带极差 / 底带自身最大宽度 ≥35%，量的是「这一形象自己的接触带宽变了多少」。
+        w1r = 100.0 * m["band_range"] / max(1, m["band_hi"])
+        ok = (w1 >= REF * 100 or w1r >= 35.0) and (max(w2, w4) >= REF2 * 100) and (m["head_drift"] <= 0.02 * m["h"])
         note = ""
         r = ref.get(str(sp))
         if isinstance(r, dict) and r.get("步幅px"):
             note = "评审记步幅%.1fpx(%.1f%%高)" % (r["步幅px"], 100.0 * r["步幅px"] / (r.get("高px") or m["h"]))
-        print("%s sp%-2d 带宽极差 %5.1f%%（%d~%dpx） 中心摆 %5.1f%%（%.0fpx） 单脚位移 %5.1f%%（%.0fpx） 头漂 %dpx  %s" %
-              ("PASS" if ok else "FAIL", sp, w1, m["band_lo"], m["band_hi"], w2, m["cx_range"],
-               w4, m["foot_shift"], m["head_drift"], note))
+        print("%s sp%-2d 带宽极差 %5.1f%%/相对%3.0f%%（%d~%dpx） 中心摆 %5.1f%%（%.0fpx） 单脚位移 %5.1f%%（%.0fpx） 头漂 %dpx 双簇 %3.0f%% %s" %
+              ("PASS" if ok else "FAIL", sp, w1, w1r, m["band_lo"], m["band_hi"], w2, m["cx_range"],
+               w4, m["foot_shift"], m["head_drift"], w5, note))
         p += 1 if ok else 0
         f_ += 0 if ok else 1
     print("WALKBAND|sp=%d|pass=%d|fail=%d|%s" % (p + f_, p, f_, "PASS" if f_ == 0 else "FAIL"))

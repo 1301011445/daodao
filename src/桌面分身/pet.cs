@@ -5193,7 +5193,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             // 2026-12-14 v230（更新轮·语音）：改成三档。>30 字的长段落降到 -1 档——本机 SAPI 在长句里
             // 句读间隙本来就紧，Rate=0 念 200 字会越念越赶；慢一档后实测同样 216 字音频从 52.3s 拉到 58.0s，
             // 每句之间的呼吸感出来了，也不影响首包（仍是整句一次合成，338 ms 级）。
-            int ttsRate = t2.Length <= 6 ? 1 : (t2.Length > 30 ? -1 : 0);
+            // 2026-12-15 第22条语音：长句阈值 30 -> 26 字。SAPI 一口气念 26 字以上会赶，放慢一档听着才顺。
+        int ttsRate = t2.Length <= 6 ? 1 : (t2.Length > 26 ? -1 : 0);
             string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate + "|one").GetHashCode()).ToString() + ".wav");
             if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return wav;
             if (!System.Threading.Monitor.TryEnter(sapiWavLock, 25000)) return "";   // v228.1 防一句卡死把后续请求全堵在锁上
@@ -10332,7 +10333,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         // 原来走路 amp=5.4 / 抬腿 7.5 / 手臂 7，整条横带一推就是 7~9px，
         // 手臂那条细带跟躯干错开之后会断开成独立色块（自检帧里量到 9~10px 的孤立岛），
         // 看着就是"肢体不协调"。现在上身只摆 3.6px、手臂 3.2、抬腿 3.2，先保证轮廓连续。
-        float ampTarget = running ? 7.0f : (walking ? 4.6f : 0.8f);
+        float ampTarget = running ? 7.0f : (walking ? 5.0f : 0.8f);   // 2026-12-15 第22条走路：4.6 -> 5.0，配已收窄的抬腿，手臂摆幅看得见
         // 2026-11-25（第4类 Flutter 落地②）：摆动幅值原来跟 walking 布尔硬切，
         // 脚一动身体立刻摆满、停下又立刻归零，像被"啪"一下打开。改成同一套阻尼弹簧
         // （ω=16、ζ=0.8）：摆幅渐起、停步后 0.3s 自己收回，惯性是看得见的那一段。
@@ -13284,7 +13285,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 235;
+    public const int APP_VER = 236;
 
     public static void Start()
     {

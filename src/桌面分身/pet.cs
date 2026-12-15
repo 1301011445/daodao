@@ -282,6 +282,7 @@ public class DesktopPet : Form
                ")|total(" + DgCalc(dgTt, dgTtN, dgTtI) + ")|ticks=" + dgTickCount +
                "|interval=" + dgIntervalMs + "|fps=" + fps.ToString("F1") +
                "|gc=" + g0 + "/" + g1 + "/" + g2 + "|gc0perK=" + g0pk.ToString("F2") +
+               "|hop=" + hopCmdCount + "/" + hopAutoCount +
                "|ver=" + SyncServer.APP_VER;
     }
     // Q-271 第一步：内存只读数不动绘制。
@@ -472,6 +473,10 @@ public class DesktopPet : Form
     int thinkTicks = 0;
     int thinkWait = 300;
     int diagCount = 0;
+    // 2026-12-15：蹦的次数分开记，/diag 里读 hop=口令/自动。
+    // 自动蹦已下线，正常桌面待机时这一项应长期停在 0；只要不是 0 就说明又有谁偷偷加了自动跳。
+    public static int hopCmdCount = 0;
+    public static int hopAutoCount = 0;
     int waveTicks = 0;        // 招手打招呼
     int idleTicks = 0;        // 无交互计时
     int idlePaintSkip = 0;    // 闲置降帧：站着不动时每 3 跳才重画一次（2026-11-18）
@@ -2316,7 +2321,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             else if (cmd == "skate") { me.lieHold = 0; me.actKind = 7; me.actHold = 470; say = "踩着板子滑一圈。"; }
             else if (cmd == "roller") { me.lieHold = 0; me.actKind = 8; me.actHold = 470; say = "换上轮滑走两步。"; }
             // 自检口：马上蹦一下，用来验证"跳跃会不会把头顶裁掉"
-            else if (cmd == "hop") { me.hopPend = 34; me.hopWait = 260; say = "蹦一个。"; }
+            else if (cmd == "hop") { me.hopPend = 34; me.hopWait = 260; hopCmdCount++; say = "蹦一个。"; }
             // 说话类的：背诗、唱歌交给菜单里那套，走 Invoke
             else if (cmd == "poem") { me.BeginInvoke(new MethodInvoker(delegate() { me.MenuPoem(null, null); })); }
             else if (cmd == "english") { me.BeginInvoke(new MethodInvoker(delegate() { me.MenuEnglish(null, null); })); }
@@ -8603,8 +8608,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                     if (planSpd > moveSpeedPxPerSec) moveSpeedPxPerSec = planSpd;
                     runTicks = farAway ? 46 : 0;
                     walkDirX = Math.Sign(dxw);
-                    // 走着走着忽然蹦一下，像动画片里那样（飞在天上就别蹦了）
-                    if (actKind <= 0 && hopPend <= 0 && rnd.Next(farAway ? 55 : 85) == 0) hopPend = 34;
+                    // 2026-12-15：走路时那次“忽然蹦一下”也撤掉——人在走，脚下却腾空，看着像抽帧。
+                    // 步态本身已经有起伏（bob），不需要再靠 hop 加戏。
                 }
             }
         }
@@ -8616,19 +8621,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             else if (turnPh < 1f) { turnPh += dt / 0.18f; if (turnPh > 1f) turnPh = 1f; }
         }
 
-        // 高兴了原地蹦一下
+        // 2026-12-15 修复「桌面形象乱跳」：这一段原来每 240~640 跳（约 4~10 秒）无条件蹦一次，
+        // 用户看到的就是它。现在自动蹦彻底关掉，蹦只剩两条显式路径：
+        //   ① 口令 hop（大模型动作 / 自检 / 点击触发，见 PoseCmd）
+        //   ② 自检里手动设 hopPend
+        // 想让它在人前“活泼”，走表情与气泡，不再靠位移。
         if (hopPend > 0) hopPend--;
-        else
-        {
-            hopWait--;
-            if (hopWait <= 0)
-            {
-                hopWait = 240 + rnd.Next(400);
-                hopPend = 34;
-                moodTicks = Math.Max(moodTicks, 30);
-                moodKind = 1;
-            }
-        }
         // 跨天了就换个模样，不用重启也换（换的时候不吭声，问候交给一天一次的那套逻辑）
         if (dayStamp != DateTime.Today)
         {

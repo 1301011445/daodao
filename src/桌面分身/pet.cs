@@ -464,6 +464,18 @@ public class DesktopPet : Form
     float armAmpCur = 1.8f;
     float armAmpVel = 0f;
     float armAmpLastT = -1f;
+    // 2026-12-16（第4类三轮·Flutter SpringSimulation）：弹簧不只看 ω/ζ，还要有
+    // Tolerance —— Flutter 的 isDone 判的是「距离和速度同时进圈」，进圈就 snapToEnd。
+    // 老参数 14/0.62 实测过冲 7.2%、要 520ms 才收净；换成 withDampingRatio 0.78、ω=16，
+    // 过冲降到 2% 出头，再靠 0.03 格的容差圈直接落定，手臂不再在尾巴上抖。
+    const float ArmOmega = 16f;
+    const float ArmZeta = 0.78f;
+    const float ArmTolD = 0.03f;
+    const float ArmTolV = 0.10f;
+    const float SwayOmega = 17f;
+    const float SwayZeta = 0.82f;
+    const float SwayTolD = 0.02f;
+    const float SwayTolV = 0.08f;
     // ==== 二次动作（第3类 Live2D 摆锤 / Spine PhysicsConstraint 的落地）====
     // 发梢、衣角这类挂件比主动骨晚半拍起、停步后还余摆两下再收。
     // 幅度按阻尼比衰减（对应 Cubism 摆锤的「收敛速度」、Spine 的 physicsRotationInheritanceFactor）。
@@ -10392,7 +10404,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         float dAmp = (ampLastT < 0f) ? 1f / 60f : t - ampLastT;
         if (dAmp < 0f || dAmp > 0.2f) dAmp = 1f / 60f;
         ampLastT = t;
-        SpringStep(ref swayAmpCur, ref swayAmpVel, ampTarget, dAmp, 16f, 0.8f);
+        {
+            SpringStep(ref swayAmpCur, ref swayAmpVel, ampTarget, dAmp, SwayOmega, SwayZeta);
+            if (Math.Abs(swayAmpCur - ampTarget) < SwayTolD && Math.Abs(swayAmpVel) < SwayTolV)
+            { swayAmpCur = ampTarget; swayAmpVel = 0f; }
+        }
         float amp = swayAmpCur;
         float ph = walkPhaseHint >= 0f ? walkPhaseHint : t * (running ? 12.0f : 8.4f);
         // 2026-12-02 走路：抬腿 4.6 保持，手臂摆 4.4→4.7px（第3类 Spine 曲线缓动落地：摆到两端多停一拍）
@@ -10431,7 +10447,12 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         {
             float dArm = (armAmpLastT < 0f) ? 1f / 60f : t - armAmpLastT;
             if (dArm <= 0f || dArm > 0.2f) { armAmpCur = armAmp; armAmpVel = 0f; }
-            else SpringStep(ref armAmpCur, ref armAmpVel, armAmp, dArm, 14f, 0.62f);
+            else
+            {
+                SpringStep(ref armAmpCur, ref armAmpVel, armAmp, dArm, ArmOmega, ArmZeta);
+                if (Math.Abs(armAmpCur - armAmp) < ArmTolD && Math.Abs(armAmpVel) < ArmTolV)
+                { armAmpCur = armAmp; armAmpVel = 0f; }   // snapToEnd
+            }
             armAmpLastT = t;
             armAmp = armAmpCur;
             if (armAmp < 0f) armAmp = 0f;

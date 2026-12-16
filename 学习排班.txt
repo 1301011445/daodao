@@ -2,7 +2,7 @@
 1|微软官方 dotnet/winforms|窗口双缓冲、脏矩形重绘、DPI 缩放、输入事件与拖动响应；二轮补帧调度（Interval≠帧长、计时器量子、dt 归一）|已学|2026-12-14
 2|Chromium / Skia 的合成与动画|帧调度、脏区计算、图层合成、抗锯齿与亚像素绘制 —— 目标：动画不抖不糊|已学|2026-12-15|
 3|Live2D Cubism / Spine Runtimes|分层驱动（头/身/手/脸各算各的）、骨骼与网格形变、二次动作 —— 目标：神态和衣摆更活|已学|||2026-12-15
-4|Flutter 的动画曲线与内插|ease-in/out、spring、elastic、惯性衰减 —— 目标：走路与转身的手感|待学||
+4|Flutter 的动画曲线与内插|ease-in/out、spring、elastic、惯性衰减 —— 目标：走路与转身的手感|已学|2026-12-16|
 5|Whisper / sherpa-onnx / Vosk|离线语音识别、VAD 断句、唤醒词 —— 目标：听得清、断得准|待学|
 6|piper / Coqui TTS|音色与韵律、句内停顿、音素时长与口型对齐 —— 目标：说话不像念稿|待学||
 7|Android 官方 build-tools 与 apksigner|aapt2/link/zipalign/apksigner 全链、体积与签名、activity-alias 图标 —— 目标：打包稳定|待学||

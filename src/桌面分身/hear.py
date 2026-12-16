@@ -20,6 +20,8 @@ VAD_ON_RMS = 400.0      # 入声门限下限
 VAD_OFF_RMS = 300.0     # 出声门限下限（迟滞：进来用高门、出去用低门，边界不抖）
 VAD_ON_LOW = 4.0        # 300~3400Hz 能量占比：人声 7~10%，底噪 2~3%
 VAD_OFF_LOW = 3.0
+VAD_TAIL_RATIO = 0.7      # 2026-12-16 第5类三轮：弱尾音下限 = off*0.7（拖音保护）
+VAD_TAIL_CAP = 0.30       # 尾音保护上限 0.30 秒，超了照常计静音，防永不收尾
 
 FS_OUT = 16000
 
@@ -158,6 +160,7 @@ class VadGate(object):
         self.sil_blocks = 0
         self.speech_blocks = 0
         self.onset_t = 0.0
+        self.tail_blocks = 0      # 拖音保护已用块数
         self.t = 0.0
 
     def on_thresh(self):
@@ -184,6 +187,7 @@ class VadGate(object):
         self.voiced = still
         if still:
             self.sil_blocks = 0
+            self.tail_blocks = 0
             self.speech_blocks += 1
             if self.speech_blocks * self.block >= self.min_speech:
                 if not self.spoke:
@@ -191,10 +195,20 @@ class VadGate(object):
                 self.spoke = True
         else:
             self.speech_blocks = 0
-            self.sil_blocks += 1
-            # 噪声底只从"不在说话"的块学，慢跟（τ≈10 块≈0.32s）
-            if rms > 0:
-                self.floor = rms if self.floor <= 0 else (self.floor * 0.9 + rms * 0.1)
+            # 2026-12-16 第5类三轮：尾音保护（hangover）。说完后衰减中的弱尾音
+            # （rms 落在 [off*0.7, off) 且仍在人声频带）不算静音，最多保 VAD_TAIL_CAP 秒，
+            # 防止拖长的尾字被 0.45s 静音门一刀切掉；超过上限照常计静音，不会永不收尾。
+            weak_tail = (self.spoke and band_off
+                         and rms >= VAD_OFF_RMS * VAD_TAIL_RATIO and rms < off
+                         and self.tail_blocks * self.block < VAD_TAIL_CAP)
+            if weak_tail:
+                self.tail_blocks += 1
+            else:
+                self.sil_blocks += 1
+                # 噪声底只从"不在说话、也不是拖音"的块学，慢跟（τ≈10 块≈0.32s）；
+                # 拖音块 rms 在 210~300，若拿来学底噪会把 off 顶到 400，保护立刻失效
+                if rms > 0:
+                    self.floor = rms if self.floor <= 0 else (self.floor * 0.9 + rms * 0.1)
         self.t += self.block
         return self.voiced
 

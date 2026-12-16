@@ -54,3 +54,4 @@
 第1类（七轮·帧耗时归因与泵周期拍频）| 已学 2026-12-14 21:43 | 判据 tools\界面\重绘判据.py v0.2 7/7 PASS | 落地 OnTick logic/total 采样 + /diag gc + /gc 探针 + 泵周期 10ms 定案 | 下一轮 第1类八轮（每帧分配与画刷复用，压 gc0perK）
 
 第5类（五轮·实录首音与 live 喂流前滚缓冲）| 已学 2026-12-16 | 判据 tools\语音\首音实录判据.py V1-V7 7/7 PASS（真实 TTS wav 回放）| 落地 hear.py preroll_cut + prebuf + tail_from，v2.47 上线 | 下一轮 第5类六轮（_feeder ready.wait + 手机端 preroll）
+第5类（六轮·模型就绪等待与不丢块）| 已学 2026-12-16 | 判据 tools\语音\就绪等待判据.py R1-R5 5/5 PASS | 落地 hear.py box["ready"] + _feeder ev.wait(3.0)，修 feed_err[0] 死分支，v2.48 上线 | 下一轮 第5类七轮（真机边录边认首字复测 + 手机端按住说话早缓冲评估）

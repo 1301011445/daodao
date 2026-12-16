@@ -306,8 +306,14 @@ def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_S
                 return
             try:
                 rec = live_rec.get("rec") if live_rec else None
-                if rec is None:
-                    time.sleep(0.02)   # 模型还没读好，先等一下再喂
+                if rec is None and live_rec:
+                    # 第5类六轮：模型没读好时不轮询（旧 sleep(0.02) 重看一次就丢块），
+                    # 改为等 ready 事件（最多 3s）；等到了照常喂，一块不丢
+                    ev = live_rec.get("ready")
+                    if ev is not None:
+                        ev.wait(3.0)
+                    else:
+                        time.sleep(0.05)
                     rec = live_rec.get("rec")
                 if rec is not None:
                     rec.AcceptWaveform(item.tobytes())
@@ -402,7 +408,7 @@ def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_S
         audio = np.zeros(0, dtype=np.int16)
 
     # 边录边认没喂完的尾巴（模型录完才读好的情况），这里一次补齐
-    if live_rec is not None and feed_err is None:
+    if live_rec is not None and feed_err[0] is None:
         rec = live_rec.get("rec")
         if live_started[0]:
             tail_from = len(chunks)   # live 路已从裁剪点起全喂过，尾巴不再重喂
@@ -469,6 +475,7 @@ def main():
     # 模型在后台读，别等到你说完才开始算
     box = {}
     ready = threading.Event()
+    box["ready"] = ready          # 第5类六轮：喂流线程等这个事件，不再 sleep(0.02) 轮询
     th = threading.Thread(target=_load_model, args=(box, ready))
     th.setDaemon(True)
     th.start()

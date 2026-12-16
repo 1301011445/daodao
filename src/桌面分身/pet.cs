@@ -476,6 +476,14 @@ public class DesktopPet : Form
     const float SwayZeta = 0.82f;
     const float SwayTolD = 0.02f;
     const float SwayTolV = 0.08f;
+    // 2026-12-16（第4类四轮·Flutter ScrollPhysics.toleranceFor）：容差按设备像素比折算。
+    // Flutter 的 tolerance 以 logical 像素存，判定前除以 devicePixelRatio，等于「物理像素门槛固定」。
+    // 我们这边 uiScale*userZoom 就是像素比：150% 屏若不折算，0.03 格 = 4.5 物理像素的静区，收尾会显迟疑。
+    static float TolDpi() { float s = uiScale * userZoom; return s > 0.25f ? s : 1f; }
+    static float ArmTolDist() { return ArmTolD / TolDpi(); }
+    static float ArmTolVel() { return ArmTolV / TolDpi(); }
+    static float SwayTolDist() { return SwayTolD / TolDpi(); }
+    static float SwayTolVel() { return SwayTolV / TolDpi(); }
     // ==== 二次动作（第3类 Live2D 摆锤 / Spine PhysicsConstraint 的落地）====
     // 发梢、衣角这类挂件比主动骨晚半拍起、停步后还余摆两下再收。
     // 幅度按阻尼比衰减（对应 Cubism 摆锤的「收敛速度」、Spine 的 physicsRotationInheritanceFactor）。
@@ -10406,7 +10414,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         ampLastT = t;
         {
             SpringStep(ref swayAmpCur, ref swayAmpVel, ampTarget, dAmp, SwayOmega, SwayZeta);
-            if (Math.Abs(swayAmpCur - ampTarget) < SwayTolD && Math.Abs(swayAmpVel) < SwayTolV)
+            if (Math.Abs(swayAmpCur - ampTarget) < SwayTolDist() && Math.Abs(swayAmpVel) < SwayTolVel())
             { swayAmpCur = ampTarget; swayAmpVel = 0f; }
         }
         float amp = swayAmpCur;
@@ -10450,7 +10458,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             else
             {
                 SpringStep(ref armAmpCur, ref armAmpVel, armAmp, dArm, ArmOmega, ArmZeta);
-                if (Math.Abs(armAmpCur - armAmp) < ArmTolD && Math.Abs(armAmpVel) < ArmTolV)
+                if (Math.Abs(armAmpCur - armAmp) < ArmTolDist() && Math.Abs(armAmpVel) < ArmTolVel())
                 { armAmpCur = armAmp; armAmpVel = 0f; }   // snapToEnd
             }
             armAmpLastT = t;

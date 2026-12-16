@@ -5206,7 +5206,69 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     // 整条被判失败又退回 edge，请求卡 30–40 秒。现在整句一次合成，省掉拼接和这类半句故障。
     // v229 改：本机合成上限从 90 字放到 600 字。实测整句一次 Speak 216 字 313 ms、324 字 398 ms
     // （RTF 0.005–0.006），而 >90 字走 edge 要 4.0 秒且 TtsFile 会把正文截到 90 字（后半句直接没了）。
-    public static string TtsWavFast(string text, string voice)
+        // 2026-12-16 优化：/tts 短句走"内存流合成"，不再每句新建一个 wav 文件。
+    // 实测(独立探针)：同一 SAPI 合成器 写文件 44–58ms(偶发 288)，写内存流 24–32ms；
+    // 进程里每句新建文件还会被扫描器拖到 180–1000ms（首包 449ms 的真因）。
+    // 协议不变：照样落一份磁盘缓存（下次重启仍秒回），返回整段 wav 字节。
+    static byte[] PcmToWav16k(byte[] pcm)
+    {
+        int dl = pcm.Length;
+        byte[] w = new byte[44 + dl];
+        w[0] = (byte)'R'; w[1] = (byte)'I'; w[2] = (byte)'F'; w[3] = (byte)'F';
+        int riff = 36 + dl;
+        w[4] = (byte)riff; w[5] = (byte)(riff >> 8); w[6] = (byte)(riff >> 16); w[7] = (byte)(riff >> 24);
+        w[8] = (byte)'W'; w[9] = (byte)'A'; w[10] = (byte)'V'; w[11] = (byte)'E';
+        w[12] = (byte)'f'; w[13] = (byte)'m'; w[14] = (byte)'t'; w[15] = (byte)' ';
+        w[16] = 16; w[20] = 1; w[22] = 1;            // PCM, mono
+        w[24] = 0x80; w[25] = 0x3E; w[26] = 0; w[27] = 0;   // 16000 Hz
+        w[28] = 0x00; w[29] = 0x7D; w[30] = 0; w[31] = 0;   // 32000 B/s
+        w[32] = 2; w[34] = 16;
+        w[36] = (byte)'d'; w[37] = (byte)'a'; w[38] = (byte)'t'; w[39] = (byte)'a';
+        w[40] = (byte)dl; w[41] = (byte)(dl >> 8); w[42] = (byte)(dl >> 16); w[43] = (byte)(dl >> 24);
+        Buffer.BlockCopy(pcm, 0, w, 44, dl);
+        return w;
+    }
+
+    public static byte[] TtsWavBytes(string text, string voice)
+    {
+        try
+        {
+            string t2 = text == null ? "" : text.Replace("\r", " ").Replace("\n", " ").Trim();
+            if (t2.Length == 0 || t2.Length > 600) return null;
+            if (!SapiOn()) return null;
+            string dir = Path.Combine(Path.GetTempPath(), "daovoice");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            int ttsRate = t2.Length <= 6 ? 1 : (t2.Length > 26 ? -1 : 0);
+            string wav = Path.Combine(dir, "sw" + Math.Abs((t2 + "|" + (voice == null ? "" : voice) + "|r" + ttsRate + "|one").GetHashCode()).ToString() + ".wav");
+            if (File.Exists(wav) && new FileInfo(wav).Length > 2048) return File.ReadAllBytes(wav);
+            if (!System.Threading.Monitor.TryEnter(sapiWavLock, 25000)) return null;
+            try
+            {
+                EnsureSapi(voice);
+                try
+                {
+                    System.IO.MemoryStream ms = new System.IO.MemoryStream(131072);
+                    sapiWavSp.Rate = ttsRate;
+                    sapiWavSp.SetOutputToAudioStream(ms, new System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, System.Speech.AudioFormat.AudioBitsPerSample.Sixteen, System.Speech.AudioFormat.AudioChannel.Mono));
+                    sapiWavSp.Speak(t2);
+                    sapiWavSp.SetOutputToNull();
+                    if (ms.Length > 1024)
+                    {
+                        byte[] wv = PcmToWav16k(ms.ToArray());
+                        try { File.WriteAllBytes(wav, wv); } catch { }
+                        return wv;
+                    }
+                }
+                catch { try { sapiWavSp.SetOutputToNull(); } catch { } }
+                if (SpeakToWave(t2, ttsRate, voice, wav))
+                    return File.ReadAllBytes(wav);
+            }
+            finally { System.Threading.Monitor.Exit(sapiWavLock); }
+            return null;
+        }
+        catch { return null; }
+    }
+public static string TtsWavFast(string text, string voice)
     {
         try
         {
@@ -13626,11 +13688,11 @@ static class SyncServer
                         }
                         catch { v4 = ""; }
                     }
-                    string wf4 = DesktopPet.TtsWavFast(t4, v4);
-                    if (wf4.Length > 0)
+                    byte[] wb4 = DesktopPet.TtsWavBytes(t4, v4);
+                    if (wb4 != null && wb4.Length > 0)
                     {
-                        byte[] wb4 = File.ReadAllBytes(wf4);
                         SendRaw(ns, "audio/wav", wb4);
+                    }
                     }
                     else
                     {

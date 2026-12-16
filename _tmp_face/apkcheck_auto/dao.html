@@ -536,7 +536,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
   // 步幅是量的八帧脚底中心极差占素材高的比例（tools\形象\_measure_stride.py）：
   // 6 号 1.69%（腿几乎不动）、8 号 9.11%、10 号 3.68%。6 号那套素材本身不迈步，靠改代码救不了，已登记重出。
   var walkPhaseD = 0, walkPhaseD2 = 0;
-  var WALK_STRIDE = { 6: 0.0169, 8: 0.0911, 10: 0.0368 };
+  var WALK_STRIDE = { 6: 0.0169, 8: 0.0911, 10: 0.0950 };
   var WALK_CYC_LO = 0.7, WALK_CYC_HI = 3.8;      // 循环/秒（一循环=两步；上限防"抽筋"，下限防"放慢镜头"）
   function walkCycPerSec(sp, spd) {
     var two = (WALK_STRIDE[sp] || 0.06) * 2 * TARGET_H;
@@ -689,6 +689,9 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
     cv.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
     ctx.imageSmoothingEnabled = true;
+    // 2026-12-15 第2类（Chromium/Skia 采样档）：canvas 默认 low（双线性），把大图缩到手机尺寸会糊；
+    // 显式 high 才走高质量滤波。条带源矩形同步取整（见下面 syp），避免每帧在半像素上重采样。
+    ctx.imageSmoothingQuality = 'high';
     // 气泡底边贴着立绘头顶：气泡往上长，脸永远露得出来
     var stageH = document.getElementById('stage').clientHeight;
     var headTop = stageH - (cv.offsetTop || 0);
@@ -1186,7 +1189,7 @@ var POSES = ["data:image/webp;base64,UklGRsotAABXRUJQVlA4WAoAAAAQAAAAlAAAKwEAQUx
       var lift = (fy > 0.78) ? (-0.9 * easeOutCubic((fy - 0.78) / 0.22)) * Math.sin(t * 1.05 + fy * 1.6) : 0;
       yy = -TARGET_H + i * stripH + lift;
       sh = stripH + 1.1;
-      syp = i * stripH * imgScale;
+      syp = Math.round(i * stripH * imgScale);
       shp = Math.min(img.naturalHeight - syp, sh * imgScale);
       if (shp <= 0.5) continue;
       ctx.drawImage(SPR(img), 0, syp, img.naturalWidth, shp, -baseW / 2 + off, yy, baseW, sh);
@@ -1734,7 +1737,7 @@ var exprImgs = [];
   });
 
   // 页面左上角那个版本牌：优先问原生要安装包的真实版本号，拿不到就用这里写死的
-  var HTML_VER='234';
+  var HTML_VER='240';
   (function () {
     var tag = document.getElementById('verTag');
     if (!tag) return;
@@ -3171,6 +3174,10 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
 
 </body>
 </html>
+
+
+
+
 
 
 

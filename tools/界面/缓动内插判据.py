@@ -99,6 +99,42 @@ def main():
     res.append(("F7b 过半翻面 + 最窄 0.70-0.76", ok7b,
                 "最窄=%.2f 半程翻=%s" % (min_w, half_flip)))
 
+    # ---- 第4类五轮：Flutter Curves.elasticOut（衰减正弦）做挥手回弹 ----
+    # 来源：curves.dart ElasticOutCurve(period=0.4)：s=period/4；e=2^(-10t)·sin((t-s)·2π/period)+1
+    def eo(x, period=0.4):
+        if x <= 0.0:
+            return 0.0
+        if x >= 1.0:
+            return 1.0
+        s = period / 4.0
+        return math.pow(2.0, -10.0 * x) * math.sin((x - s) * math.pi * 2.0 / period) + 1.0
+
+    ec = [eo(i / 1000.0) for i in range(1001)]
+    emx = max(ec)
+    e1 = abs(eo(0.0)) <= 1e-9 and abs(eo(1.0) - 1.0) <= 1e-9
+    res.append(("E1 elasticOut 端点 e(0)=0 e(1)=1", e1, "e(0)=%.6f e(1)=%.6f" % (eo(0.0), eo(1.0))))
+    # 峰位与峰高（首峰应过冲 20%~35%，出现在 0.15~0.20）
+    pks = [i / 1000.0 for i in range(1, 1000) if ec[i] > ec[i - 1] and ec[i] >= ec[i + 1]]
+    first_pk = pks[0] if pks else -1
+    overs = (ec[int(round(first_pk * 1000))] - 1.0) if first_pk > 0 else 0.0
+    e2 = 0.15 <= first_pk <= 0.20 and 0.20 <= overs <= 0.35
+    res.append(("E2 首峰过冲 20%-35% 且在 0.15-0.20", e2, "峰位=%.3f 过冲=%.1f%%" % (first_pk, overs * 100)))
+    # 逐次峰衰减：相邻峰过冲比应 ≈ 2^(-10*0.4)=0.0625（每半周期 0.2 衰减 1/16）
+    ratio = (ec[int(round(pks[1] * 1000))] - 1.0) / overs if len(pks) > 1 and overs > 0 else -1
+    e3 = len(pks) >= 2 and 0.04 <= ratio <= 0.10
+    res.append(("E3 二次峰衰减比≈2^-4", e3, "峰数=%d 比值=%.4f" % (len(pks), ratio)))
+    # pet.cs 侧：EaseElasticOut 存在且公式项齐全、挥手分支走它且峰值不触发 8.0 上限
+    has_fn = bool(re.search(r"static float EaseElasticOut\(float x\)", src))
+    has_pow = bool(re.search(r"Math\.Pow\(2\.0, -10\.0 \* x\)", src))
+    has_s = bool(re.search(r"float s = period / 4f;", src))
+    mw = re.search(r"armAmp = ([0-9.]+)f \* EaseElasticOut\(Math\.Min\(1f, \(t - waveStartAt\) / ([0-9.]+)f\)\)", src)
+    wbase = float(mw.group(1)) if mw else 0.0
+    wsec = float(mw.group(2)) if mw else 0.0
+    peak_amp = wbase * emx
+    e4 = has_fn and has_pow and has_s and mw is not None and 0.3 <= wsec <= 0.8 and peak_amp <= 8.0 and wbase > 0
+    res.append(("E4 pet.cs 挥手走弹性回弹且峰值<=8.0", e4,
+                "函数=%s 公式=%s/%s base=%.1f 时长=%.2fs 峰=%.2f" % (has_fn, has_pow, has_s, wbase, wsec, peak_amp)))
+
     n = len(res)
     p = sum(1 for r in res if r[1])
     for name, ok, ev in res:

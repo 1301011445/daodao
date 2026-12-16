@@ -464,6 +464,7 @@ public class DesktopPet : Form
     float armAmpCur = 1.8f;
     float armAmpVel = 0f;
     float armAmpLastT = -1f;
+    float waveStartAt = -1f;   // 挥手起手时刻（弹性回弹包络的起点）
     // 2026-12-16（第4类三轮·Flutter SpringSimulation）：弹簧不只看 ω/ζ，还要有
     // Tolerance —— Flutter 的 isDone 判的是「距离和速度同时进圈」，进圈就 snapToEnd。
     // 老参数 14/0.62 实测过冲 7.2%、要 520ms 才收净；换成 withDampingRatio 0.78、ω=16，
@@ -484,6 +485,17 @@ public class DesktopPet : Form
     static float ArmTolVel() { return ArmTolV / TolDpi(); }
     static float SwayTolDist() { return SwayTolD / TolDpi(); }
     static float SwayTolVel() { return SwayTolV / TolDpi(); }
+    // 2026-12-16（第4类五轮·Flutter ElasticOutCurve）：挥手起手用衰减正弦回弹，
+    // 幅度先冲到目标的 127%（p≈0.174）再回落、二次小峰 1.7%，像真抬手，不是硬切到 8。
+    // 公式同 Flutter Curves.elasticOut：2^(-10t)·sin((t-s)·2π/p)+1，p=0.4、s=p/4。
+    static float EaseElasticOut(float x)
+    {
+        if (x <= 0f) return 0f;
+        if (x >= 1f) return 1f;
+        const float period = 0.4f;
+        float s = period / 4f;
+        return (float)(Math.Pow(2.0, -10.0 * x) * Math.Sin((x - s) * Math.PI * 2.0 / period) + 1.0);
+    }
     // ==== 二次动作（第3类 Live2D 摆锤 / Spine PhysicsConstraint 的落地）====
     // 发梢、衣角这类挂件比主动骨晚半拍起、停步后还余摆两下再收。
     // 幅度按阻尼比衰减（对应 Cubism 摆锤的「收敛速度」、Spine 的 physicsRotationInheritanceFactor）。
@@ -5229,6 +5241,78 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         return w;
     }
 
+    // 2026-12-16 优化2：长文（>80 字）拆成两段，主合成器 + 副合成器并行念，PCM 直接首尾拼接再封 wav。
+    // 单引擎 216 字实测 1.3-1.8 s（阈值 800 ms），并行后两段各约一半。
+    static System.Speech.Synthesis.SpeechSynthesizer sapiAuxSp = null;
+    static readonly object sapiAuxLock = new object();
+
+    static byte[] SapiPcmOf(System.Speech.Synthesis.SpeechSynthesizer sp, string txt, int rate)
+    {
+        try
+        {
+            System.IO.MemoryStream ms = new System.IO.MemoryStream(131072);
+            sp.Rate = rate;
+            sp.SetOutputToAudioStream(ms, new System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, System.Speech.AudioFormat.AudioBitsPerSample.Sixteen, System.Speech.AudioFormat.AudioChannel.Mono));
+            sp.Speak(txt);
+            sp.SetOutputToNull();
+            if (ms.Length > 1024) return ms.ToArray();
+        }
+        catch { try { sp.SetOutputToNull(); } catch { } }
+        return null;
+    }
+
+    static byte[] TtsLongParallel(string t2, int rate, string voice, string cacheWav)
+    {
+        try
+        {
+            int mid = t2.Length / 2;
+            int cut = -1;
+            string punct = "，。；！？、,.;!?";
+            for (int d = 0; d < 30 && cut < 0; d++)
+            {
+                int p1 = mid + d, p2 = mid - d;
+                if (p1 > 12 && p1 < t2.Length - 12 && punct.IndexOf(t2[p1 - 1]) >= 0) cut = p1;
+                else if (p2 > 12 && p2 < t2.Length - 12 && punct.IndexOf(t2[p2 - 1]) >= 0) cut = p2;
+            }
+            if (cut < 0) return null;
+            string a = t2.Substring(0, cut), b = t2.Substring(cut);
+            byte[][] res = new byte[2][];
+            System.Threading.Thread th = new System.Threading.Thread(delegate()
+            {
+                try
+                {
+                    lock (sapiAuxLock)
+                    {
+                        string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
+                        if (sapiAuxSp == null)
+                        {
+                            sapiAuxSp = new System.Speech.Synthesis.SpeechSynthesizer();
+                            PickSapiVoice(sapiAuxSp, want);
+                            sapiAuxSp.SetOutputToNull();
+                            sapiAuxSp.Speak("嗯");
+                        }
+                        PickSapiVoice(sapiAuxSp, want);
+                        res[1] = SapiPcmOf(sapiAuxSp, b, rate);
+                    }
+                }
+                catch { }
+            });
+            th.IsBackground = true;
+            th.Priority = System.Threading.ThreadPriority.AboveNormal;
+            th.Start();
+            res[0] = SapiPcmOf(sapiWavSp, a, rate);
+            th.Join(15000);
+            if (res[0] == null || res[1] == null) return null;
+            byte[] pcm = new byte[res[0].Length + res[1].Length];
+            Buffer.BlockCopy(res[0], 0, pcm, 0, res[0].Length);
+            Buffer.BlockCopy(res[1], 0, pcm, res[0].Length, res[1].Length);
+            byte[] wv = PcmToWav16k(pcm);
+            try { File.WriteAllBytes(cacheWav, wv); } catch { }
+            return wv;
+        }
+        catch { return null; }
+    }
+
     public static byte[] TtsWavBytes(string text, string voice)
     {
         try
@@ -5245,6 +5329,11 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             try
             {
                 EnsureSapi(voice);
+                if (t2.Length > 80)
+                {
+                    byte[] pl = TtsLongParallel(t2, ttsRate, voice, wav);
+                    if (pl != null) return pl;
+                }
                 try
                 {
                     System.IO.MemoryStream ms = new System.IO.MemoryStream(131072);
@@ -10505,7 +10594,13 @@ public static string TtsWavFast(string text, string voice)
         // 改成随真实速度走：0.35 速以下摆 4.0、满速摆 4.7，中间线性。
         float armSpd = walking ? Math.Min(1f, Math.Max(0.35f, moveSpeedPxPerSec / 90f)) : 1f;
         if (!handsBusy) armAmp = running ? 5.0f : (walking ? (4.2f + 0.8f * armSpd) : 1.8f);   // 2026-12-13 走路摆幅 4.1→4.35（+6%）   // 2026-12-08 走路：摆幅基值 3.9→4.1（+5%），配合反相错步让手臂更看得出前后摆
-        if (waving) armAmp = 8.0f;
+            if (waving)
+            {
+                if (waveStartAt < 0f) waveStartAt = t;
+                // 挥手包络：0→目标 6.2 格用 0.45s 的弹性回弹（峰 7.9 < 上限 8，不触发 clamp）
+                armAmp = 6.2f * EaseElasticOut(Math.Min(1f, (t - waveStartAt) / 0.45f));
+            }
+            else waveStartAt = -1f;
         // 2026-12-03（第8类 Fable 二轮·CEDEC 加法层 over-limit）：手臂层也加一道硬上限，
         // 别让以后调参把 armAmp 一路放大到把肩带推离躯干。
         if (armAmp > 8.0f) armAmp = 8.0f;

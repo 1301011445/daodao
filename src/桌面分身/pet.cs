@@ -5627,7 +5627,20 @@ public static string TtsWavFast(string text, string voice)
                 ttsdIn.Flush();
                 string ln = ttsdOut.ReadLine();
                 if (ln == null) { try { ttsDaemon.Kill(); } catch { } ttsDaemon = null; return false; }
-                if (ln.StartsWith("DLG|ERR")) { LogCrash("ttsd", new Exception(ln)); return false; }
+                if (ln.StartsWith("DLG|ERR"))
+                {
+                    // 2026-12-16：edge-tts 源端的网络/无音频失败不算程序崩溃——上层本来就会回退 SAPI，
+                    // 记到 语音降级日志.txt，别污染崩溃日志、别让每日体检天天报「崩溃日志有新内容」
+                    string em = ln;
+                    bool srcFail = em.IndexOf("No audio was received", StringComparison.OrdinalIgnoreCase) >= 0
+                        || em.IndexOf("Cannot connect", StringComparison.OrdinalIgnoreCase) >= 0
+                        || em.IndexOf("getaddrinfo", StringComparison.OrdinalIgnoreCase) >= 0
+                        || em.IndexOf("SSL", StringComparison.OrdinalIgnoreCase) >= 0
+                        || em.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0
+                        || em.IndexOf("Timeout", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (srcFail) LogTtsDegrade(em); else LogCrash("ttsd", new Exception(em));
+                    return false;
+                }
                 if (ln.StartsWith("DLG|" + id))
                     return File.Exists(mp3) && new FileInfo(mp3).Length > 2048;
                 return false;
@@ -6977,7 +6990,7 @@ public static string TtsWavFast(string text, string voice)
 
     // 公网更新源：版本号和新包地址就写在下载页里，谁都能查。
     // 这样换个网、不在同一个 WiFi、甚至隔城，也能自己换上新的自己。
-    const string PUB_PAGE = "https://4mf81m04wehh3.doubao.link/app/app_17hnj8acgs2";
+    const string PUB_PAGE = "https://4mf81m04wehh3.doubao.link/app/app_17jdxkgf27q";   // 2026-12-16 修：旧 app_17hnj8acgs2 已作废，兜底也指落地页
     // 轻量版本清单：只有几十 KB，专门给检查更新用。
     // 以前是直接读整个下载页，那个页面里装着安装包，有 11 MB，只为了看一个版本号太亏。
     const string PUB_VER_PAGE = "https://4mf81m04wehh3.doubao.link/app/app_17hpue26uuw";
@@ -13281,6 +13294,19 @@ public static string TtsWavFast(string text, string voice)
     static System.Threading.Mutex singleLock;
 
     // 出事就留个痕，省得下次又是"莫名其妙闪退"查不出来
+    static void LogTtsDegrade(string msg)
+    {
+        // 2026-12-16：语音源（edge-tts）失败走这里，与真崩溃分开记
+        try
+        {
+            string p2 = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "语音降级日志.txt");
+            string s2 = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] ttsd : "
+                + (msg == null ? "" : msg.Replace("\r", " ").Replace("\n", " ")) + Environment.NewLine;
+            File.AppendAllText(p2, s2, Encoding.UTF8);
+        }
+        catch { }
+    }
+
     static void LogCrash(string what, Exception ex)
     {
         try
@@ -13572,7 +13598,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 245;
+    public const int APP_VER = 246;
 
     public static void Start()
     {

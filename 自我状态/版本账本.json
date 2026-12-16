@@ -1,9 +1,9 @@
 {
   "真用": {
     "电脑": {
-      "最后": "2026-12-16 21:47",
-      "版本": "245",
-      "证据": "ping OK|道|245 + 进程 1 个；首音前置判据 PAD 8/8 PASS；_bundle hear.py 已同步 v2.45"
+      "最后": "2026-12-16 21:52",
+      "版本": "246",
+      "证据": "ping OK|道|246 + 进程 1 个；发版自检 hard_fail=0 PASS；两端自用体检 17/17 PASS"
     },
     "手机": {
       "最后": "2026-12-15 20:00:59",
@@ -13,11 +13,11 @@
   },
   "已结算": {},
   "检测": {
-    "时间": "2026-12-16 21:47",
-    "电脑": "245",
-    "apk": "245",
-    "页面": "245",
-    "线上": "245",
+    "时间": "2026-12-16 21:52",
+    "电脑": "246",
+    "apk": "246",
+    "页面": "246",
+    "线上": "246",
     "手机": "240",
     "手机上报时间": "2026-12-15 20:00:59",
     "一致": true,
@@ -1284,9 +1284,24 @@
       },
       "exe直链": "https://aka.doubaocdn.com/s/t64ue8xIxR",
       "apk直链": "https://aka.doubaocdn.com/s/AxX8TIvwZj"
+    },
+    {
+      "版本": "2.46",
+      "versionName": "2.46",
+      "versionCode": 246,
+      "时间": "2026-12-16 21:52",
+      "要点": "更新轮清噪音：TtsdSynth 的 DLG|ERR 里网络类/无音频类（No audio received / Cannot connect / getaddrinfo / SSL / timeout）改记 语音降级日志.txt 不再写崩溃日志（上层照旧回退 SAPI）；CheckUpdate 兜底 PUB_PAGE 从作废 app_17hnj8acgs2 换 app_17jdxkgf27q；挪走 updates\\道.exe 12-14 过期待装包到 _bak",
+      "验证": "2026-12-16",
+      "三项真验": {
+        "exe 编译": "csc exit=0 size=46438912；/ping OK|道|246|192.168.2.116|8848",
+        "apk 版本": "versionCode=246 versionName=2.46，62197016 B，HTML_VER=246，APKPACK 6/6 PASS",
+        "两页上线": "清单+落地 deploy finished，线上 data-ver=246、短链已换；两端自用体检 17/17 PASS"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/rDU2mtO1ue",
+      "apk直链": "https://aka.doubaocdn.com/s/rghI9egFJ0"
     }
   ],
-  "current": 245,
+  "current": 246,
   "notes": {
     "131": "骑姿上鞍：14 张跨坐立绘，臀落鞍位，修坐骑下标越界",
     "132": "坐骑会动 + 说话口型 + 放歌跳舞（悬浮窗）",

@@ -13693,7 +13693,6 @@ static class SyncServer
                     {
                         SendRaw(ns, "audio/wav", wb4);
                     }
-                    }
                     else
                     {
                     string f4 = DesktopPet.TtsFile(t4, v4);

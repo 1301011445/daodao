@@ -22,6 +22,8 @@ VAD_ON_LOW = 4.0        # 300~3400Hz 能量占比：人声 7~10%，底噪 2~3%
 VAD_OFF_LOW = 3.0
 VAD_TAIL_RATIO = 0.7      # 2026-12-16 第5类三轮：弱尾音下限 = off*0.7（拖音保护）
 VAD_TAIL_CAP = 0.30       # 尾音保护上限 0.30 秒，超了照常计静音，防永不收尾
+VAD_PAD = 0.16            # 2026-12-16 第5类四轮：首音前置缓冲 speech_pad——起音回退 160ms
+                          # 来源 silero utils_vad.py speech_pad_ms（默认 30ms，但 Switchboard 实测建议 100-200ms 才捡得回首音素）
 
 FS_OUT = 16000
 
@@ -149,8 +151,10 @@ class VadGate(object):
     """
 
     def __init__(self, block=VAD_WIN, sil_sec=VAD_STOP_SIL, min_speech=VAD_MIN_SPEECH,
-                 thresh=None):
+                 thresh=None, pad=None):
         self.block = float(block)
+        self.pad = VAD_PAD if pad is None else float(pad)   # 第5类四轮：首音前置缓冲（秒）
+        self.onset_raw = 0.0      # 首个被确认的语音块起点（未回退）
         self.sil_sec = float(sil_sec)
         self.min_speech = float(min_speech)
         self.thresh = thresh
@@ -191,7 +195,9 @@ class VadGate(object):
             self.speech_blocks += 1
             if self.speech_blocks * self.block >= self.min_speech:
                 if not self.spoke:
-                    self.onset_t = self.t - self.speech_blocks * self.block
+                    self.onset_raw = self.t - self.speech_blocks * self.block
+                    # 第5类四轮：起音回退 pad 秒，最多回退到 0；只记一次，后续再说也不改
+                    self.onset_t = max(0.0, self.onset_raw - self.pad)
                 self.spoke = True
         else:
             self.speech_blocks = 0
@@ -216,6 +222,17 @@ class VadGate(object):
         """必须真听见过一句话，且静音够久、录够 0.5 秒，才允许收尾。"""
         el = self.t if elapsed is None else elapsed
         return (self.spoke and self.sil_blocks * self.block >= self.sil_sec and el > 0.5)
+
+
+def trim_to_onset(raw, fs_in, gate):
+    """第5类四轮：按 gate.onset_t（已回退 VAD_PAD）裁掉起音前的底噪，返回裁剪后的 int16 数组。
+
+    只裁时间轴前端、不碰 live 喂流；gate 没确认说话就原样返回。
+    """
+    if raw is None or len(raw) == 0 or not getattr(gate, 'spoke', False):
+        return raw
+    s0 = max(0, min(len(raw), int(round(gate.onset_t * fs_in))))
+    return raw[s0:]
 
 
 def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_SIL, thresh=None,
@@ -325,6 +342,7 @@ def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_S
             feeder.join(20)
 
     raw = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.int16)
+    raw = trim_to_onset(raw, fs_in, gate)   # 第5类四轮：wav 从 起音-VAD_PAD 开始
     audio = _resample(raw.astype(np.int16), fs_in)
 
     # 到底有没有人说话：全程峰值只有底噪的 1.8 倍以内，就当没出声，不放大

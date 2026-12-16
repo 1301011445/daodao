@@ -5245,6 +5245,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     // 单引擎 216 字实测 1.3-1.8 s（阈值 800 ms），并行后两段各约一半。
     static System.Speech.Synthesis.SpeechSynthesizer sapiAuxSp = null;
     static readonly object sapiAuxLock = new object();
+    static System.Speech.Synthesis.SpeechSynthesizer[] sapiSpare = new System.Speech.Synthesis.SpeechSynthesizer[2];
 
     static byte[] SapiPcmOf(System.Speech.Synthesis.SpeechSynthesizer sp, string txt, int rate)
     {
@@ -5261,51 +5262,65 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         return null;
     }
 
+    // 2026-12-16 优化3：>150 字拆 4 段，主合成器 + 3 个副合成器（懒建常驻）并行念；
+    // 80–150 字仍拆 2 段。依据：单引擎 216 字 1.3-1.8 s，二分并行仍 1.4 s 左右，四分应压到 ~0.8 s。
     static byte[] TtsLongParallel(string t2, int rate, string voice, string cacheWav)
     {
         try
         {
-            int mid = t2.Length / 2;
-            int cut = -1;
+            int n = t2.Length > 150 ? 4 : 2;
             string punct = "，。；！？、,.;!?";
-            for (int d = 0; d < 30 && cut < 0; d++)
+            int[] cuts = new int[n + 1];
+            cuts[0] = 0; cuts[n] = t2.Length;
+            for (int k = 1; k < n; k++)
             {
-                int p1 = mid + d, p2 = mid - d;
-                if (p1 > 12 && p1 < t2.Length - 12 && punct.IndexOf(t2[p1 - 1]) >= 0) cut = p1;
-                else if (p2 > 12 && p2 < t2.Length - 12 && punct.IndexOf(t2[p2 - 1]) >= 0) cut = p2;
-            }
-            if (cut < 0) return null;
-            string a = t2.Substring(0, cut), b = t2.Substring(cut);
-            byte[][] res = new byte[2][];
-            System.Threading.Thread th = new System.Threading.Thread(delegate()
-            {
-                try
+                int target = t2.Length * k / n;
+                int c = -1;
+                for (int d = 0; d < 20 && c < 0; d++)
                 {
-                    lock (sapiAuxLock)
-                    {
-                        string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
-                        if (sapiAuxSp == null)
-                        {
-                            sapiAuxSp = new System.Speech.Synthesis.SpeechSynthesizer();
-                            PickSapiVoice(sapiAuxSp, want);
-                            sapiAuxSp.SetOutputToNull();
-                            sapiAuxSp.Speak("嗯");
-                        }
-                        PickSapiVoice(sapiAuxSp, want);
-                        res[1] = SapiPcmOf(sapiAuxSp, b, rate);
-                    }
+                    int p1 = target + d, p2 = target - d;
+                    if (p1 > cuts[k - 1] + 8 && p1 < t2.Length - 8 && punct.IndexOf(t2[p1 - 1]) >= 0) c = p1;
+                    else if (p2 > cuts[k - 1] + 8 && p2 < t2.Length - 8 && punct.IndexOf(t2[p2 - 1]) >= 0) c = p2;
                 }
-                catch { }
-            });
-            th.IsBackground = true;
-            th.Priority = System.Threading.ThreadPriority.AboveNormal;
-            th.Start();
-            res[0] = SapiPcmOf(sapiWavSp, a, rate);
-            th.Join(15000);
-            if (res[0] == null || res[1] == null) return null;
-            byte[] pcm = new byte[res[0].Length + res[1].Length];
-            Buffer.BlockCopy(res[0], 0, pcm, 0, res[0].Length);
-            Buffer.BlockCopy(res[1], 0, pcm, res[0].Length, res[1].Length);
+                if (c < 0) return null;
+                cuts[k] = c;
+            }
+            string want = (voice != null && voice.ToLower().IndexOf("yun") >= 0) ? "Microsoft Kangkang" : "Microsoft Yaoyao";
+            byte[][] res = new byte[n][];
+            System.Threading.Thread[] ths = new System.Threading.Thread[n - 1];
+            for (int i = 1; i < n; i++)
+            {
+                int idx = i;
+                string seg = t2.Substring(cuts[i], cuts[i + 1] - cuts[i]);
+                ths[i - 1] = new System.Threading.Thread(delegate()
+                {
+                    try
+                    {
+                        System.Speech.Synthesis.SpeechSynthesizer sp = (idx == 1) ? sapiAuxSp : sapiSpare[idx - 2];
+                        if (sp == null)
+                        {
+                            sp = new System.Speech.Synthesis.SpeechSynthesizer();
+                            PickSapiVoice(sp, want);
+                            sp.SetOutputToNull();
+                            sp.Speak("嗯");
+                            if (idx == 1) sapiAuxSp = sp; else sapiSpare[idx - 2] = sp;
+                        }
+                        PickSapiVoice(sp, want);
+                        res[idx] = SapiPcmOf(sp, seg, rate);
+                    }
+                    catch { }
+                });
+                ths[i - 1].IsBackground = true;
+                ths[i - 1].Priority = System.Threading.ThreadPriority.AboveNormal;
+                ths[i - 1].Start();
+            }
+            res[0] = SapiPcmOf(sapiWavSp, t2.Substring(cuts[0], cuts[1] - cuts[0]), rate);
+            for (int i = 0; i < ths.Length; i++) ths[i].Join(15000);
+            int total = 0;
+            for (int i = 0; i < n; i++) { if (res[i] == null) return null; total += res[i].Length; }
+            byte[] pcm = new byte[total];
+            int off = 0;
+            for (int i = 0; i < n; i++) { Buffer.BlockCopy(res[i], 0, pcm, off, res[i].Length); off += res[i].Length; }
             byte[] wv = PcmToWav16k(pcm);
             try { File.WriteAllBytes(cacheWav, wv); } catch { }
             return wv;
@@ -13523,7 +13538,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 241;
+    public const int APP_VER = 242;
 
     public static void Start()
     {

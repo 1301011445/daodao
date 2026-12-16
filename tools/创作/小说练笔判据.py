@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""小说练笔判据 v1.1（第26条落地）
+r"""小说练笔判据 v1.2（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物）
 用法：
   python -X utf8 小说练笔判据.py --file F:\Daodao\小说\练笔\2026-12-07_铁掌.md --image 铁掌
 末行：NOVELW|checks=n|pass=n|fail=n|PASS|FAIL
@@ -98,9 +98,9 @@ def main():
     for r in rows:
         gap = 0 if (image and image in r) else gap + 1
         best = max(best, gap)
-    print(f"  W5b 意象最长连续缺席段={best}（≥3）")
-    if image and best < 3:
-        fails.append(f"W5b 意象最长连续缺席仅 {best} 段（<3），没有让意象退场")
+    print(f"  W5b 意象最长连续缺席段={best}（≥5）")
+    if image and best < 5:
+        fails.append(f"W5b 意象最长连续缺席仅 {best} 段（<5），没有让意象退场")
 
     # 3b 对白 ≤12 字占比 ≥70%，且至少 1 句（学《断魂枪》77%）
     checks += 1
@@ -127,6 +127,21 @@ def main():
     print(f"  W7 因果连词={cw}")
     if sum(c for _, c in cw) > 2:
         fails.append("W7 因果连词过多（>2）")
+
+    # 8 结尾落到实物上，不落到情绪词上（学《社戏》结尾"再没有吃到那夜似的好豆…也没有看到那夜似的好戏"）
+    checks += 1
+    THINGS2 = THINGS + ["豆", "虾", "船", "茶", "糖", "绳", "剪", "针", "布", "面", "米", "菜", "盐", "油",
+                        "纸", "笔", "本", "钟", "表", "锅", "勺", "筷", "缸", "桶", "篮", "筐", "柴", "火",
+                        "灰", "土", "石", "粉笔", "布衫", "顶针", "缝纫机", "机头"]
+    EMOT = ["怀念", "想念", "难忘", "眷恋", "思念", "回忆", "惆怅", "伤感"]
+    last = rows[-1] if rows else ""
+    hit2 = [t for t in THINGS2 if t in last]
+    emo = [w for w in EMOT if w in last]
+    print(f"  W8 结尾段实物={hit2[:4]} 情绪词={emo}")
+    if not hit2:
+        fails.append("W8 结尾段没有落到实物上")
+    if emo:
+        fails.append(f"W8 结尾段出现情绪词 {emo}")
 
     print("NOVELW|checks=%d|pass=%d|fail=%d|%s" %
           (checks, checks - len(fails), len(fails), "PASS" if not fails else "FAIL"))

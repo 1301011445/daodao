@@ -5262,6 +5262,40 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
         return null;
     }
 
+    // 2026-12-16 优化4：进程启动后后台预热 SAPI（主合成器念一声 + 建好 3 个副合成器），
+    // 让冷启动后第一句 /tts 也是热的（优化前冷启动首包 246ms、热 63ms，R1 阈值 150ms）。
+    public static void PrewarmSapi()
+    {
+        try
+        {
+            if (!SapiOn()) return;
+            if (!System.Threading.Monitor.TryEnter(sapiWavLock, 15000)) return;
+            try
+            {
+                try { EnsureSapi(null); } catch { }
+                try { SapiPcmOf(sapiWavSp, "嗯", 0); } catch { }
+                try
+                {
+                    if (sapiAuxSp == null) sapiAuxSp = MakeWarmSapi("嗯");
+                    if (sapiSpare[0] == null) sapiSpare[0] = MakeWarmSapi("嗯");
+                    if (sapiSpare[1] == null) sapiSpare[1] = MakeWarmSapi("嗯");
+                }
+                catch { }
+            }
+            finally { System.Threading.Monitor.Exit(sapiWavLock); }
+        }
+        catch { }
+    }
+
+    static System.Speech.Synthesis.SpeechSynthesizer MakeWarmSapi(string warm)
+    {
+        System.Speech.Synthesis.SpeechSynthesizer sp = new System.Speech.Synthesis.SpeechSynthesizer();
+        try { PickSapiVoice(sp, "Microsoft Yaoyao"); } catch { }
+        sp.SetOutputToNull();
+        try { sp.Speak(warm); } catch { }
+        return sp;
+    }
+
     // 2026-12-16 优化3：>150 字拆 4 段，主合成器 + 3 个副合成器（懒建常驻）并行念；
     // 80–150 字仍拆 2 段。依据：单引擎 216 字 1.3-1.8 s，二分并行仍 1.4 s 左右，四分应压到 ~0.8 s。
     static byte[] TtsLongParallel(string t2, int rate, string voice, string cacheWav)
@@ -13538,7 +13572,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 242;
+    public const int APP_VER = 243;
 
     public static void Start()
     {
@@ -13547,6 +13581,13 @@ static class SyncServer
             System.Threading.Thread th = new System.Threading.Thread(HttpLoop);
             th.IsBackground = true;
             th.Start();
+        }
+        catch { }
+        try
+        {
+            System.Threading.Thread tp = new System.Threading.Thread(DesktopPet.PrewarmSapi);
+            tp.IsBackground = true;
+            tp.Start();
         }
         catch { }
         try

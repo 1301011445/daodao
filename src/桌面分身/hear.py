@@ -235,6 +235,20 @@ def trim_to_onset(raw, fs_in, gate):
     return raw[s0:]
 
 
+def preroll_cut(buf_n, elapsed, onset_t, block):
+    """第5类五轮：live 喂流要追回的块数——缓冲 buf_n 块（最右端时间=elapsed），
+    从缓冲里的哪一个下标开始喂（0=最旧）。返回 buf_n 表示不用喂任何旧块。"""
+    if buf_n <= 0:
+        return 0
+    back = int(round((float(elapsed) - float(onset_t)) / float(block)))
+    idx = buf_n - back
+    if idx < 0:
+        idx = 0
+    if idx > buf_n:
+        idx = buf_n
+    return idx
+
+
 def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_SIL, thresh=None,
                     live_rec=None):
     """边录边判断：说完了（静音 0.6 秒）就提前停，最多录 max_sec 秒。
@@ -267,6 +281,12 @@ def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_S
 
     chunks = []
     fed = 0
+    # 第5类五轮：说话确认前不再把所有块从 t=0 直接喂给识别器，
+    # 先留在 prebuf 里；gate.spoke 一置真，就从 onset_t（已含 VAD_PAD 回退）那一块开始喂。
+    # 缓冲要盖住：首音回退 pad + 确认说话所需 min_speech + 1 块余量（实测 prebuf 不够会丢掉首块）
+    pre_blocks = int(float(getattr(VadGate, 'PAD', 0.16)) / block) + int(float(VAD_MIN_SPEECH) / block) + 3
+    prebuf = []
+    live_started = [False]
     gate = VadGate(block=block, sil_sec=sil_sec, thresh=thresh)
     sil_blocks = 0
     need_sil = max(1, int(sil_sec / block))
@@ -327,7 +347,18 @@ def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_S
             elapsed += block
             # 边录边认：先丢进队列，后台线程按顺序喂，读好模型之前的音频也不会漏
             if feeder is not None:
-                feed_q.put(_resample(flat, fs_in))
+                if not live_started[0]:
+                    prebuf.append(flat)
+                    if len(prebuf) > pre_blocks:
+                        prebuf.pop(0)
+                    if gate.spoke:
+                        gi = preroll_cut(len(prebuf), elapsed, gate.onset_t, block)
+                        for b in prebuf[gi:]:
+                            feed_q.put(_resample(b, fs_in))
+                        live_started[0] = True
+                        prebuf = []
+                else:
+                    feed_q.put(_resample(flat, fs_in))
             if os.environ.get("HEAR_DEBUG"):
                 sys.stderr.write("DBG t=%.2f rms=%.0f low=%.1f%% peak=%.0f sil=%d spoke=%s\n"
                                  % (elapsed, rms_raw, low_pct, speech_peak, sil_blocks, spoke))
@@ -373,6 +404,13 @@ def record_with_vad(max_sec, out_wav, fs=None, block=VAD_WIN, sil_sec=VAD_STOP_S
     # 边录边认没喂完的尾巴（模型录完才读好的情况），这里一次补齐
     if live_rec is not None and feed_err is None:
         rec = live_rec.get("rec")
+        if live_started[0]:
+            tail_from = len(chunks)   # live 路已从裁剪点起全喂过，尾巴不再重喂
+        elif gate.spoke:
+            tail_from = min(len(chunks), int(round(max(0.0, gate.onset_t) / block)))
+        else:
+            tail_from = len(chunks)
+        fed = tail_from
         if rec is not None and fed < len(chunks):
             try:
                 for c in chunks[fed:]:

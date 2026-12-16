@@ -52,3 +52,5 @@
 
 第1类（六轮·双缓冲三旗与脏矩形）| 已学 2026-12-14 18:44 | 判据 tools\界面\重绘判据.py 4/5 PASS（W3 FAIL→Q-270）| 落地 pet.cs L3198 补 UserPaint + exe/apk/两页 v230 上线 | 下一轮 第1类七轮（W3 脏矩形真改 + 双缓冲 A/B）
 第1类（七轮·帧耗时归因与泵周期拍频）| 已学 2026-12-14 21:43 | 判据 tools\界面\重绘判据.py v0.2 7/7 PASS | 落地 OnTick logic/total 采样 + /diag gc + /gc 探针 + 泵周期 10ms 定案 | 下一轮 第1类八轮（每帧分配与画刷复用，压 gc0perK）
+
+第5类（五轮·实录首音与 live 喂流前滚缓冲）| 已学 2026-12-16 | 判据 tools\语音\首音实录判据.py V1-V7 7/7 PASS（真实 TTS wav 回放）| 落地 hear.py preroll_cut + prebuf + tail_from，v2.47 上线 | 下一轮 第5类六轮（_feeder ready.wait + 手机端 preroll）

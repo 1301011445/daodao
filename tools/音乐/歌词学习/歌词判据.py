@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""歌词判据 v1.2 —— 第24类三轮：虚字不入辙 + 段按标签/空行划分 + L6 副歌首句
+"""歌词判据 v1.3 —— 第24类：v1.2 六条 + L7 副歌记忆句同辙复用 + L8 副歌一×量词对句
 
 v1.2 改动（针对 v1.1 的三处漏）：
   1) 引用块（> 开头）就是歌词行，不再当说明丢弃（《麦子熟的时候》8 句全在 > 里，v1.1 全漏）
@@ -8,7 +8,7 @@ v1.2 改动（针对 v1.1 的三处漏）：
   4) 新增 L6：副歌（含记忆句的那一段）首句 ≤11 字，且含一个动作动词
   5) 表格行取词列时同样套说明词过滤（v1.1 漏了，会把「末字辙」「词句」当歌词）
 
-L1 段内同辙 ≥90%  L2 平均句长 ≤11  L3 最长句 ≤13  L4 记忆句 ≥2  L5 首尾复现  L6 副歌首句
+L1 段内同辙 ≥90%  L2 平均句长 ≤11  L3 最长句 ≤13  L4 记忆句 ≥2  L5 首尾复现  L6 副歌首句  L7 副歌记忆句同辙复用≥2字  L8 副歌一＋量词≥2
 末行： LYRIC|file=..|lines=..|blocks=..|zhe=..%|avg=..|max=..|rep=..|gap=..|chorus=..|pass=..|fail=..|PASS|FAIL
 """
 import sys, io, re
@@ -162,11 +162,55 @@ def check(path, verbose=False):
         fail += 1
         detail.append(u'L6 副歌首句不合格：%s' % (chorus or u'未找到副歌段'))
 
+    # ---- v1.3 新增（2026-12-16 第十轮可落地 P1）----
+    # L7 副歌记忆句 ≤12 字，且与全曲其他句同辙复用 ≥2 个不同汉字
+    # L8 副歌（第一处副歌段）里「一＋量词」出现 ≥2 次（学《千千阙歌》复沓对句式）
+    QUANT = u'步寸个只条场声次天年句份片颗朵位眼口双张本首段层阵杯碗件回趟遍'
+    mem, mem_share, ok7 = u'', 0, False
+    for nm, b in blocks:
+        if u'副歌' in nm:
+            for x in b:
+                if len(pos.get(x, [])) < 2 or nhan(x) > 12:
+                    continue
+                zx = zhe_of(tail_char(x))
+                hx = set(HAN.findall(x))
+                best = 0
+                for y in lines:
+                    if y == x:
+                        continue
+                    if zx and zhe_of(tail_char(y)) == zx:
+                        best = max(best, len(hx & set(HAN.findall(y))))
+                if best >= 2:
+                    ok7, mem, mem_share = True, x, best
+                    break
+            if ok7:
+                break
+    if not ok7:
+        fail += 1
+        detail.append(u'L7 副歌无合格记忆句（需 ≤12 字且与他句同辙复用 ≥2 字）')
+    elif verbose:
+        detail.append(u'L7 副歌记忆句「%s」复用 %d 字' % (mem, mem_share))
+
+    qn, qlines = 0, []
+    for nm, b in blocks:
+        if u'副歌' in nm:
+            for x in b[:4]:
+                c = len(re.findall(u'一[' + QUANT + u']', x))
+                if c:
+                    qn += c; qlines.append(x)
+            break
+    ok8 = qn >= 2
+    if not ok8:
+        fail += 1
+        detail.append(u'L8 副歌 4 句「一＋量词」只 %d 处 <2（需一×一×/一×量词对句）' % qn)
+    elif verbose:
+        detail.append(u'L8 副歌一＋量词 %d 处：%s' % (qn, u'／'.join(qlines)))
+
     for d in detail:
         print(d)
     print('LYRIC|file=%s|lines=%d|blocks=%d|zhe=%.0f%%|avg=%.1f|max=%d|rep=%d|gap=%d|chorus=%s|pass=%d|fail=%d|%s'
           % (path.replace('\\', '/').split('/')[-1], len(lines), len(blocks), zhe_all, avg, mx,
-             reps, gap, chorus or '-', 6 - fail, fail, 'PASS' if fail == 0 else 'FAIL'))
+             reps, gap, chorus or '-', 8 - fail, fail, 'PASS' if fail == 0 else 'FAIL'))
     return fail
 
 

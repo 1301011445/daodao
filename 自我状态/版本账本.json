@@ -1,9 +1,9 @@
 {
   "真用": {
     "电脑": {
-      "最后": "2026-12-17 09:04",
-      "版本": "249",
-      "证据": "ping OK|道|249 + 进程 1 个；武器持握渲染 v249 编过 BUILD_OK；两端自用体检 17/17 PASS"
+      "最后": "2026-12-17 09:22",
+      "版本": "250",
+      "证据": "ping OK|道|250 + 进程 1 个；手机端武器持握渲染按 250 重打，BUILD_OK size=46467072"
     },
     "手机": {
       "最后": "2026-12-16 22:36:48",
@@ -26,6 +26,18 @@
     }
   },
   "历史": [
+    {
+      "版本": "2.50",
+      "时间": "2026-12-17 09:22",
+      "内容": "手机端武器持握：dao.html 内嵌 192px 长剑透明底图；按 14 角色手位锚点（同电脑端 WPN_AX/AY）在右手以 0.40 倍身高、顺时针 24° 持握，随步伐/跑步相位摆动（walk ±0.05rad / run ±0.10rad）+ 呼吸微摆；躺床/盖被时不画武器；node --check rc=0",
+      "exe字节": 46467072,
+      "apk字节": 63495528,
+      "两页": "data-ver=250（清单 7720076475564018652 finished / 落地 7720076598905228259 finished）",
+      "直链": {
+        "exe": "https://aka.doubaocdn.com/s/vkwdTv3juX",
+        "apk": "https://aka.doubaocdn.com/s/wvUg5diLZl"
+      }
+    },
     {
       "版本": "2.28",
       "时间": "2026-12-14 10:15",
@@ -1331,9 +1343,39 @@
       },
       "exe直链": "https://aka.doubaocdn.com/s/10EfhTK0dC",
       "apk直链": "https://aka.doubaocdn.com/s/lNqL2b7O3n"
+    },
+    {
+      "版本": "2.49",
+      "versionName": "2.49",
+      "versionCode": 249,
+      "时间": "2026-12-17 09:04",
+      "要点": "武器持握渲染上电脑端：19 件武器素材接入，pet.cs 按 14 角色手位锚点贴右手（0.40 身高、24°），/weapon 接口可查可换",
+      "验证": "2026-12-17",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=46467072 proc=1 res=296；/ping OK|道|249",
+        "apk 版本": "versionCode=249 versionName=2.49，62197016 B，HTML_VER=249",
+        "两页上线": "deploy finished，线上 data-ver=249"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/HZWJKS3AJw",
+      "apk直链": "https://aka.doubaocdn.com/s/wARkgrc1Sd"
+    },
+    {
+      "版本": "2.50",
+      "versionName": "2.50",
+      "versionCode": 250,
+      "时间": "2026-12-17 09:22",
+      "要点": "手机端 dao.html 补武器持握：内嵌 192px 长剑透明底图，按同一套手位锚点在右手 0.40 身高、24° 画出，随走路/跑步相位摆动，躺床时隐藏；node --check rc=0",
+      "验证": "2026-12-17",
+      "三项真验": {
+        "exe 编译": "BUILD_OK size=46467072 proc=1 res=296；/ping OK|道|250",
+        "apk 版本": "versionCode=250 versionName=2.50，63495528 B，HTML_VER=250，dao.html 1870187 B",
+        "两页上线": "清单 7720076475564018652 finished / 落地 7720076598905228259 finished；线上 data-ver=250"
+      },
+      "exe直链": "https://aka.doubaocdn.com/s/vkwdTv3juX",
+      "apk直链": "https://aka.doubaocdn.com/s/wvUg5diLZl"
     }
   ],
-  "current": 249,
+  "current": 250,
   "notes": {
     "131": "骑姿上鞍：14 张跨坐立绘，臀落鞍位，修坐骑下标越界",
     "132": "坐骑会动 + 说话口型 + 放歌跳舞（悬浮窗）",

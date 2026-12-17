@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高职高考数学 · 动态演示（十关）</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#eef2f8;color:#1b2430;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  header{background:linear-gradient(135deg,#123a66,#1f5a99);color:#fff;padding:26px 18px 22px}
+  header h1{margin:0 0 6px;font-size:22px;letter-spacing:1px}
+  header p{margin:0;font-size:13px;color:#c9dbf0}
+  main{max-width:760px;margin:0 auto;padding:16px 12px 40px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(20,50,90,.08);margin:14px 0;padding:14px 14px 16px}
+  .card h2{margin:0 0 2px;font-size:17px;color:#143a66}
+  .card .sub{font-size:12px;color:#6c7a8c;margin-bottom:8px}
+  canvas{width:100%;height:auto;display:block;border-radius:12px;background:#f7f9fc}
+  .ctl{margin-top:10px}
+  .row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+  .row label{flex:0 0 96px;color:#3a4a5e}
+  .row input[type=range]{flex:1;accent-color:#1f5a99;height:26px}
+  .row .val{flex:0 0 58px;text-align:right;font-variant-numeric:tabular-nums;color:#143a66;font-weight:700}
+  .out{margin-top:8px;background:#fff5e0;border-radius:10px;padding:8px 10px;font-size:14px;color:#7a4b00;font-weight:700;line-height:1.6}
+  footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:#8a97a8;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>高职高考数学 · 动态演示（十关）</h1>
+  <p>广东“3+证书”考纲 · 十个专题 · 拖动滑块看知识点“动起来”</p>
+</header>
+<main id="app"></main>
+<footer>配套《高职高考数学动态化游戏化学案（学生版）》《动态化游戏化教案（教师版）》使用。每个演示都是纯本地网页，无需联网；手机、电脑浏览器双击打开即可。</footer>
+<script>
+(function(){
+  const D = Math.PI/180;
+  const C = {navy:'#143a66', blue:'#2f7fd4', green:'#1f7a5c', red:'#a33333', amber:'#b8860b', grey:'#8a97a8', ink:'#1b2430', grid:'#d9e1ec'};
+  const fb = x => x < 0 ? '(' + x + ')' : String(x);
+  const demos = [];
+
+  /* ============ 通用绘图工具 ============ */
+  function axes(ctx, W, H, xmin, xmax, ymin, ymax, pad, ox, oy){
+    pad = pad || 34;
+    const pw = W - pad*2, ph = H - pad*2;
+    const X = x => pad + (x - xmin)/(xmax - xmin)*pw;
+    const Y = y => pad + (ymax - y)/(ymax - ymin)*ph;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#f7f9fc'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    // grid
+    for (let gx = Math.ceil(xmin); gx <= xmax; gx++){
+      ctx.beginPath(); ctx.moveTo(X(gx), Y(ymin)); ctx.lineTo(X(gx), Y(ymax)); ctx.stroke();
+    }
+    for (let gy = Math.ceil(ymin); gy <= ymax; gy++){
+      ctx.beginPath(); ctx.moveTo(X(xmin), Y(gy)); ctx.lineTo(X(xmax), Y(gy)); ctx.stroke();
+    }
+    // axes (ox, oy in data coords if within range)
+    const ax = (ox===undefined) ? (xmin <= 0 && 0 <= xmax ? 0 : null) : ox;
+    const ay = (oy===undefined) ? (ymin <= 0 && 0 <= ymax ? 0 : null) : oy;
+    ctx.strokeStyle = '#5a6b80'; ctx.lineWidth = 2;
+    if (ax !== null){ ctx.beginPath(); ctx.moveTo(X(xmin), Y(ay)); ctx.lineTo(X(xmax), Y(ay)); ctx.stroke(); }
+    if (ay !== null){ ctx.beginPath(); ctx.moveTo(X(ay), Y(ymin)); ctx.lineTo(X(ay), Y(ymax)); ctx.stroke(); }
+    return {X, Y, xmin, xmax, ymin, ymax};
+  }
+  function dot(ctx, x, y, r, color){ ctx.beginPath(); ctx.arc(x, y, r, 0, 2*Math.PI); ctx.fillStyle = color; ctx.fill(); }
+  function label(ctx, text, x, y, color, size, align){
+    ctx.fillStyle = color || C.ink; ctx.font = (size||12)+'px "Microsoft YaHei",sans-serif';
+    ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
+  }
+  function arrow(ctx, x1, y1, x2, y2, color, width){
+    color = color || C.navy; width = width || 2.5;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    const ang = Math.atan2(y2-y1, x2-x1), L = 9;
+    ctx.beginPath(); ctx.moveTo(x2,y2);
+    ctx.lineTo(x2 - L*Math.cos(ang-0.4), y2 - L*Math.sin(ang-0.4));
+    ctx.lineTo(x2 - L*Math.cos(ang+0.4), y2 - L*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ============ 第 1 关：数轴交集 ============ */
+  demos.push({
+    title: '第 1 关 · 重叠光带', sub: '集合的交集 · 数轴上的光带重叠',
+    sliders: [{k:'a', label:'A 的左端 a', min:-2, max:2, step:0.1, val:-1},
+              {k:'b', label:'B 的左端 b', min:-1, max:3.1, step:0.1, val:1}],
+    draw(ctx, W, H, v){
+      const xmin=-4.2, xmax=4.2, pad=36, X = x => pad + (x-xmin)/(xmax-xmin)*(W-2*pad);
+      ctx.clearRect(0,0,W,H); ctx.fillStyle='#f7f9fc'; ctx.fillRect(0,0,W,H);
+      const yA = 108, yB = 168, yI = 240, yAxis = 58;
+      ctx.strokeStyle='#5a6b80'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(X(xmin), yAxis); ctx.lineTo(X(xmax), yAxis); ctx.stroke();
+      for(let g=-4; g<=4; g++){
+        ctx.beginPath(); ctx.moveTo(X(g), yAxis-5); ctx.lineTo(X(g), yAxis+5); ctx.stroke();
+        label(ctx, String(g), X(g), yAxis-16, '#5a6b80', 12);
+      }
+      // A = (a, 3)
+      ctx.strokeStyle=C.blue; ctx.lineWidth=10; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(X(v.a), yA); ctx.lineTo(X(3), yA); ctx.stroke();
+      ctx.lineCap='butt';
+      ctx.fillStyle='#f7f9fc'; ctx.strokeStyle=C.blue; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(X(v.a), yA, 6, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(3), yA, 6, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+      label(ctx, 'A = (a, 3)', X(-3.4), yA, C.blue, 13, 'left');
+      // B = [b, +inf)
+      ctx.strokeStyle=C.green; ctx.lineWidth=10; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(X(v.b), yB); ctx.lineTo(X(xmax-0.3), yB); ctx.stroke();
+      ctx.lineCap='butt';
+      dot(ctx, X(v.b), yB, 6, C.green);
+      ctx.beginPath(); ctx.moveTo(X(v.b), yB); ctx.lineTo(X(v.b), yAxis); ctx.setLineDash([4,4]);
+      ctx.strokeStyle='#b9c4d2'; ctx.lineWidth=1; ctx.stroke(); ctx.setLineDash([]);
+      label(ctx, 'B = [b, +∞)', X(-3.4), yB, C.green, 13, 'left');
+      // intersection
+      const lo = v.b, hi = 3;
+      if (lo < hi){
+        ctx.strokeStyle=C.red; ctx.lineWidth=14; ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(X(lo), yI); ctx.lineTo(X(hi), yI); ctx.stroke();
+        ctx.lineCap='butt';
+        dot(ctx, X(lo), yI, 7, C.red);
+        ctx.fillStyle='#f7f9fc'; ctx.strokeStyle=C.red; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.arc(X(hi), yI, 7, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+        return 'A∩B = {x | ' + lo.toFixed(1) + ' ≤ x < ' + hi + '}　（左端实心取得到，右端 3 空心取不到）';
+      }
+      label(ctx, '两条光带没有重叠：A∩B = ∅', W/2, yI, C.red, 15);
+      return 'A∩B = ∅（b ≥ 3 时没有公共部分）';
+    }
+  });
+
+  /* ============ 第 2 关：一元二次不等式 ============ */
+  demos.push({
+    title: '第 2 关 · 滑梯的取值范围', sub: '一元二次不等式 · 抛物线在 x 轴下方的部分',
+    sliders: [{k:'c', label:'常数项 c', min:-6, max:2, step:0.05, val:-4}],
+    draw(ctx, W, H, v){
+      const xmin=-3, xmax=6, ymin=-6, ymax=6;
+      const g = axes(ctx, W, H, xmin, xmax, ymin, ymax, 34);
+      const f = x => x*x - 3*x + v.c;
+      const disc = 9 - 4*v.c;
+      const r1 = (3 - Math.sqrt(disc))/2, r2 = (3 + Math.sqrt(disc))/2;
+      // shade the x<0 region between roots (滑道)
+      ctx.fillStyle = 'rgba(255,200,61,.45)';
+      ctx.fillRect(g.X(r1), g.Y(0), g.X(r2)-g.X(r1), 10);
+      // curve
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 3; ctx.beginPath();
+      for (let px = 0; px <= 400; px++){
+        const x = xmin + (xmax-xmin)*px/400; const y = Math.max(ymin-1, Math.min(ymax+1, f(x)));
+        if (px===0) ctx.moveTo(g.X(x), g.Y(y)); else ctx.lineTo(g.X(x), g.Y(y));
+      }
+      ctx.stroke();
+      dot(ctx, g.X(r1), g.Y(0), 6, C.red); dot(ctx, g.X(r2), g.Y(0), 6, C.red);
+      label(ctx, 'r1='+r1.toFixed(2), g.X(r1), g.Y(0)+18, C.red, 12);
+      label(ctx, 'r2='+r2.toFixed(2), g.X(r2), g.Y(0)+18, C.red, 12);
+      return 'y = x² - 3x ' + (v.c < 0 ? '– ' + Math.abs(v.c).toFixed(2) : '+ ' + v.c.toFixed(2)) + '　两根 ' + r1.toFixed(2) + '、' + r2.toFixed(2) + '　y<0 的解集：' + r1.toFixed(2) + ' < x < ' + r2.toFixed(2);
+    }
+  });
+
+  /* ============ 第 3 关：定义域 ============ */
+  demos.push({
+    title: '第 3 关 · 三道安检门', sub: '函数定义域 · f(x) = √(x - 2) + 1/(x - 3)',
+    sliders: [{k:'x', label:'自变量 x', min:0, max:5, step:0.1, val:2.5}],
+    draw(ctx, W, H, v){
+      const pad=36, xmin=0, xmax=5.2, X = x => pad + (x-xmin)/(xmax-xmin)*(W-2*pad);
+      ctx.clearRect(0,0,W,H); ctx.fillStyle='#f7f9fc'; ctx.fillRect(0,0,W,H);
+      const yAxis = 150;
+      // valid region [2,3) U (3,inf)
+      ctx.fillStyle='rgba(31,122,92,.25)';
+      ctx.fillRect(X(2), yAxis-26, X(3)-X(2), 52);
+      ctx.fillRect(X(3), yAxis-26, X(xmax-0.15)-X(3), 52);
+      ctx.strokeStyle='#5a6b80'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(X(xmin), yAxis); ctx.lineTo(X(xmax), yAxis); ctx.stroke();
+      for(let g=0; g<=5; g++){
+        ctx.beginPath(); ctx.moveTo(X(g), yAxis-5); ctx.lineTo(X(g), yAxis+5); ctx.stroke();
+        label(ctx, String(g), X(g), yAxis+40, '#5a6b80', 12);
+      }
+      // walls: 2 (solid, allowed), 3 (hole)
+      dot(ctx, X(2), yAxis, 7, C.green);
+      ctx.fillStyle='#f7f9fc'; ctx.strokeStyle=C.red; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(X(3), yAxis, 7, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+      label(ctx, 'x ≥ 2', X(2.5), yAxis-46, C.green, 13);
+      label(ctx, 'x ≠ 3（分母 0）', X(3), yAxis+72, C.red, 12);
+      // point
+      const ok = (v.x >= 2) && Math.abs(v.x-3) > 1e-6;
+      dot(ctx, X(v.x), yAxis, 9, ok ? C.navy : C.red);
+      label(ctx, 'x = ' + v.x.toFixed(1), X(v.x), yAxis-70, ok ? C.navy : C.red, 14);
+      let val = '无意义'; let extra = '';
+      if (ok){ const y = Math.sqrt(v.x-2) + 1/(v.x-3); val = y.toFixed(3); extra = '（能通过安检）'; }
+      else if (v.x < 2) extra = '（根号下为负，第一道门没过）';
+      else extra = '（分母为 0，第二道门没过）';
+      return 'f(' + v.x.toFixed(1) + ') = ' + val + ' ' + extra + '　定义域：[2, 3) ∪ (3, +∞)';
+    }
+  });
+
+  /* ============ 第 4 关：指数函数 ============ */
+  demos.push({
+    title: '第 4 关 · 翻转的曲线', sub: '指数函数 y = aˣ · 底数 a 控制升降',
+    sliders: [{k:'a', label:'底数 a', min:0.2, max:3, step:0.05, val:2}],
+    draw(ctx, W, H, v){
+      const g = axes(ctx, W, H, -3, 3, -1, 8, 36);
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 3; ctx.beginPath();
+      let started = false;
+      for (let px=0; px<=500; px++){
+        const x = -3 + 6*px/500; const y = Math.pow(v.a, x);
+        if (y > 8.3) { started = false; continue; }
+        if (!started){ ctx.moveTo(g.X(x), g.Y(y)); started = true; } else ctx.lineTo(g.X(x), g.Y(y));
+      }
+      ctx.stroke();
+      dot(ctx, g.X(0), g.Y(1), 7, C.red);
+      label(ctx, '(0, 1)', g.X(0)+32, g.Y(1)-14, C.red, 12);
+      label(ctx, 'y = ' + v.a.toFixed(2) + '^x  ' + (Math.abs(v.a-1) < 0.03 ? '（a = 1 不是指数函数）' : (v.a > 1 ? '上升 ↗' : '下降 ↘')), 110, 48, C.navy, 14, 'left');
+      return 'a = ' + v.a.toFixed(2) + '：' + (v.a > 1 ? 'a > 1，曲线上升；x 越大 y 越大' : (v.a < 0.97 ? '0 < a < 1，曲线下降；x 越大 y 越小' : 'a = 1 时是常函数，不是指数函数')) + '；都过定点 (0, 1)';
+    }
+  });
+
+  /* ============ 第 5 关：单位圆 ============ */
+  demos.push({
+    title: '第 5 关 · 转动的单位圆', sub: '三角函数 · 单位圆上的 sin 与 cos',
+    sliders: [{k:'deg', label:'角度 θ (°)', min:0, max:360, step:1, val:120}],
+    draw(ctx, W, H, v){
+      ctx.clearRect(0,0,W,H); ctx.fillStyle='#f7f9fc'; ctx.fillRect(0,0,W,H);
+      const cx = W/2, cy = H/2 - 4, R = 108;
+      ctx.strokeStyle='#5a6b80'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(cx-R-70, cy); ctx.lineTo(cx+R+70, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy+R+50); ctx.lineTo(cx, cy-R-40); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2*Math.PI); ctx.strokeStyle=C.navy; ctx.lineWidth=2.5; ctx.stroke();
+      label(ctx,'1', cx+R+14, cy+14, '#5a6b80', 11); label(ctx,'-1', cx-R-18, cy+14, '#5a6b80', 11);
+      label(ctx,'1', cx-16, cy-R-10, '#5a6b80', 11);
+      const th = v.deg*D; const px = cx + R*Math.cos(th), py = cy - R*Math.sin(th);
+      ctx.strokeStyle=C.red; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      // sin & cos legs
+      ctx.strokeStyle=C.green; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.strokeStyle=C.amber; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(px, py); ctx.stroke();
+      dot(ctx, px, py, 7, C.red);
+      label(ctx, 'sinθ（绿）=' + Math.sin(th).toFixed(3), 24, 26, C.green, 14, 'left');
+      label(ctx, 'cosθ（黄）=' + Math.cos(th).toFixed(3), 24, 48, C.amber, 14, 'left');
+      const sn = Math.sin(th), cs = Math.cos(th);
+      const tn = Math.abs(cs) < 1e-6 ? '无意义' : (sn/cs).toFixed(3);
+      label(ctx, 'θ = ' + v.deg + '°', W-140, 26, C.navy, 15, 'left');
+      label(ctx, 'tanθ = ' + tn, W-140, 48, C.red, 14, 'left');
+      return 'θ = ' + v.deg + '°：sinθ = ' + sn.toFixed(3) + '，cosθ = ' + cs.toFixed(3) + '，tanθ = ' + tn + (v.deg >= 0 && v.deg <= 360 ? '' : '');
+    }
+  });
+
+  /* ============ 第 6 关：数列 ============ */
+  demos.push({
+    title: '第 6 关 · 阶梯与翻倍', sub: '等差数列（每次 +3）与等比数列（每次 ×2）',
+    sliders: [{k:'n', label:'项数 n', min:1, max:8, step:1, val:5}],
+    draw(ctx, W, H, v){
+      const pad=36, Wm = W-2*pad, Hm = H-2*pad-28;
+      ctx.clearRect(0,0,W,H); ctx.fillStyle='#f7f9fc'; ctx.fillRect(0,0,W,H);
+      const n = Math.round(v.n);
+      const A = [], B = []; let sa=0, sb=0;
+      for (let i=1;i<=8;i++){ A.push(2+3*(i-1)); B.push(Math.pow(2,i-1)); }
+      const maxA = 23, maxB = 128;
+      const bw = Wm/8;
+      const baseY = pad + Hm + 20;
+      // bars: A
+      for (let i=0;i<8;i++){
+        const hA = 0.82*Hm*A[i]/maxA, hB = 0.82*Hm*B[i]/maxB;
+        const x = pad + i*bw;
+        ctx.fillStyle = i < n ? 'rgba(47,127,212,.85)' : 'rgba(47,127,212,.18)';
+        ctx.fillRect(x+4, baseY-hA, bw*0.4, hA);
+        ctx.fillStyle = i < n ? 'rgba(31,122,92,.85)' : 'rgba(31,122,92,.18)';
+        ctx.fillRect(x+bw*0.5, baseY-hB, bw*0.4, hB);
+      }
+      label(ctx,'蓝：等差 aₙ=2+3(n-1)　绿：等比 bₙ=2^(n-1)', pad, 20, C.navy, 13, 'left');
+      for (let i=1;i<=n;i++){ sa += A[i-1]; sb += B[i-1]; }
+      return 'n = ' + n + '：等差 a' + n + ' = ' + A[n-1] + '，S' + n + ' = ' + sa + '　｜　等比 b' + n + ' = ' + B[n-1] + '，S' + n + ' = ' + sb;
+    }
+  });
+
+  /* ============ 第 7 关：向量 ============ */
+  demos.push({
+    title: '第 7 关 · 箭头接力', sub: '平面向量 · a=(1,2) 与 b 的加法、数量积',
+    sliders: [{k:'bx', label:'b 的 x', min:-3, max:3, step:0.5, val:3},
+              {k:'by', label:'b 的 y', min:-3, max:3, step:0.5, val:-1}],
+    draw(ctx, W, H, v){
+      const g = axes(ctx, W, H, -4, 5, -4, 4, 34);
+      const a = [1,2], b = [v.bx, v.by];
+      const s = [a[0]+b[0], a[1]+b[1]];
+      // parallelogram dashed
+      ctx.strokeStyle='#b9c4d2'; ctx.setLineDash([5,5]); ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(g.X(a[0]), g.Y(a[1])); ctx.lineTo(g.X(s[0]), g.Y(s[1]));
+      ctx.moveTo(g.X(b[0]), g.Y(b[1])); ctx.lineTo(g.X(s[0]), g.Y(s[1])); ctx.stroke(); ctx.setLineDash([]);
+      arrow(ctx, g.X(0), g.Y(0), g.X(a[0]), g.Y(a[1]), C.blue, 3);
+      arrow(ctx, g.X(0), g.Y(0), g.X(b[0]), g.Y(b[1]), C.green, 3);
+      arrow(ctx, g.X(0), g.Y(0), g.X(s[0]), g.Y(s[1]), C.red, 3.5);
+      label(ctx,'a', g.X(a[0])-14, g.Y(a[1])-12, C.blue, 14);
+      label(ctx,'b', g.X(b[0])+12, g.Y(b[1])-12, C.green, 14);
+      label(ctx,'a+b', g.X(s[0])+22, g.Y(s[1])-10, C.red, 14);
+      const dotp = a[0]*b[0] + a[1]*b[1];
+      const perp = Math.abs(dotp) < 1e-9 ? '　a⊥b（垂直！）' : '';
+      return 'a·b = 1×' + fb(v.bx) + ' + 2×' + fb(v.by) + ' = ' + dotp + perp + '　|a+b| = √(' + (s[0]*s[0]+s[1]*s[1]).toFixed(1) + ') = ' + Math.sqrt(s[0]*s[0]+s[1]*s[1]).toFixed(2);
+    }
+  });
+
+  /* ============ 第 8 关：直线与圆 ============ */
+  demos.push({
+    title: '第 8 关 · 转动的直线与圆', sub: '直线 y - 2 = k(x - 1) 与圆 (x-2)² + (y+1)² = 9',
+    sliders: [{k:'k', label:'斜率 k', min:-4, max:4, step:0.1, val:0}],
+    draw(ctx, W, H, v){
+      const g = axes(ctx, W, H, -3, 7, -5, 5, 30);
+      const cx = 2, cy = -1, r = 3;
+      const rpx = Math.min((W-60)/10, (H-60)/10) * r;
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(g.X(cx), g.Y(cy), rpx, 0, 2*Math.PI); ctx.stroke();
+      dot(ctx, g.X(cx), g.Y(cy), 5, C.blue);
+      label(ctx,'(2,-1)', g.X(cx)+2, g.Y(cy)+18, C.blue, 12);
+      // line y = 2 + k(x-1)
+      ctx.strokeStyle = C.red; ctx.lineWidth = 3; ctx.beginPath();
+      const x1 = -3, y1 = 2 + v.k*(x1-1), x2 = 7, y2 = 2 + v.k*(x2-1);
+      ctx.moveTo(g.X(x1), g.Y(y1)); ctx.lineTo(g.X(x2), g.Y(y2)); ctx.stroke();
+      // distance from center to line k x - y + (2-k) = 0
+      const dist = Math.abs(v.k*cx - cy + (2 - v.k))/Math.sqrt(v.k*v.k + 1);
+      const rel = dist < r - 1e-6 ? '相交（2 个公共点）' : (Math.abs(dist-r) < 0.02 ? '相切（1 个公共点）' : '相离（0 个公共点）');
+      // foot of perpendicular
+      const fx = cx - v.k*(v.k*cx - cy + 2 - v.k)/(v.k*v.k+1);
+      const fy = cy + (v.k*cx - cy + 2 - v.k)/(v.k*v.k+1);
+      ctx.strokeStyle = C.amber; ctx.setLineDash([4,4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(g.X(cx), g.Y(cy)); ctx.lineTo(g.X(fx), g.Y(fy)); ctx.stroke(); ctx.setLineDash([]);
+      return 'k = ' + v.k.toFixed(1) + '：圆心到直线距离 d = |k+3|/√(k²+1) = ' + dist.toFixed(2) + '，半径 r = 3 → ' + rel;
+    }
+  });
+
+  /* ============ 第 9 关：抛物线 ============ */
+  demos.push({
+    title: '第 9 关 · 抛物线焦点与准线', sub: 'y² = 2px · 到焦点的距离 = 到准线的距离',
+    sliders: [{k:'p', label:'2p 中的 p', min:1, max:5, step:0.25, val:4}],
+    draw(ctx, W, H, v, t){
+      const g = axes(ctx, W, H, -3, 8.5, -5.5, 5.5, 30);
+      // parabola x = y^2/(2p)
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 3; ctx.beginPath();
+      for (let i=0;i<=400;i++){
+        const y = -5.4 + 10.8*i/400; const x = y*y/(2*v.p);
+        if (x < -3 || x > 8.5) continue;
+        if (i===0) ctx.moveTo(g.X(x), g.Y(y)); else ctx.lineTo(g.X(x), g.Y(y));
+      }
+      ctx.stroke();
+      // directrix x = -p/2
+      const dx = -v.p/2;
+      ctx.strokeStyle = C.red; ctx.setLineDash([6,4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(g.X(dx), g.Y(-5.5)); ctx.lineTo(g.X(dx), g.Y(5.5)); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx, '准线 x = ' + dx.toFixed(2), g.X(dx)+2, g.Y(5.5)+10, C.red, 12, 'left');
+      dot(ctx, g.X(v.p/2), g.Y(0), 6, C.amber);
+      label(ctx, '焦点 (' + (v.p/2).toFixed(2) + ', 0)', g.X(v.p/2), g.Y(0)-18, C.amber, 12);
+      // moving point M
+      const ym = 3.4*Math.sin(t*1.2); const xm = ym*ym/(2*v.p);
+      ctx.strokeStyle = C.green; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.X(xm), g.Y(ym)); ctx.lineTo(g.X(v.p/2), g.Y(0)); ctx.stroke();
+      ctx.strokeStyle = C.amber; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.X(xm), g.Y(ym)); ctx.lineTo(g.X(dx), g.Y(ym)); ctx.stroke();
+      dot(ctx, g.X(xm), g.Y(ym), 6, C.green);
+      const distF = Math.hypot(xm - v.p/2, ym);
+      return 'p = ' + v.p.toFixed(2) + '：焦点 (' + (v.p/2).toFixed(2) + ', 0)，准线 x = ' + dx.toFixed(2) + '　动点 M 到焦点=' + distF.toFixed(2) + '，到准线=' + (xm-dx).toFixed(2) + '（永远相等）';
+    }
+  });
+
+  /* ============ 第 10 关：平均数与方差 ============ */
+  demos.push({
+    title: '第 10 关 · 树状分步与离差平方', sub: '平均数与方差 · 拖动“散布”看方差变化',
+    sliders: [{k:'s', label:'散布 s', min:0, max:4, step:0.25, val:2}],
+    draw(ctx, W, H, v){
+      ctx.clearRect(0,0,W,H); ctx.fillStyle='#f7f9fc'; ctx.fillRect(0,0,W,H);
+      const pad = 36, baseY = H - 46, topY = 56;
+      const data = [8-2*v.s, 8-v.s, 8, 8+v.s, 8+2*v.s];
+      const X = i => pad + 30 + i*(W-2*pad-60)/5 + (W-2*pad-60)/10;
+      const Y = y => baseY - (y/16)*(baseY-topY);
+      ctx.strokeStyle = '#5a6b80'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pad, baseY); ctx.lineTo(W-pad, baseY); ctx.stroke();
+      // mean line
+      ctx.strokeStyle = C.red; ctx.setLineDash([6,4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pad, Y(8)); ctx.lineTo(W-pad, Y(8)); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx,'平均数 8', W-70, Y(8)-12, C.red, 12);
+      const var0 = 2*v.s*v.s;
+      for (let i=0;i<5;i++){
+        const x = X(i), y = Y(data[i]), w = 34;
+        ctx.fillStyle = 'rgba(47,127,212,.8)';
+        ctx.fillRect(x-w/2, y, w, baseY-y);
+        label(ctx, data[i].toFixed(1), x, y-10, C.navy, 12);
+      }
+      // variance bar
+      const vh = Math.min(1, var0/32)*120;
+      ctx.fillStyle='rgba(184,134,11,.85)'; ctx.fillRect(pad, topY, 18, vh);
+      label(ctx, '方差 = ' + var0.toFixed(2), pad+28, topY+14, C.amber, 13, 'left');
+      return '数据：' + data.map(d=>d.toFixed(1)).join('、') + '　平均数 = 8，方差 = 2s² = ' + var0.toFixed(2) + '（离得越散，方差越大）';
+    }
+  });
+
+  /* ============ 渲染卡片 ============ */
+  const app = document.getElementById('app');
+  const states = [];
+  demos.forEach((d, idx) => {
+    const el = document.createElement('section');
+    el.className = 'card';
+    let html = '<h2>' + d.title + '</h2><div class="sub">' + d.sub + '</div><canvas width="640" height="320"></canvas><div class="ctl">';
+    d.sliders.forEach((s, si) => {
+      html += '<div class="row"><label>' + s.label + '</label><input type="range" data-si="' + si + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="' + s.val + '"><span class="val">' + s.val + '</span></div>';
+    });
+    html += '</div><div class="out"></div>';
+    el.innerHTML = html;
+    app.appendChild(el);
+    const canvas = el.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const out = el.querySelector('.out');
+    const vals = {}; d.sliders.forEach(s => vals[s.k] = s.val);
+    el.querySelectorAll('input[type=range]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const si = +inp.dataset.si; const s = d.sliders[si];
+        vals[s.k] = parseFloat(inp.value);
+        inp.parentElement.querySelector('.val').textContent = inp.value;
+        redraw();
+      });
+    });
+    function redraw(){
+      try { const msg = d.draw(ctx, canvas.width, canvas.height, vals, performance.now()/1000); if (typeof msg === 'string') out.textContent = msg; }
+      catch(e){ out.textContent = '绘制出错：' + e.message; }
+    }
+    states.push(redraw);
+    redraw();
+  });
+  function loop(){ for (const fn of states) fn(); requestAnimationFrame(loop); }
+  // 只对带时间动画的演示持续刷新（全部刷新也够轻）
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

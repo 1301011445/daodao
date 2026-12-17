@@ -5,9 +5,9 @@ from PIL import Image
 P = r'F:\Daodao\武器系统\武器表.json'; BD = r'F:\Daodao\src\桌面分身\_bundle'
 d = json.load(io.open(P, encoding='utf-8')); wl = d['weapons']; cs = d['characters']; res = []
 def rec(k, ok, msg):
-    res.append(ok); print('%s|%s|%s' % (k, 'PASS' if ok else 'FAIL', msg))
-rec('W1', d.get('schema') == 'dao.weapon.v5' and len(wl) == 6 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
-rec('W2', len(set(w['id'] for w in wl)) == 6 and all(w.get('states') and w.get('layer') in ('front_hand', 'back_hand') for w in wl), 'id 唯一/states 非空/layer 合法')
+    res.append(bool(ok)); print('%s|%s|%s' % (k, 'PASS' if ok else 'FAIL', msg))
+rec('W1', d.get('schema') == 'dao.weapon.v6' and len(wl) == 13 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
+rec('W2', len(set(w['id'] for w in wl)) == 13 and all(w.get('states') and w.get('layer') in ('front_hand', 'back_hand') for w in wl), 'id 唯一/states 非空/layer 合法')
 rec('W3', all(isinstance(w.get('equipped_skills'), list) and len(w['equipped_skills']) <= 3 for w in wl), '剑技槽 ≤3')
 rec('W4', all(isinstance(w.get('ex_mods'), list) and len(w['ex_mods']) <= 4 for w in wl), 'EX-Mod ≤4')
 rec('W5', all(w.get('proficiency', {}).get('level', 0) >= 1 and w.get('weapon_level', 0) >= 1 and 'transform_slots' in w for w in wl), '熟练度/武器等级两轨字段齐全')
@@ -25,7 +25,7 @@ rec('W12', all(w.get('seal_class') in ('0级', '1级', '2级', '3级') and w.get
     '封印物 %s 均有等级/编号/负面/保管要求' % ','.join(w['seal_code'] for w in ghost))
 rec('W13', all(w.get('tier') in ('法器', '灵器', '法宝', '灵宝', '仙器', '封印物') and isinstance(w.get('bound'), bool) and w.get('resource', {}).get('type') for w in wl)
     and sum(1 for w in wl if w.get('bound')) == 1, '品阶/本命/资源三字段齐全，本命 1 件（长剑）')
-normal = [w for w in wl if not w.get('special')]
+normal = [w for w in wl if not w.get('special') and w.get('category') != 'ninja']
 rec('W14', all(w.get('sharpness') and w['sharpness'].get('whetstone') and w.get('charge', {}).get('levels', 0) >= 0 and w.get('weapon_art', {}).get('id') for w in normal)
     and [w for w in normal if w['id'] == 'sword'][0].get('stances') == ['pi', 'li', 'chuo']
     and all(not w['weapon_art'].get('replaceable') for w in ghost),
@@ -37,5 +37,12 @@ rec('W15', swp.get('blade_rank') in ranks and swp.get('release_stages') == ['始
     and (swp.get('special_state') or {}).get('name') == '赫刀' and (swp.get('special_state') or {}).get('trigger')
     and all(w.get('blade_rank') in ranks + (None,) for w in wl),
     '海贼名刀品阶/死神始解卍解/鬼灭赫刀字段齐全（长剑=%s）' % swp.get('blade_rank'))
+nin = [w for w in wl if w.get('category') == 'ninja']
+s0 = [x for x in wl if x['id'] == 'sword'][0]
+r0 = [x for x in wl if x['id'] == 'ruler'][0]
+rec('W16', len(nin) == 7 and all(n.get('rule') and n.get('cost') for n in nin) and sum(1 for n in nin if n.get('sentient')) == 1
+    and (s0.get('burden') or {}).get('suppress') and (s0.get('flame') or {}).get('rank') and (s0.get('spirit_sword') or {}).get('risk') and (s0.get('mobility_gear') or {}).get('gas')
+    and r0.get('reverse_blade') is True and r0.get('oath'),
+    '第4轮：忍刀七人众 7 把（鲛肌有意志）+ 玄重尺/异火榜19/本命飞剑/立体机动/逆刃刀')
 print('WEAPON|n=%d|pass=%d|fail=%d|%s' % (len(res), sum(res), len(res) - sum(res), 'PASS' if all(res) else 'FAIL'))
 sys.exit(0 if all(res) else 1)

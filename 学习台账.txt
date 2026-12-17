@@ -362,3 +362,4 @@
 2026-12-17 主动认领：武器系统首批素材 4 件（长剑/毛笔/折扇/戒尺）透明底 PNG 落盘，武器表加 sprite/sprite_ready 字段；判据复跑 PASS；未发版。
 
 2026-12-17 实时系统优化：人声滤镜_biquad.py 升 v0.2，lfilter(zi) 向量化 + 逐样本软限幅块无关；实测 1189.9ms→10.6ms（112x，RTF 0.1595→0.0014），判据 实时滤镜性能判据.py E1–E6 6/6 PASS（RTFX|n=6|pass=6|fail=0|PASS）。
+2026-12-17 体检轮 | 第1类+21天复现：tools\界面\重绘判据.py REDRAW 7/7 PASS（hotratio=100 perK=1.68 rad 运行 paint p95=1.6）| 纠错 C3 修 Q-287 说明 | 归档 71 类 缺口 0

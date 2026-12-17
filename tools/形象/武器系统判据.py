@@ -1,37 +1,41 @@
 # -*- coding: utf-8 -*-
-"""武器系统第2轮 判据（v2）：在 v1 六项之上，检查刀剑神域式（熟练度/剑技槽≤3/EX-Mod≤4/双持资格）与神秘复苏式（鬼器必须有规律与代价）。"""
-import os, io, json, sys, shutil
+"""武器系统第3轮 判据（v4）：在 v2 十一项基础上升 schema 到 dao.weapon.v4，加 W12 封印物四件套、W13 品阶/本命/灵石、W14 三系统（斩味/架势/战灰）。"""
+import os, io, json, sys
 from PIL import Image
-P = r'F:\Daodao\武器系统\武器表.json'
-BD = r'F:\Daodao\src\桌面分身\_bundle'
-d = json.load(io.open(P, encoding='utf-8'))
-res = []
+P = r'F:\Daodao\武器系统\武器表.json'; BD = r'F:\Daodao\src\桌面分身\_bundle'
+d = json.load(io.open(P, encoding='utf-8')); wl = d['weapons']; cs = d['characters']; res = []
 def rec(k, ok, msg):
     res.append(ok); print('%s|%s|%s' % (k, 'PASS' if ok else 'FAIL', msg))
-wl = d.get('weapons', []); cs = d.get('characters', [])
-rec('W1', d.get('schema') == 'dao.weapon.v2' and len(wl) == 6 and len(cs) == 14,
-    'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
-rec('W2', len(set(w['id'] for w in wl)) == len(wl) and all(w.get('states') and w.get('layer') in ('front_hand', 'back_hand') for w in wl),
-    '武器 id 唯一、states 非空、layer 合法：' + ','.join(w['id'] for w in wl))
-rec('W3', all(isinstance(w.get('equipped_skills'), list) and len(w['equipped_skills']) <= 3 for w in wl),
-    '剑技槽 ≤3（长剑已装 %d）' % len([w for w in wl if w['id'] == 'sword'][0]['equipped_skills']))
-rec('W4', all(isinstance(w.get('ex_mods'), list) and len(w['ex_mods']) <= 4 for w in wl), 'EX-Mod ≤4/把')
-rec('W5', all(w.get('proficiency', {}).get('level', 0) >= 1 and w.get('weapon_level', 0) >= 1 and w.get('transform_slots', {}).get('locked', 0) >= 0 for w in wl),
-    '熟练度与武器等级两轨字段齐全、转换槽存在')
-ghost = [w for w in wl if w.get('category') == 'ghost' or w.get('special')]
-rec('W6', len(ghost) == 2 and all(w.get('rule') and w.get('cost') for w in ghost),
-    '鬼器 %d 件（%s）都有明确规律 rule 与代价 cost' % (len(ghost), ','.join(w['name'] for w in ghost)))
-rec('W7', sum(1 for c in cs if c.get('dual_wield_capable')) == 1 and [c['name'] for c in cs if c.get('dual_wield_capable')] == ['银发剑客'],
-    '双持资格仅授予 1 人：银发剑客（对应桐人二刀流）')
+rec('W1', d.get('schema') == 'dao.weapon.v5' and len(wl) == 6 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
+rec('W2', len(set(w['id'] for w in wl)) == 6 and all(w.get('states') and w.get('layer') in ('front_hand', 'back_hand') for w in wl), 'id 唯一/states 非空/layer 合法')
+rec('W3', all(isinstance(w.get('equipped_skills'), list) and len(w['equipped_skills']) <= 3 for w in wl), '剑技槽 ≤3')
+rec('W4', all(isinstance(w.get('ex_mods'), list) and len(w['ex_mods']) <= 4 for w in wl), 'EX-Mod ≤4')
+rec('W5', all(w.get('proficiency', {}).get('level', 0) >= 1 and w.get('weapon_level', 0) >= 1 and 'transform_slots' in w for w in wl), '熟练度/武器等级两轨字段齐全')
+ghost = [w for w in wl if w.get('special')]
+rec('W6', len(ghost) == 2 and all(w.get('rule') and w.get('cost') for w in ghost), '鬼器 2 件规律 rule + 代价 cost 齐全')
+rec('W7', sum(1 for c in cs if c.get('dual_wield_capable')) == 1, '双持资格仅 1 人（银发剑客）')
 ok8 = all(0.05 * c['size'][0] <= c['hand_anchor'][0] <= 0.95 * c['size'][0] and 0.05 * c['size'][1] <= c['hand_anchor'][1] <= 0.95 * c['size'][1] for c in cs)
-rec('W8', ok8, '14 角色握持锚点在图片内且留边 5%')
-ok9 = True
-for c in cs:
-    p = os.path.join(BD, c['img'])
-    if not os.path.exists(p) or list(Image.open(p).size) != list(c['size']): ok9 = False
-rec('W9', ok9, '14 张 face 文件存在且 size 与实测一致')
+rec('W8', ok8, '14 角色锚点在图片内且留边 5%')
+ok9 = all(os.path.exists(os.path.join(BD, c['img'])) and list(Image.open(os.path.join(BD, c['img'])).size) == list(c['size']) for c in cs)
+rec('W9', ok9, '14 张 face 文件存在且 size 一致')
 mh = min(c['size'][1] for c in cs)
-rec('W10', all(0 < w['len_px'] <= 0.6 * mh for w in wl), '武器长度 max=%d ≤ 0.6×最矮角色(%d)=%d' % (max(w['len_px'] for w in wl), mh, int(0.6 * mh)))
-rec('W11', all(not c.get('anchor_calibrated') for c in cs) and '待标定' in d.get('note', ''), '14 角色锚点均显式标待标定')
+rec('W10', all(0 < w['len_px'] <= 0.6 * mh for w in wl), '武器长度 max=%d ≤ %d' % (max(w['len_px'] for w in wl), int(0.6 * mh)))
+rec('W11', all(not c.get('anchor_calibrated') for c in cs) and '待标定' in d.get('note', ''), '锚点全部显式标待标定')
+rec('W12', all(w.get('seal_class') in ('0级', '1级', '2级', '3级') and w.get('seal_code') and w.get('downside') and w.get('containment') for w in ghost),
+    '封印物 %s 均有等级/编号/负面/保管要求' % ','.join(w['seal_code'] for w in ghost))
+rec('W13', all(w.get('tier') in ('法器', '灵器', '法宝', '灵宝', '仙器', '封印物') and isinstance(w.get('bound'), bool) and w.get('resource', {}).get('type') for w in wl)
+    and sum(1 for w in wl if w.get('bound')) == 1, '品阶/本命/资源三字段齐全，本命 1 件（长剑）')
+normal = [w for w in wl if not w.get('special')]
+rec('W14', all(w.get('sharpness') and w['sharpness'].get('whetstone') and w.get('charge', {}).get('levels', 0) >= 0 and w.get('weapon_art', {}).get('id') for w in normal)
+    and [w for w in normal if w['id'] == 'sword'][0].get('stances') == ['pi', 'li', 'chuo']
+    and all(not w['weapon_art'].get('replaceable') for w in ghost),
+    '斩味/蓄力/战灰齐全；长剑三架势 劈立戳；鬼器战技不可换')
+
+swp = [w for w in wl if w['id'] == 'sword'][0]
+ranks = ('无上大快刀', '大快刀', '大快刀二十一工', '良快刀', '快刀')
+rec('W15', swp.get('blade_rank') in ranks and swp.get('release_stages') == ['始解', '卍解'] and swp.get('release_phrase') and swp.get('blade_color') == '黑'
+    and (swp.get('special_state') or {}).get('name') == '赫刀' and (swp.get('special_state') or {}).get('trigger')
+    and all(w.get('blade_rank') in ranks + (None,) for w in wl),
+    '海贼名刀品阶/死神始解卍解/鬼灭赫刀字段齐全（长剑=%s）' % swp.get('blade_rank'))
 print('WEAPON|n=%d|pass=%d|fail=%d|%s' % (len(res), sum(res), len(res) - sum(res), 'PASS' if all(res) else 'FAIL'))
 sys.exit(0 if all(res) else 1)

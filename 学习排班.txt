@@ -55,3 +55,4 @@
 
 第5类（五轮·实录首音与 live 喂流前滚缓冲）| 已学 2026-12-16 | 判据 tools\语音\首音实录判据.py V1-V7 7/7 PASS（真实 TTS wav 回放）| 落地 hear.py preroll_cut + prebuf + tail_from，v2.47 上线 | 下一轮 第5类六轮（_feeder ready.wait + 手机端 preroll）
 第5类（六轮·模型就绪等待与不丢块）| 已学 2026-12-16 | 判据 tools\语音\就绪等待判据.py R1-R5 5/5 PASS | 落地 hear.py box["ready"] + _feeder ev.wait(3.0)，修 feed_err[0] 死分支，v2.48 上线 | 下一轮 第5类七轮（真机边录边认首字复测 + 手机端按住说话早缓冲评估）
+第6类（十二轮·Piper/Coqui XTTS 调研）| 已了解 2026-12-17 | 文档 学习_第6类_Piper与Coqui_十二轮.md | 结论：Piper 离线但首包~1.7s 只做降级；XTTS-v2 6 秒克隆 16 语但需 torch/CPU 慢；均未接入 | 下一轮 第6类十三轮：试装 piper-tts 测首包与内存

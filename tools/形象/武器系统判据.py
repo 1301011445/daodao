@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""武器系统第7轮 判据（v7）：在 v2 十一项基础上升 schema 到 dao.weapon.v4，加 W12 封印物四件套、W13 品阶/本命/灵石、W14 三系统（斩味/架势/战灰）。"""
+"""武器系统第8轮 判据（v8）：在 v2 十一项基础上升 schema 到 dao.weapon.v4，加 W12 封印物四件套、W13 品阶/本命/灵石、W14 三系统（斩味/架势/战灰）。"""
 import os, io, json, sys
 from PIL import Image
 P = r'F:\Daodao\武器系统\武器表.json'; BD = r'F:\Daodao\src\桌面分身\_bundle'
 d = json.load(io.open(P, encoding='utf-8')); wl = d['weapons']; cs = d['characters']; res = []
 def rec(k, ok, msg):
     res.append(bool(ok)); print('%s|%s|%s' % (k, 'PASS' if ok else 'FAIL', msg))
-rec('W1', d.get('schema') == 'dao.weapon.v9' and len(wl) == 19 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
+rec('W1', d.get('schema') == 'dao.weapon.v10' and len(wl) == 19 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
 rec('W2', len(set(w['id'] for w in wl)) == 19 and all(w.get('states') and w.get('layer') in ('front_hand', 'back_hand') for w in wl), 'id 唯一/states 非空/layer 合法')
-rec('W3', all(isinstance(w.get('equipped_skills'), list) and len(w['equipped_skills']) <= 3 for w in wl), '剑技槽 ≤3')
-rec('W4', all(isinstance(w.get('ex_mods'), list) and len(w['ex_mods']) <= 4 for w in wl), 'EX-Mod ≤4')
+rec('W3', all(len(w.get('equipped_skills') or []) <= 3 and isinstance(w.get('equipped_skills') or [], list) for w in wl), '剑技槽 ≤3（缺省视为空）')
+rec('W4', all(len(w.get('ex_mods') or []) <= 4 and isinstance(w.get('ex_mods') or [], list) for w in wl), 'EX-Mod ≤4（缺省视为空）')
 rec('W5', all(w.get('proficiency', {}).get('level', 0) >= 1 and w.get('weapon_level', 0) >= 1 and 'transform_slots' in w for w in wl), '熟练度/武器等级两轨字段齐全')
 ghost = [w for w in wl if w.get('special')]
 rec('W6', len(ghost) == 2 and all(w.get('rule') and w.get('cost') for w in ghost), '鬼器 2 件规律 rule + 代价 cost 齐全')
@@ -68,5 +68,12 @@ for w in wl:
             ok = (a.getpixel((0, 0)) == 0 and 0.50 <= tp <= 0.95)
     (sp_ok if ok else sp_bad).append(w['id'])
 rec('W18', len(sp_ok) == 19 and not sp_bad, '素材齐套 %d/19 RGBA1536角透明真透明%s' % (len(sp_ok), ('' if not sp_bad else ' 缺:' + ','.join(sp_bad))))
+# W19 精简（v8 新增）：武器项内空值 0 个（null/""/[]/{} 一律省略），文件体积 <= 38KB
+_emp = 0
+for w in wl:
+    for v in w.values():
+        if v in (None, '', [], {}): _emp += 1
+_fsz = os.path.getsize(P)
+rec('W19', _emp == 0 and _fsz <= 38 * 1024, '精简：空值 %d 个，体积 %d B ≤ 38912 B' % (_emp, _fsz))
 print('WEAPON|n=%d|pass=%d|fail=%d|%s' % (len(res), sum(res), len(res) - sum(res), 'PASS' if all(res) else 'FAIL'))
 sys.exit(0 if all(res) else 1)

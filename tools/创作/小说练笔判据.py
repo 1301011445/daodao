@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""小说练笔判据 v1.2（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物）
+r"""小说练笔判据 v1.3（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物；v1.3 学《祝福》：新增 W9 同一句原样复现 ≥3 段且首末相隔 ≥15 段）
 用法：
   python -X utf8 小说练笔判据.py --file F:\Daodao\小说\练笔\2026-12-07_铁掌.md --image 铁掌
 末行：NOVELW|checks=n|pass=n|fail=n|PASS|FAIL
@@ -142,6 +142,27 @@ def main():
         fails.append("W8 结尾段没有落到实物上")
     if emo:
         fails.append(f"W8 结尾段出现情绪词 {emo}")
+
+    # 9 同一句原样复现 ≥3 段且首末相隔 ≥15 段（学《祝福》四婶"你放着罢"三遍）
+    checks += 1
+    seg = re.compile(r"[，。！？；：、,.!?;:\s\u201c\u201d\"\u2026（）()]+")
+    rep = {}
+    for idx, r in enumerate(rows):
+        for cl in seg.split(r):
+            if len(re.findall(r"[\u4e00-\u9fa5]", cl)) >= 4:
+                rep.setdefault(cl, set()).add(idx)
+    hits = [(cl, sorted(v)) for cl, v in rep.items() if len(v) >= 3]
+    good = [h for h in hits if h[1][-1] - h[1][0] >= 15]
+    if good:
+        b = max(good, key=lambda h: h[1][-1] - h[1][0])
+        print(f"  W9 复现句「{b[0]}」{len(b[1])}段 首末相隔={b[1][-1]-b[1][0]}段（≥3段、≥15段）")
+    else:
+        if hits:
+            b = max(hits, key=lambda h: h[1][-1] - h[1][0])
+            print(f"  W9 复现句最多「{b[0]}」{len(b[1])}段 相隔{b[1][-1]-b[1][0]}段（需≥3段且相隔≥15段）")
+        else:
+            print("  W9 无 ≥4 字原样复现 3 段的句子")
+        fails.append("W9 没有同一句原样复现≥3段且首末相隔≥15段")
 
     print("NOVELW|checks=%d|pass=%d|fail=%d|%s" %
           (checks, checks - len(fails), len(fails), "PASS" if not fails else "FAIL"))

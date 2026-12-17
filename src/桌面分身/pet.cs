@@ -2971,6 +2971,67 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     }
     Bitmap GetMountArt() { return MountArtAt(mountIdx); }
 
+// ===== 武器系统 v10 持握渲染（2026-12-17 第8轮，数据源 F:\Daodao\武器系统\武器表.json）=====
+static Bitmap weaponArtBmp = null;
+static string weaponCurId = "sword";
+static string weaponLoadedId = "";
+static readonly string[] WPN_NAMES = { "长剑|sword", "毛笔|brush", "折扇|fan", "戒尺|ruler", "鬼剪刀|scissors", "棺材钉|nail", "鲛肌|samehada", "斩首大刀|kubikiribocho", "缝针|nuibari", "兜割|kabutowari", "飞沫|shibuki", "平目鲽|hiramekarei", "雷刀·牙|kiba", "昊天锤|haotianchui", "楔丸|kusabimaru", "不死斩·拜泪|mortal_blade", "不死斩·开门|open_gate", "千机伞|qianjisan", "大师之剑|master_sword" };
+static readonly float[] WPN_AX = { 0.7326f, 0.7292f, 0.7197f, 0.7378f, 0.7108f, 0.7278f, 0.6452f, 0.7532f, 0.7143f, 0.7537f, 0.7580f, 0.8482f, 0.6893f, 0.7536f };
+static readonly float[] WPN_AY = { 0.5400f, 0.5601f, 0.5391f, 0.5255f, 0.5092f, 0.5242f, 0.5195f, 0.5349f, 0.5455f, 0.5157f, 0.5352f, 0.5455f, 0.5509f, 0.5349f };
+static string WeaponArtPath(string id)
+{
+    if (id == null || id.Length == 0) return "";
+    foreach (char ch in id) { if (!(char.IsLetterOrDigit(ch) || ch == '_')) return ""; }
+    string d = MusicExeDir();
+    string p = Path.Combine(d, "武器系统", "素材", "weapon_" + id + ".png");
+    if (File.Exists(p)) return p;
+    return "";
+}
+static string WeaponResolveId(string q)
+{
+    foreach (string pair in WPN_NAMES)
+    {
+        string[] a = pair.Split('|');
+        if (q == a[1] || q == a[0]) return a[1];
+    }
+    return q;
+}
+static Bitmap GetWeaponArt()
+{
+    if (weaponCurId.Length == 0) return null;
+    if (weaponArtBmp != null && weaponLoadedId == weaponCurId) return weaponArtBmp;
+    try
+    {
+        string p = WeaponArtPath(weaponCurId);
+        if (p.Length == 0) { weaponLoadedId = weaponCurId; return null; }
+        using (FileStream fs = new FileStream(p, FileMode.Open, FileAccess.Read))
+        using (Image tmp = Image.FromStream(fs))
+        { weaponArtBmp = new Bitmap(tmp); }
+        weaponLoadedId = weaponCurId;
+        return weaponArtBmp;
+    }
+    catch { weaponLoadedId = weaponCurId; return null; }
+}
+public static string WeaponCmd(string path)
+{
+    string q = "";
+    int qi = path.IndexOf('?');
+    if (qi >= 0 && qi + 1 < path.Length) q = path.Substring(qi + 1);
+    string id = "";
+    foreach (string kv in q.Split('&'))
+    {
+        int e = kv.IndexOf('=');
+        if (e > 0 && kv.Substring(0, e) == "id") id = Uri.UnescapeDataString(kv.Substring(e + 1));
+    }
+    if (id == "off" || id == "none") { weaponCurId = ""; return "WPN|off|ok"; }
+    if (id.Length == 0) return "WPN|id=" + weaponCurId + "|ok";
+    id = WeaponResolveId(id);
+    string p = WeaponArtPath(id);
+    if (p.Length == 0) return "WPN|err|no_art:" + id;
+    weaponCurId = id; weaponArtBmp = null; weaponLoadedId = "";
+    return "WPN|id=" + id + "|file=" + Path.GetFileName(p) + "|ok";
+}
+
     // ================= 曲库与播放（谱子在 _bundle\\music，说明见 F:\\Daodao\\音乐创作与推广制度.md）=================
     // 静态上下文里拿不到实例方法 AppDir()，这里自己算 exe 目录（和 JoyPath 同一套写法）
     static string MusicExeDir()
@@ -10911,7 +10972,31 @@ public static string TtsWavFast(string text, string voice)
                     baseW * mtw * 1.15f, baseW * 0.050f, openM);
             }
         }
-        // 脸和它的闭眼遮罩都画完了，先把那层反压扁的变换退掉
+        // 武器持握（2026-12-17 第8轮）：按武器表 hand_anchor 贴在角色右手，斜举 32°
+if (weaponCurId.Length > 0)
+{
+    Bitmap wb = GetWeaponArt();
+    if (wb != null)
+    {
+        int wcf = (faceFileIdx != null && species >= 0 && species < faceFileIdx.Length) ? faceFileIdx[species] : species;
+        float wnx = (wcf >= 0 && wcf < WPN_AX.Length) ? WPN_AX[wcf] : 0.75f;
+        float wny = (wcf >= 0 && wcf < WPN_AY.Length) ? WPN_AY[wcf] : 0.54f;
+        float wh = targetH * 0.40f;
+        float ww = wh * wb.Width / (float)wb.Height;
+        float wpx = -baseW / 2f + wnx * baseW;
+        float wpy = -targetH + wny * targetH;
+        Bitmap wdisp = GetDisplay(wb, (int)Math.Max(8f, ww), (int)Math.Max(8f, wh));
+        GraphicsState wst = g.Save();
+        g.TranslateTransform(wpx, wpy);
+        g.RotateTransform(24f);
+        g.InterpolationMode = InterpolationMode.NearestNeighbor;
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+        g.DrawImage(wdisp, new RectangleF(-wdisp.Width * 0.30f, -wdisp.Height * 0.72f, wdisp.Width, wdisp.Height));
+        g.Restore(wst);
+        wdisp.Dispose();
+    }
+}
+// 脸和它的闭眼遮罩都画完了，先把那层反压扁的变换退掉
         g.Restore(faceSt);
 
         g.Restore(st);
@@ -13598,7 +13683,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 248;
+    public const int APP_VER = 249;
 
     public static void Start()
     {
@@ -14107,6 +14192,10 @@ static class SyncServer
                 {
                     SendText(ns, "VER|" + APP_VER);
                 }
+                    else if (path.StartsWith("/weapon"))
+                    {
+                        SendText(ns, DesktopPet.WeaponCmd(path));
+                    }
                 else if (path.StartsWith("/diag"))
                 {
                     // /diag?reset=1 先清空取样：环形缓冲是滚动窗口，机器忙过之后旧样本还留着，

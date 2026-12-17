@@ -363,3 +363,4 @@
 
 2026-12-17 实时系统优化：人声滤镜_biquad.py 升 v0.2，lfilter(zi) 向量化 + 逐样本软限幅块无关；实测 1189.9ms→10.6ms（112x，RTF 0.1595→0.0014），判据 实时滤镜性能判据.py E1–E6 6/6 PASS（RTFX|n=6|pass=6|fail=0|PASS）。
 2026-12-17 体检轮 | 第1类+21天复现：tools\界面\重绘判据.py REDRAW 7/7 PASS（hotratio=100 perK=1.68 rad 运行 paint p95=1.6）| 纠错 C3 修 Q-287 说明 | 归档 71 类 缺口 0
+2026-12-17 武器系统第6轮（素材齐套+锚点）：19/19 武器透明底 PNG 齐套（新增15张 1536 RGBA 角alpha=0 透明62–90%），14角色 hand_anchor 网格读数标定；武器表 v9；判据 v7 W1–W18 18/18 PASS（WEAPON|n=18|pass=18|fail=0|PASS）；下一轮：接 pet.cs/dao.html 发 2.49

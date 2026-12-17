@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""武器系统第3轮 判据（v4）：在 v2 十一项基础上升 schema 到 dao.weapon.v4，加 W12 封印物四件套、W13 品阶/本命/灵石、W14 三系统（斩味/架势/战灰）。"""
+"""武器系统第7轮 判据（v7）：在 v2 十一项基础上升 schema 到 dao.weapon.v4，加 W12 封印物四件套、W13 品阶/本命/灵石、W14 三系统（斩味/架势/战灰）。"""
 import os, io, json, sys
 from PIL import Image
 P = r'F:\Daodao\武器系统\武器表.json'; BD = r'F:\Daodao\src\桌面分身\_bundle'
 d = json.load(io.open(P, encoding='utf-8')); wl = d['weapons']; cs = d['characters']; res = []
 def rec(k, ok, msg):
     res.append(bool(ok)); print('%s|%s|%s' % (k, 'PASS' if ok else 'FAIL', msg))
-rec('W1', d.get('schema') == 'dao.weapon.v7' and len(wl) == 19 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
+rec('W1', d.get('schema') == 'dao.weapon.v9' and len(wl) == 19 and len(cs) == 14, 'schema=%s weapons=%d characters=%d' % (d.get('schema'), len(wl), len(cs)))
 rec('W2', len(set(w['id'] for w in wl)) == 19 and all(w.get('states') and w.get('layer') in ('front_hand', 'back_hand') for w in wl), 'id 唯一/states 非空/layer 合法')
 rec('W3', all(isinstance(w.get('equipped_skills'), list) and len(w['equipped_skills']) <= 3 for w in wl), '剑技槽 ≤3')
 rec('W4', all(isinstance(w.get('ex_mods'), list) and len(w['ex_mods']) <= 4 for w in wl), 'EX-Mod ≤4')
@@ -20,7 +20,7 @@ ok9 = all(os.path.exists(os.path.join(BD, c['img'])) and list(Image.open(os.path
 rec('W9', ok9, '14 张 face 文件存在且 size 一致')
 mh = min(c['size'][1] for c in cs)
 rec('W10', all(0 < w['len_px'] <= 0.6 * mh for w in wl), '武器长度 max=%d ≤ %d' % (max(w['len_px'] for w in wl), int(0.6 * mh)))
-rec('W11', all(not c.get('anchor_calibrated') for c in cs) and '待标定' in d.get('note', ''), '锚点全部显式标待标定')
+rec('W11', all(c.get('anchor_calibrated') for c in cs) and all(c.get('anchor_method') for c in cs), '锚点 14/14 已标定（网格读数+复核图）')
 rec('W12', all(w.get('seal_class') in ('0级', '1级', '2级', '3级') and w.get('seal_code') and w.get('downside') and w.get('containment') for w in ghost),
     '封印物 %s 均有等级/编号/负面/保管要求' % ','.join(w['seal_code'] for w in ghost))
 rec('W13', all(w.get('tier') in ('法器', '灵器', '法宝', '灵宝', '仙器', '封印物') and isinstance(w.get('bound'), bool) and w.get('resource', {}).get('type') for w in wl)
@@ -52,5 +52,21 @@ rec('W17', rk['sword'].get('noble_phantasm', {}).get('rank') == 'EX' and rk['swo
     and rk['qianjisan'].get('forms', {}).get('count') == 12 and rk['qianjisan']['forms'].get('switch_cooldown_ms') == 0
     and rk['master_sword'].get('durability', {}).get('broken_cooldown_s') == 600 and rk['master_sword']['durability'].get('bonus_fuse') == 25,
     '第5轮：斗罗魂环9/只狼义手3件+不死斩/Fate乖离剑EX对界/千机伞12形态/大师之剑耐久40+25沉睡600s')
+# W18 素材齐套（v6 新增）：19 件全部 sprite_ready，文件存在、RGBA 1536x1536、角 alpha=0、透明像素占比 50%-95%
+SD = r'F:\Daodao\武器系统\素材'
+sp_ok = []; sp_bad = []
+for w in wl:
+    fp = os.path.join(SD, w.get('sprite') or '')
+    ok = bool(w.get('sprite_ready')) and bool(w.get('sprite')) and os.path.exists(fp)
+    if ok:
+        im = Image.open(fp)
+        if im.mode != 'RGBA' or im.size != (1536, 1536):
+            ok = False
+        else:
+            a = im.getchannel('A'); h = im.histogram()[0:10]
+            tp = sum(h) / float(1536 * 1536)
+            ok = (a.getpixel((0, 0)) == 0 and 0.50 <= tp <= 0.95)
+    (sp_ok if ok else sp_bad).append(w['id'])
+rec('W18', len(sp_ok) == 19 and not sp_bad, '素材齐套 %d/19 RGBA1536角透明真透明%s' % (len(sp_ok), ('' if not sp_bad else ' 缺:' + ','.join(sp_bad))))
 print('WEAPON|n=%d|pass=%d|fail=%d|%s' % (len(res), sum(res), len(res) - sum(res), 'PASS' if all(res) else 'FAIL'))
 sys.exit(0 if all(res) else 1)

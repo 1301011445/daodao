@@ -4,7 +4,7 @@
 
 E1 play_audio.py 输出 ENV| 且参数为 24fps / 5帧平滑 / -45dB 静音门
 E2 pet.cs 解析 ENV| 并写入 speakEnv
-E3 pet.cs 渲染端用 speakEnv[eIdx]/100f 驱动开合，保留正弦兜底，且 PlayOne 开头清空
+E3 pet.cs 渲染端用 speakEnv[eIdx]/100f 驱动开合，保留正弦兜底，PlayOne 清空；SAPI 短句也走 wav 包络
 E4 合成信号：0.5s静音+1s 440Hz+0.5s静音 → 首段全0、峰值>=80、末帧0、帧数=48
 E5 真实 TTS 样本：有包络、峰值>=80、静音处为0、末帧0
 E6 全静音输入返回全0；相同输入两次结果完全一致（确定性）
@@ -64,7 +64,12 @@ def main():
     use_env = "speakEnv[eIdx] / 100f" in pet or "speakEnv[eIdx]/100f" in pet
     has_fallback = "0.22f + 0.78f * sM" in pet
     cleared = re.search(r"speakEnv\s*=\s*null\s*;\s*\r?\n\s*try", pet) is not None
-    res["E3"] = use_env and has_fallback and cleared
+    sapi_env = (
+        "EnvFromWavBytes(wav)" in pet
+        and "SetOutputToWaveStream(ms)" in pet
+        and "System.Media.SoundPlayer(ms)" in pet
+    )
+    res["E3"] = use_env and has_fallback and cleared and sapi_env
 
     mod = load_play()
     import numpy as np

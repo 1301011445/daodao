@@ -3080,6 +3080,84 @@ public static string WeaponCmd(string path)
         catch { return 0; }
     }
 
+    // 2026-12-18 第35类三轮：SAPI 短句先合成到内存 wav，按 24fps RMS 包络算口型，再统一走 SoundPlayer。
+    static int[] EnvFromWavBytes(byte[] wav)
+    {
+        try
+        {
+            if (wav == null || wav.Length < 44) return null;
+            int ch = 1, rate = 22050, bits = 16, pos = 12, dataOff = -1, dataLen = 0;
+            while (pos + 8 <= wav.Length)
+            {
+                string id = Encoding.ASCII.GetString(wav, pos, 4);
+                int sz = BitConverter.ToInt32(wav, pos + 4);
+                if (id == "fmt ")
+                {
+                    ch = BitConverter.ToInt16(wav, pos + 10);
+                    rate = BitConverter.ToInt32(wav, pos + 12);
+                    bits = BitConverter.ToInt16(wav, pos + 22);
+                }
+                else if (id == "data")
+                {
+                    dataOff = pos + 8;
+                    dataLen = Math.Min(sz, wav.Length - dataOff);
+                    break;
+                }
+                if (sz < 0) break;
+                pos += 8 + sz + (sz & 1);
+            }
+            if (dataOff < 0 || dataLen <= 0 || bits != 16 || ch <= 0 || rate <= 0) return null;
+            int bpf = ch * 2;
+            int frames = dataLen / bpf;
+            int hop = Math.Max(1, rate / 24);
+            int n = frames / hop;
+            if (n <= 0) return null;
+            float[] rms = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                double sum = 0;
+                int st = i * hop;
+                for (int j = 0; j < hop; j++)
+                {
+                    int off = dataOff + (st + j) * bpf;
+                    if (off + 1 >= wav.Length) break;
+                    double v = BitConverter.ToInt16(wav, off) / 32768.0;
+                    sum += v * v;
+                }
+                rms[i] = (float)Math.Sqrt(sum / hop);
+            }
+            float[] sm = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float s = 0;
+                for (int j = -2; j <= 2; j++)
+                {
+                    int idx = i + j;
+                    if (idx < 0) idx = 0;
+                    if (idx >= n) idx = n - 1;
+                    s += rms[idx];
+                }
+                sm[i] = s / 5f;
+            }
+            float peak = 0;
+            for (int i = 0; i < n; i++) if (sm[i] > peak) peak = sm[i];
+            if (peak <= 1e-6f) return new int[n];
+            int[] env = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                double db = 20.0 * Math.Log10(Math.Max(rms[i], 1e-9));
+                double v = sm[i] / peak;
+                if (db < -45.0) v = 0;
+                if (v < 0) v = 0;
+                if (v > 1) v = 1;
+                env[i] = (int)Math.Round(v * 100.0);
+            }
+            env[n - 1] = 0;
+            return env;
+        }
+        catch { return null; }
+    }
+
     static string MusicRoot()
     {
         string d = MusicExeDir();
@@ -5603,12 +5681,37 @@ public static string TtsWavFast(string text, string voice)
                 int spdRate = (zc <= 8) ? 2 : 1;
                 try { sapiSp.Rate = spdRate; } catch { }
                 int estMs = (int)(zc * (spdRate >= 2 ? 176 : 190)) + 120;
-                speakMouthStart = Environment.TickCount + 12;
-                speakMouthUntil = speakMouthStart + estMs;
-                sapiSp.SetOutputToDefaultAudioDevice();
-                sapiSp.Speak(text);
-                speakMouthUntil = Environment.TickCount;
-                return true;
+                try
+                {
+                    MemoryStream ms = new MemoryStream();
+                    sapiSp.SetOutputToWaveStream(ms);
+                    sapiSp.Speak(text);
+                    sapiSp.SetOutputToNull();
+                    byte[] wav = ms.ToArray();
+                    if (wav.Length < 100) return false;
+                    int[] env = EnvFromWavBytes(wav);
+                    int durMs = estMs;
+                    if (env != null && env.Length > 0)
+                    {
+                        speakEnv = env;
+                        durMs = env.Length * 1000 / 24;
+                    }
+                    ms.Position = 0;
+                    using (System.Media.SoundPlayer sp = new System.Media.SoundPlayer(ms))
+                    {
+                        speakMouthStart = Environment.TickCount + 8;
+                        speakMouthUntil = speakMouthStart + durMs + 80;
+                        sp.Play();
+                        System.Threading.Thread.Sleep(durMs);
+                    }
+                    speakMouthUntil = Environment.TickCount;
+                    return true;
+                }
+                catch
+                {
+                    try { sapiSp.SetOutputToDefaultAudioDevice(); } catch { }
+                    return false;
+                }
             }
         }
         catch { return false; }

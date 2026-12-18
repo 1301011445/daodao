@@ -372,3 +372,5 @@
 2026-12-17 晚 经典歌词第十一轮（3 首，只学不写）：《成都》油求辙 / 《一生所爱》主歌怀来辙→副歌人辰辙（2 字顿呼转辙）/ 《前门情思大碗茶》发花辙（儿化+实物收束）；可落地 3 条写进 待优化.txt
 
 [2026-12-18 09:20] 第35类二轮（口型包络与实时接入）| 已学 | 判据 tools\语音\口型包络判据.py E1-E6，真跑 LIPSYNC_ENV|n=6|pass=6|fail=0|PASS（合成48帧 max=100 jump=60；真实TTS 123帧 zero=0.37）| 来源 4（Meta Oculus Lipsync 官方 / Rhubarb Lip Sync 文档 / arXiv 1910.08685 / Meta 博客）| 落地：play_audio.py build_envelope()+ENV| 输出（--env-only）；pet.cs speakEnv 逐帧取用（静音闭嘴，保留正弦兜底）；重编译 BUILD_OK 46434304B 并重启，/ping 251 OK | 文档 乐谱学习_第35类二轮_口型包络与实时接入.md | 未做：手机端 dao.html、SAPI 短路径 | 下一轮 第35类三轮：手机端接 ENV 或 SAPI PCM 包络
+
+[2026-12-18 09:35] 第35类三轮（SAPI 短句包络）| 已优化 | 判据 tools\语音\口型包络判据.py E1-E6 6/6 PASS（E3 扩到 SAPI wav 包络+SoundPlayer）| 落地：pet.cs EnvFromWavBytes + SapiSay 内存wav+SoundPlayer；BUILD_OK 46435328B，/say 后 /ping 正常 | 文档 乐谱学习_第35类三轮_SAPI短句包络.md | 未做：手机端口型（Q-099仍开）

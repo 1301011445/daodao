@@ -2978,12 +2978,12 @@ static Bitmap weaponArtBmp = null;
 static string weaponCurId = "sword";
 static string weaponLoadedId = "";
 static readonly string[] WPN_NAMES = { "长剑|sword", "毛笔|brush", "折扇|fan", "戒尺|ruler", "鬼剪刀|scissors", "棺材钉|nail", "鲛肌|samehada", "斩首大刀|kubikiribocho", "缝针|nuibari", "兜割|kabutowari", "飞沫|shibuki", "平目鲽|hiramekarei", "雷刀·牙|kiba", "昊天锤|haotianchui", "楔丸|kusabimaru", "不死斩·拜泪|mortal_blade", "不死斩·开门|open_gate", "千机伞|qianjisan", "大师之剑|master_sword" };
-static readonly float[] WPN_AX = { 0.7326f, 0.7292f, 0.7197f, 0.7378f, 0.7108f, 0.7278f, 0.6452f, 0.7532f, 0.7143f, 0.7537f, 0.7580f, 0.8482f, 0.6893f, 0.7536f };
-static readonly float[] WPN_AY = { 0.5400f, 0.5601f, 0.5391f, 0.5255f, 0.5092f, 0.5242f, 0.5195f, 0.5349f, 0.5455f, 0.5157f, 0.5352f, 0.5455f, 0.5509f, 0.5349f };
-// 2026-12-18 武器姿势重做：每件武器按自身图案定握点与垂手角度（索引同 WPN_NAMES）
-static readonly float[] WPN_GX = { 0.79f, 0.32f, 0.44f, 0.20f, 0.50f, 0.53f, 0.20f, 0.29f, 0.73f, 0.77f, 0.75f, 0.82f, 0.80f, 0.84f, 0.70f, 0.24f, 0.16f, 0.88f, 0.15f };
-static readonly float[] WPN_GY = { 0.19f, 0.30f, 0.69f, 0.28f, 0.75f, 0.55f, 0.25f, 0.69f, 0.21f, 0.24f, 0.20f, 0.80f, 0.78f, 0.72f, 0.27f, 0.76f, 0.29f, 0.11f, 0.79f };
-static readonly float[] WPN_ROT = { -53f, 30f, 15f, 25f, -150f, -30f, 35f, 113f, -57f, -56f, -56f, -151f, -160f, -130f, -57f, -45f, 44f, -55f, 124f };
+static readonly float[] WPN_AX = { 0.7326f, 0.3900f, 0.5500f, 0.7378f, 0.7108f, 0.7278f, 0.6452f, 0.7532f, 0.6900f, 0.7537f, 0.4600f, 0.8482f, 0.6893f, 0.7536f };
+static readonly float[] WPN_AY = { 0.5400f, 0.4400f, 0.3650f, 0.5255f, 0.5092f, 0.5242f, 0.5195f, 0.5349f, 0.5250f, 0.5157f, 0.4250f, 0.5455f, 0.5509f, 0.5349f };
+// 2026-12-18 武器姿势高标准版：按角色真实手位 + 每件武器握点/角度/单剑化（索引同 WPN_NAMES）
+static readonly float[] WPN_GX = { 0.79f, 0.24f, 0.375f, 0.20f, 0.50f, 0.53f, 0.20f, 0.29f, 0.73f, 0.77f, 0.75f, 0.50f, 0.66f, 0.73f, 0.70f, 0.24f, 0.16f, 0.84f, 0.15f };
+static readonly float[] WPN_GY = { 0.19f, 0.17f, 0.65f, 0.28f, 0.75f, 0.55f, 0.25f, 0.69f, 0.21f, 0.24f, 0.20f, 0.90f, 0.88f, 0.60f, 0.27f, 0.76f, 0.29f, 0.18f, 0.79f };
+static readonly float[] WPN_ROT = { -53f, 30f, -15f, 50f, -150f, -30f, 35f, 113f, -57f, -56f, -56f, 170f, 170f, -125f, -57f, 193f, 44f, -55f, 124f };
 static int WeaponIdx(string id)
 {
     for (int i = 0; i < WPN_NAMES.Length; i++) { if (WPN_NAMES[i].Split('|')[1] == id) return i; }
@@ -2994,6 +2994,8 @@ static string WeaponArtPath(string id)
     if (id == null || id.Length == 0) return "";
     foreach (char ch in id) { if (!(char.IsLetterOrDigit(ch) || ch == '_')) return ""; }
     string d = MusicExeDir();
+    string pSingle = Path.Combine(d, "武器系统", "素材", "weapon_" + id + "_single.png");
+    if (File.Exists(pSingle)) return pSingle;
     string p = Path.Combine(d, "武器系统", "素材", "weapon_" + id + ".png");
     if (File.Exists(p)) return p;
     return "";
@@ -4380,6 +4382,11 @@ public static string WeaponCmd(string path)
             else if (leftOk) tx = leftX;
             if (tx != int.MinValue)
             {
+                // 2026-12-18 高标准：贴窗站位也必须整窗留在屏内，不能为躲前景窗把自己挤出屏幕
+                int maxTx = wa.Right - FullW - 8;
+                if (maxTx < wa.Left + 8) maxTx = wa.Left + 8;
+                if (tx > maxTx) tx = maxTx;
+                if (tx < wa.Left + 8) tx = wa.Left + 8;
                 int ty = wr.Bottom - FullH;              // 脚踩在窗口底边那一线上
                 ty = Math.Max(wa.Top + 8, Math.Min(ty, wa.Bottom - FullH - 8));
                 if (!avoidActive) { avoidSavedX = Location.X; avoidSavedY = Location.Y; avoidActive = true; }
@@ -9226,7 +9233,18 @@ public static string TtsWavFast(string text, string voice)
                 int rw = Marshal.ReadInt32(m.LParam, 8);
                 int rh = Marshal.ReadInt32(m.LParam, 12);
                 if (rw > 0 && rh > 0)
+                {
+                    // 2026-12-18 高标准：系统给的 DPI 建议矩形可能落在屏外（旧逻辑坐标被放大 1.5 倍），
+                    // 先按目标屏工作区夹回整窗可见范围，再落位
+                    Rectangle wad = Screen.FromHandle(this.Handle).WorkingArea;
+                    if (rw > wad.Width) rw = wad.Width;
+                    if (rh > wad.Height) rh = wad.Height;
+                    if (rx + rw > wad.Right - 8) rx = wad.Right - rw - 8;
+                    if (rx < wad.Left + 8) rx = wad.Left + 8;
+                    if (ry + rh > wad.Bottom - 8) ry = wad.Bottom - rh - 8;
+                    if (ry < wad.Top + 8) ry = wad.Top + 8;
                     SetWindowPos(this.Handle, IntPtr.Zero, rx, ry, rw, rh, 0x0004 | 0x0010 | 0x0040);
+                }
                 ForceLayer();
                 Invalidate();
                 m.Result = IntPtr.Zero;

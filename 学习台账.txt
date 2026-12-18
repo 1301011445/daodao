@@ -416,3 +416,5 @@
 边界：只学不写，未写新歌、未改旋律生成器、未动成品曲；改法写进 待优化.txt（P2）。
 
 [2026-12-18 18:35] 第35类六轮（口型包络平滑）| 已学并应用 | 判据 tools\语音\口型平滑判据.py P1-P6 真跑 LIPSYNC_SMOOTH|n=6|pass=6|fail=0|PASS（帧长41.67ms maxjump60 起音0帧 释放1帧 静音13帧全0 watchdog180ms）| 来源5（Meta Oculus Lipsync / Adobe Character Animator / Animaze Attack-Hold / sidecar-voice 60ms smoothing / Charalambous 2019）| 落地：dao.html watchdog 320→180ms；tools\语音\口型同步判据.py v1.1 S5 改读阈值（6/6 PASS，原320写死会漂移）；daily_sync.ps1 v0.2 修 Get-FileHash→.NET MD5；APK重打签名通过（未发版，线上仍252）| 文档 乐谱学习_第35类六轮_口型包络平滑.md | 归档 77 类 缺口 0 | 登记 Q-294 手机口型缺 attack/release、Q-295 本地与线上同号不同包
+
+[2026-12-18 18:56] 第35类七轮（口型帧率与60Hz整除）| 已学（仅判据，未改exe/apk）| 判据 tools\语音\口型帧率判据.py F1-F6 真跑 LIPSYNC_FPS|n=6|pass=2|fail=4|FAIL：24fps 41.67ms 过ITU(+45余3.33)但差EBU +40 1.67ms；60/24=2.5非整除；30fps 33.33ms且60/30=2 PASS；48fps 20.83ms但60/48=1.25 FAIL；手机推流40ms>33.3ms FAIL | 来源5（EBU R37 / ITU-R BT.1359 / NAB / MDN rAF / 中科大同步课件）| 结论：升档选30fps不选48fps；下一轮整体改 fps=30 + pet.cs *30/1000、rate/30 + 推流33ms 并复跑四项判据 | 文档 乐谱学习_第35类七轮_口型帧率与60Hz整除.md | 归档 78 类 缺口 0 | 登记 Q-296

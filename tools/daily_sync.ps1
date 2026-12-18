@@ -1,4 +1,4 @@
-﻿# 程序版本：v0.1 | 2026-11-22 | 基线建档（此前无版本头）
+﻿# 程序版本：v0.2 | 2026-12-18 | MD5 改 .NET 实现，修 Get-FileHash 不可用导致每轮误重打 APK
 # 道的每日同步：电脑端和手机端始终是同一版
 # 逻辑：源码比 exe 新就重编译；apk 里的页面和 dao.html 不一致就重打；
 #       随身版网页跟着 dao.html 走。手机在局域网里从 8848/apk 就能拿到最新包。
@@ -77,8 +77,12 @@ if ((Test-Path -LiteralPath $html) -and (Test-Path -LiteralPath $apk)) {
     try {
         & $sevenZ e $apk ('-o' + $tmp) 'assets\dao.html' -y | Out-Null
         if (Test-Path -LiteralPath (Join-Path $tmp 'dao.html')) {
-            $h1 = (Get-FileHash -LiteralPath (Join-Path $tmp 'dao.html') -Algorithm MD5).Hash
-            $h2 = (Get-FileHash -LiteralPath $html -Algorithm MD5).Hash
+            # 2026-12-18：本机 PATH 缺 System32 时 Get-FileHash 可能不可用，改用 .NET MD5，避免误判后重打 APK
+            $md5 = [System.Security.Cryptography.MD5]::Create()
+            $b1 = $md5.ComputeHash([System.IO.File]::ReadAllBytes((Join-Path $tmp 'dao.html')))
+            $b2 = $md5.ComputeHash([System.IO.File]::ReadAllBytes($html))
+            $h1 = ([System.BitConverter]::ToString($b1) -replace '-', '')
+            $h2 = ([System.BitConverter]::ToString($b2) -replace '-', '')
             if ($h1 -ne $h2) { $needApk = $true; Log 'apk 内的页面与源码不一致' }
             else { Log 'apk 内页面已是最新' }
         } else { $needApk = $true; Log 'apk 里没找到页面' }

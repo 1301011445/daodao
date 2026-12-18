@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-18 | 口型与音频同步偏移判据 S1-S6
+# 程序版本：v1.1 | 2026-12-18 | S5 不再写死 320ms，改为 watchdog <185ms（ITU 可接受边界）
 """口型同步判据 S1-S6（Q-286）
 
 S1 包络时间真值：合成两段不同响度声音，首/末有声帧与音频真实起止误差 ≤1 帧（42ms）
 S2 真实播放器时间轴：跑 play_audio.py 读 DEC/ENV/START/PLAYED 时间戳，START 落在真播放起点附近，ENV 帧数匹配时长
 S3 桌面外播路径：嘴从 START 起、按 (now - start)*24/1000 取帧，到 durMs+120ms 收，不用全局时钟
 S4 桌面 SAPI 路径：内存 wav 包络、时长按包络帧数换算，先定起点再 Play，正好睡 durMs
-S5 手机时间轴：40ms 节流推流，stop 推 0，页面用 mouthAt 时间戳且 320ms 无更新闭嘴
+S5 手机时间轴：40ms 节流推流，stop 推 0，页面用 mouthAt 时间戳且 watchdog <185ms（ITU 可接受）
 S6 两端开合曲线一致：同一 0-100 电平，阈值都是 2，开合都是 18% 底 + 82% 随电平
 
 用法：python -X utf8 口型同步判据.py
@@ -178,13 +178,15 @@ def main():
         and "System.Threading.Thread.Sleep(durMs);" in sapi
     )
 
-    # S5 手机时间轴：40ms 节流、停播推 0、320ms watchdog
+    # S5 手机时间轴：40ms 节流、停播推 0、watchdog <185ms（不写死数值，避免改参数就漂移）
+    wd_m = re.search(r"\(performance\.now\(\)\s*-\s*mouthAt\)\s*<\s*(\d+)", html)
+    wd_val = int(wd_m.group(1)) if wd_m else -1
     res["S5"] = (
         "if (now - mouthPushAt < 40) return;" in java
         and "pushMouth(lv);" in java
         and "pushMouth(0);" in java
         and "mouthAt = performance.now()" in html
-        and "(performance.now() - mouthAt) < 320" in html
+        and 0 < wd_val < 185
     )
 
     # S6 两端电平口径与开合曲线一致

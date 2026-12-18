@@ -635,7 +635,7 @@ wpnImg.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwH
   // 2026-11-20 参照《The Animator's Survival Kit》的四姿势走路（contact/down/passing/up）：
   // 贴图只提供腿的姿态，重量感必须靠身体自己的上下沉浮与挤压拉伸补出来
   var animBob = 0, animSqY = 1, animSqX = 1;
-  // 2026-12-18 手机端口型：原生 Visualizer 推来 0-100 电平，320ms 无更新自动闭嘴
+  // 2026-12-18 手机端口型：原生 Visualizer 推来 0-100 电平，180ms 无更新自动闭嘴（ITU-R BT.1359-1 可接受 185ms 内归零）
   var mouthLevel = 0, mouthAt = 0;
   // 2026-12-18 口型层全量重测：手机端 14 张内嵌立绘逐张放大到像素级量嘴，按自身尺寸归一化。
   // 逐张原始像素（cx,cy,嘴宽 / 图宽x420）：0(60,63.5,8/131x420) 1(80,92.5,12/154x420) 2(67,75.5,8/196x420) 3(56.5,68.5,7/131x420)
@@ -1283,7 +1283,7 @@ ctx.restore();
     }
 
     // 2026-12-18 手机端口型全量：14 个形象按各自内嵌立绘的嘴心坐标叠开口（无电平/静音不画）
-    if (species >= 0 && species < MOUTH_X.length && mouthLevel > 2 && (performance.now() - mouthAt) < 320) {
+    if (species >= 0 && species < MOUTH_X.length && mouthLevel > 2 && (performance.now() - mouthAt) < 180) {
       var mtx0 = -baseW / 2 + MOUTH_X[species] * baseW;
       var mty0 = -TARGET_H + MOUTH_Y[species] * TARGET_H;
       var mw0 = baseW * MOUTH_W[species] * 1.15;

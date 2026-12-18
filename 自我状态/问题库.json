@@ -1361,7 +1361,7 @@
       "状态": "open",
       "发现时间": "2026-11-22 18:56",
       "解决时间": "",
-      "解决说明": "第一步：单通道振幅包络 + 5 帧平滑出 timeline.json，先让嘴按音量动，再上 viseme",
+      "解决说明": "2026-12-18 v2.52 已接口型包络：桌面 play_audio 24fps ENV + SAPI 内存 wav 包络 + 手机 DaoBridge Visualizer→__daoMouthEnv；判据 6/6 x2 PASS，/say 200。剩余手机真机肉眼验收，验后关闭",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 1,

@@ -1,34 +1,31 @@
-# 程序版本：v1.0 | 2026-12-18 | 第1类八轮·每帧分配与画刷复用（压 gc0perK）
+# 程序版本：v1.1 | 2026-12-18 | 第1类八轮+九轮·每帧分配与画刷复用（压 gc0perK）；九轮补 A8–A11 异常路径判据
 # -*- coding: utf-8 -*-
-"""每帧分配判据 v1.0 —— 第1类 dotnet/winforms 落地（2026-12-18）
+"""每帧分配判据 v1.1 —— 第1类 dotnet/winforms 落地（2026-12-18，九轮补 A8–A11）
 
-学到的三条（来源见 乐谱学习_第1类八轮_每帧分配与画刷复用.md）：
-  1) .NET 分代 GC：新对象一律进第 0 代；第 0 代满（预算耗尽）就触发一次 gen0 回收
-     （Microsoft Learn《垃圾回收的基本知识》）。所以「每帧 new 几个对象」会直接换成
-     「每隔多少帧来一次 gen0」。
-  2) WinForms 官方与微软博客：Brush/Pen/Font/Graphics 都持有 GDI 句柄，OnPaint 里
-     每次 new 再 Dispose 虽然不漏句柄，但每帧都在堆上产生短命对象；能缓存的笔刷要缓存
-     （Microsoft Learn《控件的自定义绘制》《Painting best practices》）。
-  3) 本机 .NET Framework 4.8 x64 实测（csc 编译微基准，GC.GetAllocatedBytesForCurrentThread）：
-       SolidBrush 64B、Pen 64B、LinearGradientBrush 40B、GraphicsPath 32B、Font 368B、
-       Matrix 32B、ColorMatrix 424B、ImageAttributes 144B、Graphics.FromImage 64B、
-       GraphicsState(Save+Restore) 152B、Stopwatch.StartNew 40B、
-       PaintAll 里同型 sig 字符串拼接 392B、ColorTranslator.FromHtml 136B；
-       gen0 预算 ≈ 2.09 MB（新建 32,673 个 SolidBrush 触发一次 gen0）。
-     —— 也就是说：每帧 1 个 SolidBrush = 60fps 下每秒 3.8KB；100 个/帧 = 384KB/s。
+学到的一条（第1类九轮实测，见 乐谱学习_第1类九轮_每帧分配归因与异常热路径.md）：
+  「每帧分配」的大头不一定是笔刷：若绘制路径上某个缓存 Bitmap 被 Dispose 掉，
+  下一帧访问它的 .Width/.Height 就抛 ArgumentException（GDI+ 报“参数无效”），
+  OnPaint catch 里又无条件 File.AppendAllText 写异常栈 —— 异常对象+栈字符串+拼接
+  约 20.7KB/帧（实测 alloc p50=20688B，gc0perK 10.5），且错误日志涨到 1.13GB。
+  规矩：① GetDisplay() 返回的是 dispCache 缓存对象，调用方不得 Dispose；
+        ② OnPaint catch 的异常日志必须限流（≥60s 一次 + 超 1MB 先删）。
 
-判据（A1–A7）：
+判据（A1–A11）：
   A1 运行时 /diag gc0perK ≤ 20（红线，沿用重绘判据 W6 门槛）
   A2 运行时 gen1/gen0 ≤ 15%（短命对象为主，证明确实是 gen0 预算问题）
   A3 微基准：SolidBrush 单次分配 32–128B，且缓存笔刷改 Color 的分配 = 0B
   A4 微基准对照：5 万次新建 brush 触发 gen0 ≥ 1 次，5 万次复用缓存触发 0 次
   A5 源码：绘制热路径“无条件每帧分配点”（Stopwatch.StartNew / Graphics.FromImage /
-     PaintAll 的 sig 字符串拼接）必须 = 0 处   ← 当前 5 处 → FAIL（如实记录）
+     PaintAll 的 sig 字符串拼接）必须 = 0 处   ← 八轮 5 处 → FAIL（如实记录）
   A6 源码：绘制链静态上界（全部 new 都执行的最坏估计）≥ 运行时每 tick 分配的 20%
      → 证明绘制链确实是 gen0 分配的主要来源之一（不是背景噪音）
-  A7 目标线：gc0perK ≤ 5（60fps 下 gen0 约 ≥ 3.3 秒一次）—— 下一轮改完要过的线
+  A7 目标线：gc0perK ≤ 5（60fps 下 gen0 约 ≥ 3.3 秒一次）—— 九轮实测已过
+  A8 源码：绘制热路径里 `Bitmap X = GetDisplay(...)` 的缓存对象不得出现 X.Dispose() = 0 处
+  A9 源码：OnPaint catch 若有 AppendAllText 写异常日志，必须带限流（TickCount + ≥1s 间隔）
+  A10 运行时：/diag alloc2（DrawPicture 块每帧分配）p50 ≤ 2048B；无数据时 SKIP
+  A11 运行时：%TEMP%\\pet_paint_err.txt 体积 ≤ 1MB（异常日志限流生效）
 
-用法：python 每帧分配判据.py [pet.cs 路径] [--nodiag]
+用法：python 每帧分配判据.py [pet.cs 路径] [--nodiag] [--nobench] [--noerrlog]
 """
 import os
 import re
@@ -296,6 +293,21 @@ def main():
     fixed_bytes = (w_sw * b_sw + w_fi * b_fi + w_sig * b_sig) if bench else 0.0
     branch_bytes = (w_fh * b_fh) if bench else 0.0
 
+    # ---------- 第1类九轮：异常路径静态检查（A8/A9） ----------
+    cached_dispose = 0
+    for _nm, _b in blocks.items():
+        for _v in set(re.findall(r"Bitmap\s+(\w+)\s*=\s*GetDisplay\s*\(", _b)):
+            cached_dispose += len(re.findall(r"\b" + re.escape(_v) + r"\s*\.Dispose\s*\(", _b))
+    _onp = blocks.get("OnPaint", "")
+    _has_append = "AppendAllText" in _onp
+    _throttled = bool(re.search(r"TickCount", _onp)) and bool(re.search(r">=\s*[1-9]\d{2,}", _onp))
+    a9_ok = (not _has_append) or _throttled
+    _errpath = os.path.join(os.environ.get("TEMP") or tempfile.gettempdir(), "pet_paint_err.txt")
+    try:
+        errlog_bytes = os.path.getsize(_errpath) if os.path.exists(_errpath) else 0
+    except Exception:
+        errlog_bytes = -1
+
     # ---------- 运行时 ----------
     raw = "" if nodiag else fetch_diag()
     diag = {}
@@ -310,6 +322,12 @@ def main():
     interval_ticks = (1000.0 / gc0perK) if gc0perK > 0 else 0.0
     alloc_per_tick = (gc0perK / 1000.0 * b_budget) if (b_budget and gc0perK) else 0.0
     upper_share = (upper_bytes / alloc_per_tick) if alloc_per_tick else 0.0
+    # 第1类九轮：实测分配字段（pet.cs 的 DgAlloc/DgAlloc2 采样）
+    alloc_d = diag.get("alloc", {}) if diag else {}
+    alloc2_d = diag.get("alloc2", {}) if diag else {}
+    alloc_p50 = alloc_d.get("p50") if isinstance(alloc_d, dict) else None
+    alloc2_p50 = alloc2_d.get("p50") if isinstance(alloc2_d, dict) else None
+    alloc2_n = int(alloc2_d.get("n", 0) or 0) if isinstance(alloc2_d, dict) else 0
 
     # ---------- 判据 ----------
     checks = []
@@ -326,6 +344,15 @@ def main():
     checks.append(("A5 热路径无条件每帧分配点=0（Stopwatch/FromImage/sig）", (fixed_points == 0) if bench else None))
     checks.append(("A6 绘制链静态上界 ≥ 每tick分配的20%", (upper_share >= 0.20) if (bench and diag) else None))
     checks.append(("A7 目标线 gc0perK≤%.0f" % TH_GC0PERK_GOAL, (gc0perK <= TH_GC0PERK_GOAL) if diag else None))
+    checks.append(("A8 热路径缓存位图不被 Dispose（GetDisplay 返回值，当前 %d 处）" % cached_dispose, cached_dispose == 0))
+    checks.append(("A9 OnPaint catch 异常日志限流（TickCount + ≥1s）", a9_ok))
+    a10 = None
+    if diag and alloc2_p50 is not None:
+        a10 = alloc2_p50 <= 2048
+    checks.append(("A10 /diag alloc2(DrawPicture块) p50≤2048B（当前 %s）"
+                   % (("%.0fB" % alloc2_p50) if alloc2_p50 is not None else "no-data"), a10))
+    a11 = None if ("--noerrlog" in sys.argv or nodiag) else (0 <= errlog_bytes <= 1048576)
+    checks.append(("A11 %%TEMP%%\\pet_paint_err.txt ≤1MB（当前 %dB）" % errlog_bytes, a11))
 
     print("文件 %s｜热路径函数 %d/%d%s" % (p, len(blocks), len(HOT), ("（缺：" + ",".join(miss) + "）") if miss else ""))
     print("静态上界：SolidBrush=%d Pen=%d LGB=%d GraphicsPath=%d Font=%d Matrix=%d ColorMatrix=%d ImageAttributes=%d Bitmap=%d Save=%d"
@@ -348,6 +375,9 @@ def main():
         print("        gen0 约每 %.1f 帧一次（%.2f s@%.1ffps）；反推分配 %.2f KB/帧；静态上界占比 %.1f%%%s"
               % (interval_ticks, interval_ticks / fps if fps else 0, fps, alloc_per_tick / 1024.0, upper_share * 100,
                  ("；按此占比，清零固定分配预计 gc0perK −%.2f" % (gc0perK * fixed_bytes / alloc_per_tick if alloc_per_tick else 0))))
+        print("        实测分配：OnPaint alloc p50=%s；DrawPicture块 alloc2 p50=%s (n=%d)；异常日志=%dB"
+              % (("%.0fB" % alloc_p50) if alloc_p50 is not None else "no-data",
+                 ("%.0fB" % alloc2_p50) if alloc2_p50 is not None else "no-data", alloc2_n, errlog_bytes))
     else:
         print("运行时：取不到 /diag（%s）" % (raw[:60] or "跳过"))
 
@@ -357,8 +387,9 @@ def main():
     for name, v in checks:
         print(("PASS | " if v is True else ("FAIL | " if v is False else "SKIP | ")) + name)
     verdict = "PASS" if fail == 0 and skip == 0 else ("SKIP" if fail == 0 else "FAIL")
-    print("FRAMEALLOC|checks=%d|pass=%d|fail=%d|skip=%d|%s|gc0perK=%.2f|fixedpts=%d|fixedB=%.0f|upperB=%.0f|share=%.2f|budget=%.0f"
-          % (len(checks), ok, fail, skip, verdict, gc0perK, fixed_points, fixed_bytes, upper_bytes, upper_share, b_budget))
+    print("FRAMEALLOC|checks=%d|pass=%d|fail=%d|skip=%d|%s|gc0perK=%.2f|fixedpts=%d|fixedB=%.0f|upperB=%.0f|share=%.2f|budget=%.0f|cacheDisp=%d|errlogB=%d|alloc2p50=%s"
+          % (len(checks), ok, fail, skip, verdict, gc0perK, fixed_points, fixed_bytes, upper_bytes, upper_share, b_budget,
+             cached_dispose, errlog_bytes, ("%.0f" % alloc2_p50) if alloc2_p50 is not None else "na"))
 
 
 if __name__ == "__main__":

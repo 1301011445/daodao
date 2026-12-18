@@ -187,6 +187,21 @@ public class DesktopPet : Form
     {
         dgTt[dgTtI] = ms; dgTtI = (dgTtI + 1) % dgTt.Length; if (dgTtN < dgTt.Length) dgTtN++;
     }
+    // 2026-12-18 第1类九轮：每帧绘制分配字节数（GC.GetAllocatedBytesForCurrentThread 前后差）。
+    // 用来核对「静态上界 9.98KB/帧」到底真执行了多少：上界不是实测，实测才算账。
+    static double[] dgAb = new double[300];
+    static int dgAbN = 0, dgAbI = 0;
+    static void DgAlloc(double bytes)
+    {
+        dgAb[dgAbI] = bytes; dgAbI = (dgAbI + 1) % dgAb.Length; if (dgAbN < dgAb.Length) dgAbN++;
+    }
+    // 第1类九轮归因用：PaintScene 里角色绘制（DrawPicture 或 DrawBody+DrawFace）这一段单独记一份
+    static double[] dgAb2 = new double[300];
+    static int dgAb2N = 0, dgAb2I = 0;
+    static void DgAlloc2(double bytes)
+    {
+        dgAb2[dgAb2I] = bytes; dgAb2I = (dgAb2I + 1) % dgAb2.Length; if (dgAb2N < dgAb2.Length) dgAb2N++;
+    }
     // 环形缓冲取样求 avg/p50/p95/max；n<3 直接报样本不足，不给假分数
     System.Threading.Timer pump;
     // 出一个帧就置忙，画完再放开：Threading.Timer 比 UI 线程快的时候不许把消息队列灌满
@@ -260,6 +275,7 @@ public class DesktopPet : Form
     {
         dgIvN = 0; dgIvI = 0; dgPmN = 0; dgPmI = 0; dgTickCount = 0;
         dgLgN = 0; dgLgI = 0; dgTtN = 0; dgTtI = 0;
+        dgAbN = 0; dgAbI = 0; dgAb2N = 0; dgAb2I = 0;
         return "RESET";
     }
     public static string DiagCmd()
@@ -279,7 +295,7 @@ public class DesktopPet : Form
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         double g0pk = dgTickCount > 0 ? g0 * 1000.0 / dgTickCount : 0;
         return "DIAG|iv(" + iv + ")|paint(" + pm + ")|logic(" + DgCalc(dgLg, dgLgN, dgLgI) +
-               ")|total(" + DgCalc(dgTt, dgTtN, dgTtI) + ")|ticks=" + dgTickCount +
+               ")|total(" + DgCalc(dgTt, dgTtN, dgTtI) + ")|alloc(" + DgCalc(dgAb, dgAbN, dgAbI) + ")|alloc2(" + DgCalc(dgAb2, dgAb2N, dgAb2I) + ")|ticks=" + dgTickCount +
                "|interval=" + dgIntervalMs + "|fps=" + fps.ToString("F1") +
                "|gc=" + g0 + "/" + g1 + "/" + g2 + "|gc0perK=" + g0pk.ToString("F2") +
                "|hop=" + hopCmdCount + "/" + hopAutoCount +
@@ -9575,9 +9591,12 @@ public static string TtsWavFast(string text, string voice)
     }
 
     int onPaintN = 0;
+    static int dgPaintErrTick = 0;   // 2026-12-18（第1类九轮）：异常日志限流，至少间隔 60s 才写一次
+
     protected override void OnPaint(PaintEventArgs e)
     {
         Stopwatch dgSw = Stopwatch.StartNew();
+        long dgAb0 = GC.GetAllocatedBytesForCurrentThread();
         try
         {
             if (alphaLayer) PaintAlphaLayer();
@@ -9585,10 +9604,19 @@ public static string TtsWavFast(string text, string voice)
         }
         catch (Exception ex)
         {
+            // 2026-12-18（第1类九轮）：原来每帧 AppendAllText 写异常栈（异常构造+字符串+写盘 ≈ 20.7KB/帧），
+            // 加上上游一坏就每帧抛，日志涨到 1.13GB、gc0perK 10.5。改为 60s 限流 + 超 1MB 先删再写。
             try
             {
-                File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pet_paint_err.txt"),
-                    DateTime.Now.ToString("HH:mm:ss") + " petMode=" + petMode + " cw=" + ClientSize.Width + " " + ex.ToString() + Environment.NewLine);
+                int nowMs = Environment.TickCount;
+                if (unchecked(nowMs - dgPaintErrTick) >= 60000 || nowMs < dgPaintErrTick)
+                {
+                    dgPaintErrTick = nowMs;
+                    string pl = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pet_paint_err.txt");
+                    try { System.IO.FileInfo pfi = new System.IO.FileInfo(pl); if (pfi.Exists && pfi.Length > 1048576) System.IO.File.Delete(pl); } catch { }
+                    File.AppendAllText(pl,
+                        DateTime.Now.ToString("HH:mm:ss") + " petMode=" + petMode + " cw=" + ClientSize.Width + " " + ex.ToString() + Environment.NewLine);
+                }
             }
             catch { }
             base.OnPaint(e);
@@ -9597,6 +9625,7 @@ public static string TtsWavFast(string text, string voice)
         {
             dgSw.Stop();
             DgPaint(dgSw.Elapsed.TotalMilliseconds);
+            DgAlloc(GC.GetAllocatedBytesForCurrentThread() - dgAb0);
         }
     }
 
@@ -9801,6 +9830,7 @@ public static string TtsWavFast(string text, string voice)
         float rx = 33f * (1f - 0.015f * breathe);
         float ry = 33f * (1f + 0.025f * breathe);
 
+        long ab2a = GC.GetAllocatedBytesForCurrentThread();
         if (faceCount > 0)
         {
             DrawPicture(g, cx, cy, breathe);
@@ -9813,6 +9843,7 @@ public static string TtsWavFast(string text, string voice)
             DrawBody(g, species, cx, cy, rx, ry, body, dark, light);
             DrawFace(g, cx, cy, ry, dark);
         }
+        DgAlloc2(GC.GetAllocatedBytesForCurrentThread() - ab2a);
 
         // 气泡浮层改由计时器驱动（见 tick），不在 Paint 里建窗口，避免重入卡死
     }
@@ -11338,7 +11369,10 @@ if (weaponCurId.Length > 0)
         g.PixelOffsetMode = PixelOffsetMode.Half;
         g.DrawImage(wdisp, new RectangleF(-wdisp.Width * wgx, -wdisp.Height * wgy, wdisp.Width, wdisp.Height));
         g.Restore(wst);
-        wdisp.Dispose();
+        // 2026-12-18（第1类九轮）：wdisp 是 GetDisplay() 的 dispCache 缓存对象（按源图缓存、跨帧复用），
+        // 这里 Dispose 会把缓存里那张图废掉 → 下一帧 wdisp.Width 抛 ArgumentException("参数无效")
+        // → OnPaint 走 catch，每帧 File.AppendAllText 写 ~1.3KB 异常栈（pet_paint_err.txt 涨到 1.13GB）
+        // + 每帧约 20.7KB 异常分配（gc0perK 10.5）。缓存对象不归调用方释放，删掉这行 Dispose。
     }
 }
 // 脸和它的闭眼遮罩都画完了，先把那层反压扁的变换退掉

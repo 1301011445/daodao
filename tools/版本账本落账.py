@@ -52,7 +52,7 @@ def main():
     try:
         out = subprocess.run([SEVENZ, "e", APK, "-so", "assets/dao.html"], stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL, timeout=40).stdout.decode("utf-8", "ignore")
-        m = re.search(r"HTML_VER = '(\d+)'", out)
+        m = re.search(r"HTML_VER\s*=\s*'(\d+)'", out)
         apkv = m.group(1) if m else "?"
     except Exception:
         pass

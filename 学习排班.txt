@@ -58,3 +58,5 @@
 第6类（十二轮·Piper/Coqui XTTS 调研）| 已了解 2026-12-17 | 文档 学习_第6类_Piper与Coqui_十二轮.md | 结论：Piper 离线但首包~1.7s 只做降级；XTTS-v2 6 秒克隆 16 语但需 torch/CPU 慢；均未接入 | 下一轮 第6类十三轮：试装 piper-tts 测首包与内存
 
 第35类二轮（2026-12-18·口型包络与实时接入）| 已学 | 判据 tools\语音\口型包络判据.py 6/6 PASS | 落地 play_audio.py ENV + pet.cs speakEnv；下一轮 第35类三轮（手机端/SAPI 包络）
+
+第35类五轮（口型同步容差）| 已学 2026-12-18 | 判据 tools\语音\口型容差判据.py T1-T7 6/7（T7 watchdog 320ms 超 ITU 可接受 185ms FAIL）| 文档 乐谱学习_第35类五轮_口型同步容差.md | 结论：24fps 41.67ms 离紧边仅 3.33ms、预备58ms不计偏移、尾端靠末帧0、watchdog 是风险项 | 下一轮 第35类六轮：真机量停播归零延迟定 watchdog 阈值，必要升48fps

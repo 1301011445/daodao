@@ -376,3 +376,5 @@
 [2026-12-18 09:35] 第35类三轮（SAPI 短句包络）| 已优化 | 判据 tools\语音\口型包络判据.py E1-E6 6/6 PASS（E3 扩到 SAPI wav 包络+SoundPlayer）| 落地：pet.cs EnvFromWavBytes + SapiSay 内存wav+SoundPlayer；BUILD_OK 46435328B，/say 后 /ping 正常 | 文档 乐谱学习_第35类三轮_SAPI短句包络.md | 未做：手机端口型（Q-099仍开）
 
 [2026-12-18 09:50] 第35类四轮（手机端振幅口型）| 已应用 | 判据 tools\语音\手机口型判据.py M1-M6 6/6 PASS（含 node --check 与 APK 资产检查）| 落地：dao.html __daoMouthEnv 10号嘴心椭圆开口；DaoBridge Visualizer RMS→0-100→evaluateJavascript，两条 MediaPlayer 路径接线，APK 构建签名校验通过 | 文档 乐谱学习_第35类四轮_手机端振幅口型.md | 未做：真机验收/发版（版本仍2.51）
+
+[2026-12-18 14:45] 第35类五轮（口型同步容差）| 已学 | 判据 tools\语音\口型容差判据.py T1-T7 = 6/7 PASS（T7 FAIL：watchdog 320ms > ITU 可接受 185ms）| 实测 frame 41.67ms / anim 16ms / push 40ms / sapi_lead 8ms / watchdog 320ms；ITU 可察觉 +45/-125、可接受 +90/-185；EBU +40/-60；ATSC +15/-45 | 文档 乐谱学习_第35类五轮_口型同步容差.md | 结论：24fps 仅余 3.33ms、预备 58ms 不计入偏移、尾端靠末帧 0、320ms 仅失联风险 | 下一轮 第35类六轮：真机量停播→0延迟 p95 后收 watchdog；若追 EBU 升 48fps

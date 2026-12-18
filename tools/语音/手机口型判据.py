@@ -2,7 +2,7 @@
 # 程序版本：v1.0 | 2026-12-18 | 第35类四轮：手机端振幅口型 判据 M1-M6
 """手机口型判据 M1-M6
 
-M1 dao.html 暴露 __daoMouthEnv，320ms 无更新闭嘴，10 号少女嘴心 0.4713/0.1406 绘制
+M1 dao.html 暴露 __daoMouthEnv，320ms 无更新闭嘴，14 张 MOUTH_X/Y/W 数组齐全并按 species 绘制
 M2 DaoBridge.java 用 Visualizer 采集播放波形，RMS 归一 0-100，40ms 节流，evaluateJavascript 推给页面
 M3 speakEdge 与 sayOne 两条 MediaPlayer 路径都调用 attachMouthVis(mp)
 M4 生命周期：stopAudio/onCompletion 释放 Visualizer 并推 0；页面 level>2 才画
@@ -40,13 +40,20 @@ def main():
     java = io.open(JAVA, encoding="utf-8", errors="replace").read()
     res = {}
 
+    # M1 2026-12-18 全量重测后：14 张内嵌立绘共用 MOUTH_X/Y/W 数组，不再写死 10 号
+    def arr_len(name):
+        m = re.search(r"var\s+%s\s*=\s*\[([^\]]*)\]" % name, html)
+        return len([x for x in m.group(1).split(",") if x.strip()]) if m else 0
+
     res["M1"] = (
         "window.__daoMouthEnv" in html
+        and "mouthAt = performance.now()" in html
         and "320" in html
-        and "species === 10" in html
-        and "0.4713" in html
-        and "0.1406" in html
+        and "species >= 0 && species < MOUTH_X.length" in html
         and "mouthLevel > 2" in html
+        and arr_len("MOUTH_X") == 14
+        and arr_len("MOUTH_Y") == 14
+        and arr_len("MOUTH_W") == 14
     )
 
     res["M2"] = (

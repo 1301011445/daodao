@@ -2981,8 +2981,8 @@ static readonly string[] WPN_NAMES = { "长剑|sword", "毛笔|brush", "折扇|f
 static readonly float[] WPN_AX = { 0.7326f, 0.3900f, 0.5500f, 0.7378f, 0.7108f, 0.7278f, 0.6452f, 0.7532f, 0.6900f, 0.7537f, 0.4600f, 0.8482f, 0.6893f, 0.7536f };
 static readonly float[] WPN_AY = { 0.5400f, 0.4400f, 0.3650f, 0.5255f, 0.5092f, 0.5242f, 0.5195f, 0.5349f, 0.5250f, 0.5157f, 0.4250f, 0.5455f, 0.5509f, 0.5349f };
 // 2026-12-18 武器姿势高标准版：按角色真实手位 + 每件武器握点/角度/单剑化（索引同 WPN_NAMES）
-static readonly float[] WPN_GX = { 0.79f, 0.24f, 0.375f, 0.20f, 0.50f, 0.53f, 0.20f, 0.29f, 0.73f, 0.77f, 0.75f, 0.50f, 0.66f, 0.73f, 0.70f, 0.24f, 0.16f, 0.84f, 0.15f };
-static readonly float[] WPN_GY = { 0.19f, 0.17f, 0.65f, 0.28f, 0.75f, 0.55f, 0.25f, 0.69f, 0.21f, 0.24f, 0.20f, 0.90f, 0.88f, 0.60f, 0.27f, 0.76f, 0.29f, 0.18f, 0.79f };
+static readonly float[] WPN_GX = { 0.79f, 0.245f, 0.375f, 0.20f, 0.50f, 0.53f, 0.20f, 0.208f, 0.742f, 0.77f, 0.75f, 0.50f, 0.66f, 0.706f, 0.70f, 0.24f, 0.16f, 0.84f, 0.1645f };
+static readonly float[] WPN_GY = { 0.19f, 0.176f, 0.65f, 0.28f, 0.75f, 0.55f, 0.25f, 0.676f, 0.219f, 0.24f, 0.20f, 0.90f, 0.88f, 0.626f, 0.27f, 0.76f, 0.29f, 0.18f, 0.786f };
 static readonly float[] WPN_ROT = { -53f, 30f, -15f, 50f, -150f, -30f, 35f, 113f, -57f, -56f, -56f, 170f, 170f, -125f, -57f, 193f, 44f, -55f, 124f };
 static int WeaponIdx(string id)
 {

@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-18 | 第35类五轮：口型同步容差判据 T1-T7
+# 程序版本：v1.1 | 2026-12-18 第35类八轮：帧率读源码（30fps），不再写死 24
 """口型同步容差判据 T1-T7（ITU-R BT.1359-1 / EBU R37 基准）
 
 口径：正数=声音超前画面（嘴落后），负数=声音落后画面（嘴超前）。
 ITU-R BT.1359-1 可察觉门限约 +45ms ~ -125ms，可接受门限约 +90ms ~ -185ms；
 EBU R37 建议 +40ms（声音早）~ -60ms（声音晚）；ATSC IS/191 建议 +15ms ~ -45ms。
 
-T1 24fps 包络帧长 41.67ms ≤ ITU 可察觉紧边 45ms（注：比 EBU +40ms 宽 1.67ms）
-T2 桌面 tick 16ms / 手机 rAF 刷新周期 ≤ 一帧包络 41.67ms
+T1 包络帧长 = 1000/实际帧率，≤ EBU R37 +40ms（30fps=33.33ms）
+T2 桌面 tick 16ms / 手机 rAF 刷新周期 ≤ 一帧包络（33.33ms）
 T3 桌面外播从 START 才开始计时，DEC/ENV 预备阶段嘴不动，不产生提前量
 T4 包络末帧=0，声音结束前嘴已收，不靠 120ms/80ms 尾巴遮丑
-T5 手机推流节流 40ms ≤ 41.67ms 帧长且 ≤ ITU 紧边 45ms
+T5 手机推流节流 ≤ 一帧帧长且 ≤ ITU 紧边 45ms
 T6 桌面 SAPI 嘴提前 8ms 开 ≤ ITU 紧边 45ms（也在 EBU 声音晚 60ms 内）
-T7 手机 watchdog 320ms ≤ ITU 可接受 185ms —— FAIL（停播推0正常时不触发；回调丢失时的最坏风险）
+T7 手机 watchdog < ITU 可接受 185ms（停播推0正常时不触发；回调丢失时的最坏风险）
 
 用法：python -X utf8 口型容差判据.py
 输出末行：MOUTH_TOL|n=7|pass=X|fail=Y|PASS/FAIL
@@ -35,7 +35,25 @@ ITU_ACC_EARLY = 90.0
 ITU_ACC_LATE = 185.0
 EBU_EARLY = 40.0
 EBU_LATE = 60.0
-FPS = 24.0
+
+
+def _fps_from_src():
+    """2026-12-18 第35类八轮：帧率不再写死 24，优先读 pet.cs 的 MouthFps，其次读 play_audio 的 ENV_FPS。"""
+    try:
+        pet = io.open(PET, encoding="utf-8", errors="replace").read()
+        m = re.search(r"MouthFps\s*=\s*(\d+)", pet)
+        if m:
+            return float(m.group(1))
+        play = io.open(PLAY, encoding="utf-8", errors="replace").read()
+        m = re.search(r"ENV_FPS\s*=\s*(\d+)", play)
+        if m:
+            return float(m.group(1))
+    except Exception:
+        pass
+    return 24.0
+
+
+FPS = _fps_from_src()
 FRAME_MS = 1000.0 / FPS
 
 
@@ -74,7 +92,7 @@ def main():
     sr = 24000
     sig = (0.3 * np.sin(2 * np.pi * 440.0 * np.arange(sr, dtype=np.float32) / sr)).astype(np.float32)
     env = mod.build_envelope(sig, sr)
-    res["T4"] = bool(env) and env[-1] == 0 and len(env) == 24
+    res["T4"] = bool(env) and env[-1] == 0 and abs(len(env) - int(round(1.0 * FPS))) <= 1
 
     # T5 手机推流 40ms 节流
     m = re.search(r"now - mouthPushAt\s*<\s*(\d+)", java)

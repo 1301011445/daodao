@@ -112,11 +112,13 @@ add('C7_10号嘴位已重测', old_ok and new_mobile_ok,
     f'desk10=({dx[10]:.4f},{dy[10]:.4f}) mob10=({mobile_data[0][2][10]:.4f},{mobile_data[0][3][10]:.4f})')
 
 # C8 张嘴高度按嘴宽（0.57 比例）而不是按 baseW 写死，避免窄嘴形象变竖长条
+# 2026-12-18 第35类八轮：开合量已从 mouthLevel 直通改成平滑后的 mouthShow，两种写法都算过
 ok_h_desk = ('float mwD = baseW * mtw * 1.15f;' in mouth_block and 'mwD * 0.57f' in mouth_block)
 ok_h_mob = True
 for p, _, _, _, _ in mobile_data:
     s = open(p, encoding='utf-8').read()
-    ok_h_mob &= ('var mh0 = mw0 * 0.57 * (0.18 + 0.82 * (mouthLevel / 100));' in s)
+    ok_h_mob &= ('var mh0 = mw0 * 0.57 * (0.18 + 0.82 * (mouthLevel / 100));' in s
+                 or 'var mh0 = mw0 * 0.57 * (0.18 + 0.82 * mouthShow);' in s)
 add('C8_嘴高按嘴宽', ok_h_desk and ok_h_mob, f'desktop={ok_h_desk} mobile={ok_h_mob}')
 
 fails = [n for n, ok, _ in checks if not ok]

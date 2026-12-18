@@ -636,7 +636,7 @@ wpnImg.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwH
   // 贴图只提供腿的姿态，重量感必须靠身体自己的上下沉浮与挤压拉伸补出来
   var animBob = 0, animSqY = 1, animSqX = 1;
   // 2026-12-18 手机端口型：原生 Visualizer 推来 0-100 电平，180ms 无更新自动闭嘴（ITU-R BT.1359-1 可接受 185ms 内归零）
-  var mouthLevel = 0, mouthAt = 0;
+  var mouthLevel = 0, mouthAt = 0, mouthShow = 0;
   // 2026-12-18 口型层全量重测：手机端 14 张内嵌立绘逐张放大到像素级量嘴，按自身尺寸归一化。
   // 逐张原始像素（cx,cy,嘴宽 / 图宽x420）：0(60,63.5,8/131x420) 1(80,92.5,12/154x420) 2(67,75.5,8/196x420) 3(56.5,68.5,7/131x420)
   // 4(59.8,61.5,8/136x420) 5(52,62.5,7/118x420) 6(132.5,78,5/280x420) 7(137,54.5,6/280x420)
@@ -1283,12 +1283,21 @@ ctx.restore();
     }
 
     // 2026-12-18 手机端口型全量：14 个形象按各自内嵌立绘的嘴心坐标叠开口（无电平/静音不画）
-    if (species >= 0 && species < MOUTH_X.length && mouthLevel > 2 && (performance.now() - mouthAt) < 180) {
+    // 2026-12-18 第35类八轮：手机端加 attack/release 缓动（起音 0.45 / 释放 0.30），
+    // 电平直通每 40ms 一跳会在 33ms 帧上出台阶；静音门仍 180ms，过期当帧归零不留残影
+    var mouthLive = (performance.now() - mouthAt) < 180;
+    if (!mouthLive) {
+      mouthShow = 0;
+    } else {
+      var mouthTgt = Math.max(0, Math.min(1, mouthLevel / 100));
+      mouthShow += (mouthTgt - mouthShow) * (mouthTgt > mouthShow ? 0.45 : 0.30);
+    }
+    if (species >= 0 && species < MOUTH_X.length && mouthShow > 0.02 && mouthLive) {
       var mtx0 = -baseW / 2 + MOUTH_X[species] * baseW;
       var mty0 = -TARGET_H + MOUTH_Y[species] * TARGET_H;
       var mw0 = baseW * MOUTH_W[species] * 1.15;
       // 2026-12-18：嘴高跟嘴宽同比例（0.57），不再跟 baseW 走，宽画布小嘴形象不会变竖长条
-      var mh0 = mw0 * 0.57 * (0.18 + 0.82 * (mouthLevel / 100));
+      var mh0 = mw0 * 0.57 * (0.18 + 0.82 * mouthShow);
       ctx.save();
       ctx.fillStyle = 'rgba(96,48,46,0.88)';
       ctx.beginPath();

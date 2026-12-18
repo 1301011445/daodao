@@ -4236,15 +4236,16 @@
       "标题": "手机端口型仍是电平直通，没有 attack/release 缓动（watchdog 已收 180ms）",
       "来源": "第35类六轮口型平滑",
       "严重度": "P3",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-18 18:34",
-      "解决时间": "",
-      "解决说明": "dao.html 用 mouthLevel 直接算嘴高，未做起音/释放缓动；桌面端已有 130ms fade，手机端没有。第一步：在绘制处对 mouthLevel 做一阶低通（attack 0.5 / release 0.25）并用口型平滑判据 P3/P4 绑手机值复跑。",
+      "解决时间": "2026-12-18 19:41",
+      "解决说明": "手机端点平直通改成 attack0.45/release0.30 两档缓动，静音门 180ms 不变；口型平滑判据 P7/P8 量化通过",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "lipsync:mobile_smoothing",
-      "停滞天数": 0
+      "停滞天数": 0,
+      "复现": "python -X utf8 F:\\Daodao\\tools\\语音\\口型平滑判据.py → P7/P8 PASS"
     },
     {
       "id": "Q-295",
@@ -4257,7 +4258,7 @@
       "解决说明": "C9/C10 FAIL。本地 exe/apk 已含武器与口型重测改动但未发版，APP_VER/HTML_VER 仍是 252；线上短链仍是旧 252 包。需用户验收后一起发 v2.53（两页 data-ver、短链、字节数同步改），或回退本地包。",
       "scored": false,
       "复发次数": 0,
-      "重复登记次数": 0,
+      "重复登记次数": 1,
       "键": "release:local_online_drift"
     },
     {
@@ -4265,14 +4266,30 @@
       "标题": "口型包络 24fps 不满足 EBU R37(+40ms) 且 60/24 非整数（2/3 帧交替）；建议整体升 30fps 而不是 48fps",
       "来源": "第35类七轮口型帧率",
       "严重度": "P3",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-18 18:55",
-      "解决时间": "",
-      "解决说明": "口型帧率判据 F2/F3/F6 FAIL：24fps=41.67ms 差 EBU 1.67ms，60/24=2.5 非整除；48fps 也不整除(60/48=1.25)。推荐 30fps（33.33ms、60/30=2）：play_audio.py fps=30；pet.cs *24/1000→*30/1000、rate/24→rate/30；DaoBridge.java 推流 40ms→33ms；改后复跑口型包络/同步/容差/平滑判据。",
+      "解决时间": "2026-12-18 19:41",
+      "解决说明": "口型帧率整体 24→30fps：play_audio ENV_FPS=30 且 ENV 带帧率头，pet.cs MouthFps=30/envFpsCur，DaoBridge 推流 40→33ms；帧率判据 5/5 PASS",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
-      "键": "lipsync:fps30_upgrade"
+      "键": "lipsync:fps30_upgrade",
+      "复现": "python -X utf8 F:\\Daodao\\tools\\语音\\口型帧率判据.py → 5/5 PASS fps=30 push=33"
+    },
+    {
+      "id": "Q-297",
+      "标题": "口型判据脚本写死旧参数（24fps/320ms/40ms），改参数就误报 FAIL",
+      "来源": "口型链路优化轮",
+      "严重度": "P3",
+      "状态": "solved",
+      "发现时间": "2026-12-18 19:42",
+      "解决时间": "2026-12-18 19:42",
+      "解决说明": "5 个判据改成读源码（frame 从 MouthFps/ENV_FPS 推导、watchdog 与推流用 regex 读、包络帧数按实际 fps 算），改参数不再误报",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "lipsync:judge_drift",
+      "复现": "python -X utf8 F:\\Daodao\\tools\\语音\\口型帧率判据.py 等 6 个脚本 → 38/38 PASS"
     }
   ]
 }

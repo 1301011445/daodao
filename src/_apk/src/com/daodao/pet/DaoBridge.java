@@ -272,7 +272,8 @@ public class DaoBridge {
                 public void onWaveFormDataCapture(android.media.audiofx.Visualizer v, byte[] wave, int rate) {
                     if (wave == null || wave.length == 0) return;
                     long now = System.currentTimeMillis();
-                    if (now - mouthPushAt < 40) return;
+                    // 2026-12-18 第35类八轮：推流节流 40→33ms，贴住 30fps 的 33.33ms 帧长
+                    if (now - mouthPushAt < 33) return;
                     mouthPushAt = now;
                     long sum = 0;
                     for (int i = 0; i < wave.length; i++) { int s = (wave[i] & 0xFF) - 128; sum += s * s; }

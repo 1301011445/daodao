@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.1 | 2026-12-18 | S5 不再写死 320ms，改为 watchdog <185ms（ITU 可接受边界）
+# 程序版本：v1.2 | 2026-12-18 第35类八轮：帧率读源码（30fps）、ENV 带帧率、手机端平滑口径
 """口型同步判据 S1-S6（Q-286）
 
-S1 包络时间真值：合成两段不同响度声音，首/末有声帧与音频真实起止误差 ≤1 帧（42ms）
+S1 包络时间真值：合成两段不同响度声音，首/末有声帧与音频真实起止误差 ≤1 帧（33.33ms）
 S2 真实播放器时间轴：跑 play_audio.py 读 DEC/ENV/START/PLAYED 时间戳，START 落在真播放起点附近，ENV 帧数匹配时长
-S3 桌面外播路径：嘴从 START 起、按 (now - start)*24/1000 取帧，到 durMs+120ms 收，不用全局时钟
+S3 桌面外播路径：嘴从 START 起、按 (now - start)*帧率/1000 取帧（帧率来自 ENV 头），到 durMs+120ms 收
 S4 桌面 SAPI 路径：内存 wav 包络、时长按包络帧数换算，先定起点再 Play，正好睡 durMs
-S5 手机时间轴：40ms 节流推流，stop 推 0，页面用 mouthAt 时间戳且 watchdog <185ms（ITU 可接受）
-S6 两端开合曲线一致：同一 0-100 电平，阈值都是 2，开合都是 18% 底 + 82% 随电平
+S5 手机时间轴：推流节流 ≤ 一帧，stop 推 0，页面用 mouthAt 时间戳且 watchdog <185ms（ITU 可接受）
+S6 两端开合曲线一致：同一 0-100 电平，阈值都是 2/100，开合都是 18% 底 + 82% 随电平（手机先过 attack/release 缓动）
 
 用法：python -X utf8 口型同步判据.py
 输出末行：MOUTH_SYNC|n=6|pass=X|fail=Y|PASS/FAIL
@@ -29,6 +29,12 @@ PLAY = os.path.join(ROOT, "play_audio.py")
 PET = os.path.join(ROOT, "src", "桌面分身", "pet.cs")
 HTML = os.path.join(ROOT, "src", "_apk", "assets", "dao.html")
 JAVA = os.path.join(ROOT, "src", "_apk", "src", "com", "daodao", "pet", "DaoBridge.java")
+
+
+def fps_from_src(pet_src):
+    m = re.search(r"MouthFps\s*=\s*(\d+)", pet_src)
+    return float(m.group(1)) if m else 24.0
+
 
 
 def load_play():
@@ -80,11 +86,12 @@ def main():
     nz = [i for i, v in enumerate(env) if v > 0]
     first_nz = nz[0] if nz else -1
     last_nz = nz[-1] if nz else -1
-    exp_len = int(round(len(sig) / float(sr) * 24))
-    exp_first = int(round(0.25 * 24))
-    exp_last = int(round((0.25 + 0.75 + 0.5 + 0.5) * 24)) - 1
-    env_a = env[:int(round((0.25 + 0.75) * 24))]
-    env_b = env[int(round((0.25 + 0.75 + 0.5) * 24)):]
+    FPS = fps_from_src(pet)
+    exp_len = int(round(len(sig) / float(sr) * FPS))
+    exp_first = int(round(0.25 * FPS))
+    exp_last = int(round((0.25 + 0.75 + 0.5 + 0.5) * FPS)) - 1
+    env_a = env[:int(round((0.25 + 0.75) * FPS))]
+    env_b = env[int(round((0.25 + 0.75 + 0.5) * FPS)):]
     s1 = (
         len(env) == exp_len
         and abs(first_nz - exp_first) <= 1
@@ -133,8 +140,16 @@ def main():
     s2_detail = "rc=%d|n=%d" % (rc, len(events))
     if rc == 0 and i_dec >= 0 and i_env > i_dec and i_sta > i_env and i_ply > i_sta:
         dur = int(names[i_dec][4:] or "0")
-        ev = [int(x) for x in names[i_env][4:].split(",") if x.strip() != ""]
-        want = int(round(dur * 24 / 1000.0))
+        envbody = names[i_env][4:]
+        env_fps = FPS
+        if "|" in envbody:
+            head, envbody = envbody.split("|", 1)
+            try:
+                env_fps = float(head)
+            except ValueError:
+                env_fps = FPS
+        ev = [int(x) for x in envbody.split(",") if x.strip() != ""]
+        want = int(round(dur * env_fps / 1000.0))
         t_env = events[i_env][0]
         t_sta = events[i_sta][0]
         t_ply = events[i_ply][0]
@@ -163,15 +178,15 @@ def main():
         start_branch
         and "speakMouthUntil = speakMouthStart + (durMs > 0 ? durMs : estMs) + 120;" in pet
         and "if (nowM >= speakMouthStart && nowM <= speakMouthUntil)" in pet
-        and "int eIdx = (nowM - speakMouthStart) * 24 / 1000;" in pet
-        and re.search(r"nowM\s*\*\s*24\s*/\s*1000", pet) is None
+        and re.search(r"int eIdx = \(nowM - speakMouthStart\) \* (envFpsCur|MouthFps) / 1000;", pet) is not None
+        and re.search(r"\*\s*24\s*/\s*1000", pet) is None
     )
 
     # S4 桌面 SAPI 路径：内存 wav 包络，时长由包络帧数定，起点先定再 Play
     sapi = pet[pet.find("bool SapiSay("):pet.find("bool SapiSay(") + 3500]
     res["S4"] = (
         "int[] env = EnvFromWavBytes(wav);" in sapi
-        and "durMs = env.Length * 1000 / 24;" in sapi
+        and re.search(r"durMs = env\.Length \* 1000 / (MouthFps|24);", sapi) is not None
         and "speakMouthStart = Environment.TickCount + 8;" in sapi
         and "speakMouthUntil = speakMouthStart + durMs + 80;" in sapi
         and sapi.find("speakMouthStart = Environment.TickCount + 8;") < sapi.find("sp.Play();")
@@ -181,8 +196,10 @@ def main():
     # S5 手机时间轴：40ms 节流、停播推 0、watchdog <185ms（不写死数值，避免改参数就漂移）
     wd_m = re.search(r"\(performance\.now\(\)\s*-\s*mouthAt\)\s*<\s*(\d+)", html)
     wd_val = int(wd_m.group(1)) if wd_m else -1
+    pm = re.search(r"now - mouthPushAt\s*<\s*(\d+)", java)
+    push_ms = int(pm.group(1)) if pm else 9999
     res["S5"] = (
-        "if (now - mouthPushAt < 40) return;" in java
+        push_ms <= (1000.0 / FPS) + 0.5
         and "pushMouth(lv);" in java
         and "pushMouth(0);" in java
         and "mouthAt = performance.now()" in html
@@ -192,13 +209,15 @@ def main():
     # S6 两端电平口径与开合曲线一致
     res["S6"] = (
         "eM <= 0.02f ? 0f : (0.18f + 0.82f * eM)" in pet
-        and "mouthLevel > 2" in html
-        and "0.18 + 0.82 * (mouthLevel / 100)" in html
+        and "mouthShow > 0.02" in html
+        and "0.18 + 0.82 * mouthShow" in html
     )
 
     fails = [k for k in sorted(res) if not res[k]]
     print("DETAIL|" + s1_detail)
     print("DETAIL2|" + s2_detail)
+    print("MOUTH_SYNC_VALUES|fps=%.0f|frame=%.2fms|push=%dms|watchdog=%dms" % (
+        FPS, 1000.0 / FPS, push_ms, wd_val))
     print("MOUTH_SYNC_DETAIL|" + "|".join(
         "%s=%s" % (k, "PASS" if res[k] else "FAIL") for k in sorted(res)))
     print("MOUTH_SYNC|n=%d|pass=%d|fail=%d|%s" % (

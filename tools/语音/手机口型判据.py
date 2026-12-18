@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-18 | 第35类四轮：手机端振幅口型 判据 M1-M6
+# 程序版本：v1.1 | 2026-12-18 第35类八轮：M1/M2 不再写死 320ms 与 40ms，改读源码实际值
 """手机口型判据 M1-M6
 
-M1 dao.html 暴露 __daoMouthEnv，320ms 无更新闭嘴，14 张 MOUTH_X/Y/W 数组齐全并按 species 绘制
-M2 DaoBridge.java 用 Visualizer 采集播放波形，RMS 归一 0-100，40ms 节流，evaluateJavascript 推给页面
+M1 dao.html 暴露 __daoMouthEnv，watchdog <185ms 无更新闭嘴，14 张 MOUTH_X/Y/W 数组齐全并按 species 绘制
+M2 DaoBridge.java 用 Visualizer 采集播放波形，RMS 归一 0-100，节流 ≤ 一帧，evaluateJavascript 推给页面
 M3 speakEdge 与 sayOne 两条 MediaPlayer 路径都调用 attachMouthVis(mp)
-M4 生命周期：stopAudio/onCompletion 释放 Visualizer 并推 0；页面 level>2 才画
+M4 生命周期：stopAudio/onCompletion 释放 Visualizer 并推 0；页面过 2/100 门槛才画
 M5 dao.html 内联脚本 node --check 语法错误 0
 M6 已打出的 Dao.apk 内 assets/dao.html 含 __daoMouthEnv 且包可读
 
@@ -25,6 +25,19 @@ HTML = os.path.join(ROOT, "src", "_apk", "assets", "dao.html")
 JAVA = os.path.join(ROOT, "src", "_apk", "src", "com", "daodao", "pet", "DaoBridge.java")
 APK = os.path.join(ROOT, "src", "_apk", "Dao.apk")
 
+
+def _wd(html):
+    m = re.search(r"performance\.now\(\)\s*-\s*mouthAt\)\s*<\s*(\d+)", html)
+    return int(m.group(1)) if m else -1
+
+def _push(java):
+    m = re.search(r"now - mouthPushAt\s*<\s*(\d+)", java)
+    return int(m.group(1)) if m else -1
+
+def _fps():
+    pet = io.open(os.path.join(ROOT, "src", "桌面分身", "pet.cs"), encoding="utf-8", errors="replace").read()
+    m = re.search(r"MouthFps\s*=\s*(\d+)", pet)
+    return float(m.group(1)) if m else 24.0
 
 def node_exe():
     import shutil
@@ -48,9 +61,9 @@ def main():
     res["M1"] = (
         "window.__daoMouthEnv" in html
         and "mouthAt = performance.now()" in html
-        and "320" in html
+        and 0 < _wd(html) < 185
         and "species >= 0 && species < MOUTH_X.length" in html
-        and "mouthLevel > 2" in html
+        and ("mouthShow > 0.02" in html or "mouthLevel > 2" in html)
         and arr_len("MOUTH_X") == 14
         and arr_len("MOUTH_Y") == 14
         and arr_len("MOUTH_W") == 14
@@ -60,7 +73,7 @@ def main():
         "android.media.audiofx.Visualizer" in java
         and "onWaveFormDataCapture" in java
         and "rms * 2.2" in java
-        and "now - mouthPushAt < 40" in java
+        and 0 < _push(java) <= (1000.0 / _fps()) + 0.5
         and "window.__daoMouthEnv&&window.__daoMouthEnv(" in java
     )
 

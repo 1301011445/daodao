@@ -387,8 +387,11 @@ public class DesktopPet : Form
     // 说话时嘴的开合时段（毫秒，Environment.TickCount 计时）
     int speakMouthStart = 0;
     int speakMouthUntil = 0;
-    // 2026-12-18 第35类二轮：播放器吐出的 24fps 振幅包络（0-100），有它就不再靠固定正弦
+    // 2026-12-18 第35类八轮：口型帧率统一 30fps（33.33ms，60/30=2 整除，过 EBU R37 +40ms）
+    const int MouthFps = 30;
+    // 播放器吐出的振幅包络（0-100）及它的帧率，有它就不再靠固定正弦
     int[] speakEnv = null;
+    int envFpsCur = MouthFps;
     // v61（第26类落地）：说话时点头不再写死频率，改按曲子的拍长点头。
     // 阈值从 口型阈值.json 读（谱子驱动动作检查.py 生成），读不到就用 92BPM 的 652.2ms 兜底。
     static float nodBeatMs = 652.2f;
@@ -3095,7 +3098,7 @@ public static string WeaponCmd(string path)
         catch { return 0; }
     }
 
-    // 2026-12-18 第35类三轮：SAPI 短句先合成到内存 wav，按 24fps RMS 包络算口型，再统一走 SoundPlayer。
+    // 2026-12-18 第35类三轮：SAPI 短句先合成到内存 wav，按 MouthFps(30fps) RMS 包络算口型，再统一走 SoundPlayer。
     static int[] EnvFromWavBytes(byte[] wav)
     {
         try
@@ -3124,7 +3127,7 @@ public static string WeaponCmd(string path)
             if (dataOff < 0 || dataLen <= 0 || bits != 16 || ch <= 0 || rate <= 0) return null;
             int bpf = ch * 2;
             int frames = dataLen / bpf;
-            int hop = Math.Max(1, rate / 24);
+            int hop = Math.Max(1, rate / MouthFps);
             int n = frames / hop;
             if (n <= 0) return null;
             float[] rms = new float[n];
@@ -5714,7 +5717,7 @@ public static string TtsWavFast(string text, string voice)
                     if (env != null && env.Length > 0)
                     {
                         speakEnv = env;
-                        durMs = env.Length * 1000 / 24;
+                        durMs = env.Length * 1000 / MouthFps;
                     }
                     ms.Position = 0;
                     using (System.Media.SoundPlayer sp = new System.Media.SoundPlayer(ms))
@@ -6146,7 +6149,16 @@ public static string TtsWavFast(string text, string voice)
                             }
                             else if (ln.StartsWith("ENV|"))
                             {
-                                string[] ep = ln.Substring(4).Split(',');
+                                // 2026-12-18 第35类八轮：协议改成 ENV|<fps>|<csv>，解析帧率；老格式缺省回落 MouthFps
+                                string body = ln.Substring(4);
+                                int bar = body.IndexOf('|');
+                                int efps = MouthFps;
+                                if (bar > 0)
+                                {
+                                    if (!int.TryParse(body.Substring(0, bar), out efps) || efps <= 0) efps = MouthFps;
+                                    body = body.Substring(bar + 1);
+                                }
+                                string[] ep = body.Split(',');
                                 int[] ev = new int[ep.Length];
                                 for (int ei = 0; ei < ep.Length; ei++)
                                 {
@@ -6154,6 +6166,7 @@ public static string TtsWavFast(string text, string voice)
                                     if (ev[ei] < 0) ev[ei] = 0;
                                     if (ev[ei] > 100) ev[ei] = 100;
                                 }
+                                envFpsCur = efps;
                                 speakEnv = ev;
                             }
                             else if (ln.StartsWith("START"))
@@ -11107,7 +11120,7 @@ public static string TtsWavFast(string text, string voice)
             if (nowM >= speakMouthStart && nowM <= speakMouthUntil)
             {
                 float openM;
-                int eIdx = (nowM - speakMouthStart) * 24 / 1000;
+                int eIdx = (nowM - speakMouthStart) * envFpsCur / 1000;
                 if (speakEnv != null && eIdx >= 0 && eIdx < speakEnv.Length)
                 {
                     float eM = speakEnv[eIdx] / 100f;

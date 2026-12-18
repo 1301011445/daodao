@@ -236,11 +236,57 @@ public class DaoBridge {
         stopSong();
         try { cancelSay(); } catch (Exception e) { }
         try { if (tts != null) tts.stop(); } catch (Exception e) { }
+        stopMouthVis();
         try { if (mp != null) { mp.stop(); mp.release(); mp = null; } } catch (Exception e) { try { if (mp != null) mp.release(); } catch (Exception e2) { } mp = null; }
     }
 
     @JavascriptInterface
     public void stopAll() { stopAudio(); }
+
+    private void pushMouth(final int level) {
+        try {
+            ui.post(new Runnable() { public void run() {
+                try { web.evaluateJavascript("window.__daoMouthEnv&&window.__daoMouthEnv(" + level + ")", null); } catch (Exception e) { }
+            }});
+        } catch (Exception e) { }
+    }
+
+    private void stopMouthVis() {
+        try { if (mouthVis != null) { mouthVis.setEnabled(false); mouthVis.release(); } } catch (Throwable e) { }
+        mouthVis = null;
+        pushMouth(0);
+    }
+
+    private void attachMouthVis(android.media.MediaPlayer player) {
+        stopMouthVis();
+        if (player == null) return;
+        try {
+            final android.media.audiofx.Visualizer vis = new android.media.audiofx.Visualizer(player.getAudioSessionId());
+            int sz = 512;
+            try {
+                int[] range = android.media.audiofx.Visualizer.getCaptureSizeRange();
+                if (range != null && range.length >= 2) sz = Math.max(range[0], Math.min(range[1], 512));
+            } catch (Throwable e2) { }
+            vis.setCaptureSize(sz);
+            vis.setDataCaptureListener(new android.media.audiofx.Visualizer.OnDataCaptureListener() {
+                public void onWaveFormDataCapture(android.media.audiofx.Visualizer v, byte[] wave, int rate) {
+                    if (wave == null || wave.length == 0) return;
+                    long now = System.currentTimeMillis();
+                    if (now - mouthPushAt < 40) return;
+                    mouthPushAt = now;
+                    long sum = 0;
+                    for (int i = 0; i < wave.length; i++) { int s = (wave[i] & 0xFF) - 128; sum += s * s; }
+                    double rms = Math.sqrt(sum / (double) wave.length) / 128.0;
+                    int lv = (int) Math.round(Math.min(1.0, rms * 2.2) * 100.0);
+                    if (lv < 4) lv = 0;
+                    pushMouth(lv);
+                }
+                public void onFftDataCapture(android.media.audiofx.Visualizer v, byte[] fft, int rate) { }
+            }, android.media.audiofx.Visualizer.getMaxCaptureRate(), true, false);
+            vis.setEnabled(true);
+            mouthVis = vis;
+        } catch (Throwable e) { mouthVis = null; pushMouth(0); }
+    }
 
     // ==== 记事本：手机本地闹钟（电脑关机也能提醒）====
     @JavascriptInterface
@@ -651,6 +697,9 @@ public class DaoBridge {
     private volatile boolean recording = false;
     private java.io.File recWav;
     private android.media.MediaPlayer mp;
+    // 2026-12-18 手机端口型：给正在播 TTS 的 MediaPlayer 挂音频波形采集，推 0-100 电平常给页面
+    private android.media.audiofx.Visualizer mouthVis;
+    private volatile long mouthPushAt = 0L;
 
     // 授权框只能在主线程弹：JS 桥接线程里直接 requestPermissions 会 throw，
     // 表现就是「按住说话」点了没反应、后面什么都没有（v0.71 及以前就是这样）
@@ -1129,6 +1178,7 @@ public class DaoBridge {
                                 mp = new android.media.MediaPlayer();
                                 mp.setDataSource(f.getAbsolutePath());
                                 mp.prepare();
+                                attachMouthVis(mp);
                                 mp.start();
                             } catch (Exception e) { fallbackNative(t); }
                         }
@@ -1267,8 +1317,10 @@ public class DaoBridge {
                 mp = new android.media.MediaPlayer();
                 mp.setDataSource(ff.getAbsolutePath());
                 mp.prepare();
+                attachMouthVis(mp);
                 mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
                     public void onCompletion(android.media.MediaPlayer m) {
+                        stopMouthVis();
                         synchronized (done) { fin[0] = true; done.notifyAll(); }
                     }
                 });

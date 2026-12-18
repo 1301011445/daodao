@@ -635,6 +635,9 @@ wpnImg.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwH
   // 2026-11-20 参照《The Animator's Survival Kit》的四姿势走路（contact/down/passing/up）：
   // 贴图只提供腿的姿态，重量感必须靠身体自己的上下沉浮与挤压拉伸补出来
   var animBob = 0, animSqY = 1, animSqX = 1;
+  // 2026-12-18 手机端口型：原生 Visualizer 推来 0-100 电平，320ms 无更新自动闭嘴
+  var mouthLevel = 0, mouthAt = 0;
+  window.__daoMouthEnv = function(v) { mouthLevel = Math.max(0, Math.min(100, v | 0)); mouthAt = performance.now(); };
   var jumpT = -1, JUMP_DUR = 0.95;
   if (lockMode) { mode = lockMode; modeLeft = 99; }
   if (lockMode && actOfMode(lockMode)) {
@@ -1270,6 +1273,25 @@ ctx.restore();
       }
     }
 
+    // 2026-12-18 手机端口型：10 号少女按真实振幅在嘴心叠开口（无数据/静音不画）
+    if (species === 10 && mouthLevel > 2 && (performance.now() - mouthAt) < 320) {
+      var mtx0 = -baseW / 2 + 0.4713 * baseW;
+      var mty0 = -TARGET_H + 0.1406 * TARGET_H;
+      var mw0 = baseW * 0.0764 * 1.15;
+      var mh0 = baseW * 0.050 * (0.18 + 0.82 * (mouthLevel / 100));
+      ctx.save();
+      ctx.fillStyle = 'rgba(96,48,46,0.88)';
+      ctx.beginPath();
+      ctx.ellipse(mtx0, mty0, mw0 * 0.5, Math.max(0.6, mh0 * 0.5), 0, 0, 6.284);
+      ctx.fill();
+      if (mh0 > 1.4) {
+        ctx.fillStyle = 'rgba(206,126,122,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(mtx0, mty0 + mh0 * 0.30, mw0 * 0.32, Math.max(0.5, mh0 * 0.20), 0, 0, 6.284);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     drawActProps(true);
     ctx.restore();
   }

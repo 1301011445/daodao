@@ -1221,9 +1221,10 @@ var wpX = -baseW / 2 + WPN_AX[wcf] * baseW + amp * 0.9 * Math.sin(ph0 + 0.5);
 var wpY = -TARGET_H + (WPN_AY[wcf] + wpBob) * TARGET_H;
 ctx.save();
 ctx.translate(wpX, wpY);
-ctx.rotate(24 * Math.PI / 180 + wpSwing);
+// 2026-12-18 武器姿势重做：握柄点 (0.79,0.19) 落在手心，剑身自然垂下（GDI 同为顺时针 -53°）
+ctx.rotate(-53 * Math.PI / 180 + wpSwing);
 ctx.imageSmoothingEnabled = false;
-ctx.drawImage(wpnImg, -wpW * 0.30, -wpH * 0.72, wpW, wpH);
+ctx.drawImage(wpnImg, -wpW * 0.79, -wpH * 0.19, wpW, wpH);
 ctx.restore();
 }
 

@@ -2980,6 +2980,15 @@ static string weaponLoadedId = "";
 static readonly string[] WPN_NAMES = { "长剑|sword", "毛笔|brush", "折扇|fan", "戒尺|ruler", "鬼剪刀|scissors", "棺材钉|nail", "鲛肌|samehada", "斩首大刀|kubikiribocho", "缝针|nuibari", "兜割|kabutowari", "飞沫|shibuki", "平目鲽|hiramekarei", "雷刀·牙|kiba", "昊天锤|haotianchui", "楔丸|kusabimaru", "不死斩·拜泪|mortal_blade", "不死斩·开门|open_gate", "千机伞|qianjisan", "大师之剑|master_sword" };
 static readonly float[] WPN_AX = { 0.7326f, 0.7292f, 0.7197f, 0.7378f, 0.7108f, 0.7278f, 0.6452f, 0.7532f, 0.7143f, 0.7537f, 0.7580f, 0.8482f, 0.6893f, 0.7536f };
 static readonly float[] WPN_AY = { 0.5400f, 0.5601f, 0.5391f, 0.5255f, 0.5092f, 0.5242f, 0.5195f, 0.5349f, 0.5455f, 0.5157f, 0.5352f, 0.5455f, 0.5509f, 0.5349f };
+// 2026-12-18 武器姿势重做：每件武器按自身图案定握点与垂手角度（索引同 WPN_NAMES）
+static readonly float[] WPN_GX = { 0.79f, 0.32f, 0.44f, 0.20f, 0.50f, 0.53f, 0.20f, 0.29f, 0.73f, 0.77f, 0.75f, 0.82f, 0.80f, 0.84f, 0.70f, 0.24f, 0.16f, 0.88f, 0.15f };
+static readonly float[] WPN_GY = { 0.19f, 0.30f, 0.69f, 0.28f, 0.75f, 0.55f, 0.25f, 0.69f, 0.21f, 0.24f, 0.20f, 0.80f, 0.78f, 0.72f, 0.27f, 0.76f, 0.29f, 0.11f, 0.79f };
+static readonly float[] WPN_ROT = { -53f, 30f, 15f, 25f, -150f, -30f, 35f, 113f, -57f, -56f, -56f, -151f, -160f, -130f, -57f, -45f, 44f, -55f, 124f };
+static int WeaponIdx(string id)
+{
+    for (int i = 0; i < WPN_NAMES.Length; i++) { if (WPN_NAMES[i].Split('|')[1] == id) return i; }
+    return -1;
+}
 static string WeaponArtPath(string id)
 {
     if (id == null || id.Length == 0) return "";
@@ -11100,7 +11109,7 @@ public static string TtsWavFast(string text, string voice)
                     baseW * mtw * 1.15f, baseW * 0.050f, openM);
             }
         }
-        // 武器持握（2026-12-17 第8轮）：按武器表 hand_anchor 贴在角色右手，斜举 32°
+        // 武器持握（2026-12-18 重做）：按每件武器的握点与垂手角度，握点落在角色右手上，刃/头自然垂下
 if (weaponCurId.Length > 0)
 {
     Bitmap wb = GetWeaponArt();
@@ -11109,6 +11118,10 @@ if (weaponCurId.Length > 0)
         int wcf = (faceFileIdx != null && species >= 0 && species < faceFileIdx.Length) ? faceFileIdx[species] : species;
         float wnx = (wcf >= 0 && wcf < WPN_AX.Length) ? WPN_AX[wcf] : 0.75f;
         float wny = (wcf >= 0 && wcf < WPN_AY.Length) ? WPN_AY[wcf] : 0.54f;
+        int wi = WeaponIdx(weaponCurId);
+        float wgx = (wi >= 0 && wi < WPN_GX.Length) ? WPN_GX[wi] : 0.50f;
+        float wgy = (wi >= 0 && wi < WPN_GY.Length) ? WPN_GY[wi] : 0.50f;
+        float wrot = (wi >= 0 && wi < WPN_ROT.Length) ? WPN_ROT[wi] : 0f;
         float wh = targetH * 0.40f;
         float ww = wh * wb.Width / (float)wb.Height;
         float wpx = -baseW / 2f + wnx * baseW;
@@ -11116,10 +11129,10 @@ if (weaponCurId.Length > 0)
         Bitmap wdisp = GetDisplay(wb, (int)Math.Max(8f, ww), (int)Math.Max(8f, wh));
         GraphicsState wst = g.Save();
         g.TranslateTransform(wpx, wpy);
-        g.RotateTransform(24f);
+        g.RotateTransform(wrot);
         g.InterpolationMode = InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = PixelOffsetMode.Half;
-        g.DrawImage(wdisp, new RectangleF(-wdisp.Width * 0.30f, -wdisp.Height * 0.72f, wdisp.Width, wdisp.Height));
+        g.DrawImage(wdisp, new RectangleF(-wdisp.Width * wgx, -wdisp.Height * wgy, wdisp.Width, wdisp.Height));
         g.Restore(wst);
         wdisp.Dispose();
     }

@@ -637,6 +637,14 @@ wpnImg.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwH
   var animBob = 0, animSqY = 1, animSqX = 1;
   // 2026-12-18 手机端口型：原生 Visualizer 推来 0-100 电平，320ms 无更新自动闭嘴
   var mouthLevel = 0, mouthAt = 0;
+  // 2026-12-18 口型层全量重测：手机端 14 张内嵌立绘逐张放大到像素级量嘴，按自身尺寸归一化。
+  // 逐张原始像素（cx,cy,嘴宽 / 图宽x420）：0(60,63.5,8/131x420) 1(80,92.5,12/154x420) 2(67,75.5,8/196x420) 3(56.5,68.5,7/131x420)
+  // 4(59.8,61.5,8/136x420) 5(52,62.5,7/118x420) 6(132.5,78,5/280x420) 7(137,54.5,6/280x420)
+  // 8(118.5,55.5,6/280x420) 9(119,88,5/217x420) 10(64.5,60.5,7/132x420) 11(138,65.5,7/280x420)
+  // 12(136.5,76.5,6/280x420) 13(138.5,110.5,10/280x420)
+  var MOUTH_X = [0.45802,0.51948,0.34184,0.43130,0.43971,0.44068,0.47321,0.48929,0.42321,0.54839,0.48864,0.49286,0.48750,0.49464];
+  var MOUTH_Y = [0.15119,0.22024,0.17976,0.16310,0.14643,0.14881,0.18571,0.12976,0.13214,0.20952,0.14405,0.15595,0.18214,0.26310];
+  var MOUTH_W = [0.06107,0.07792,0.04082,0.05344,0.05882,0.05932,0.01786,0.02143,0.02143,0.02304,0.05303,0.02500,0.02143,0.03571];
   window.__daoMouthEnv = function(v) { mouthLevel = Math.max(0, Math.min(100, v | 0)); mouthAt = performance.now(); };
   var jumpT = -1, JUMP_DUR = 0.95;
   if (lockMode) { mode = lockMode; modeLeft = 99; }
@@ -1274,12 +1282,13 @@ ctx.restore();
       }
     }
 
-    // 2026-12-18 手机端口型：10 号少女按真实振幅在嘴心叠开口（无数据/静音不画）
-    if (species === 10 && mouthLevel > 2 && (performance.now() - mouthAt) < 320) {
-      var mtx0 = -baseW / 2 + 0.4713 * baseW;
-      var mty0 = -TARGET_H + 0.1406 * TARGET_H;
-      var mw0 = baseW * 0.0764 * 1.15;
-      var mh0 = baseW * 0.050 * (0.18 + 0.82 * (mouthLevel / 100));
+    // 2026-12-18 手机端口型全量：14 个形象按各自内嵌立绘的嘴心坐标叠开口（无电平/静音不画）
+    if (species >= 0 && species < MOUTH_X.length && mouthLevel > 2 && (performance.now() - mouthAt) < 320) {
+      var mtx0 = -baseW / 2 + MOUTH_X[species] * baseW;
+      var mty0 = -TARGET_H + MOUTH_Y[species] * TARGET_H;
+      var mw0 = baseW * MOUTH_W[species] * 1.15;
+      // 2026-12-18：嘴高跟嘴宽同比例（0.57），不再跟 baseW 走，宽画布小嘴形象不会变竖长条
+      var mh0 = mw0 * 0.57 * (0.18 + 0.82 * (mouthLevel / 100));
       ctx.save();
       ctx.fillStyle = 'rgba(96,48,46,0.88)';
       ctx.beginPath();

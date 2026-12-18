@@ -370,13 +370,17 @@ public class DesktopPet : Form
     // 现在给转身单开一根曲线轴：0.18 秒内横向压窄再张开，翻转在过半时发生，并带一点沉和侧倾
     float turnPh = 1f;        // 0→1 转身进度，1 = 已完成（常态静止在 1）
     int turnWasDir = 1;       // 上一次朝向（+1 右 / -1 左），用来判「方向变了」
-    // 说话时嘴离脸中心多远（单位：脸半径）。有的形象嘴靠上：企鹅有喙、机器人脸是整块面罩
-    // 2026-12-05（Q-226 口型层）：嘴心在立绘里的位置，全部改成对着图量出来的归一化比例。
-    // speakMouthDY = 纵向（0 头顶 → 1 脚底），speakMouthX = 横向，speakMouthW = 嘴宽占立绘宽；
-    // 填 -1 表示这只形象还没量嘴位，说话时不画嘴（宁可不动，也不要画到下巴上）。sp10 已量：嘴心 (74,72)/157x512。
-    float[] speakMouthDY = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 0.1406f, -1f };
-    float[] speakMouthX = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 0.4713f, -1f };
-    float[] speakMouthW = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 0.0764f, -1f };
+    // 2026-12-18（口型层全量重测）：按 _bundle/face_0..13 当前立绘逐张放大到像素级量嘴，
+    // 用蓝线椭圆+十字复核过 14/14；数组按脸文件号 fidx 取，不按物种序号（两者可能不同）。
+    // speakMouthDY = 纵向（0 头顶 → 1 脚底），speakMouthX = 横向，speakMouthW = 嘴宽占立绘宽。
+    // 逐张原始像素（cx,cy,嘴宽 / 图宽x高）：
+    // 0(83,76,10/172x513) 1(96,120,15/192x516) 2(80,90.5,10/239x512) 3(71.5,62.5,10/164x491)
+    // 4(66.5,57.5,10/166x489) 5(68,74.5,8/158x517) 6(161,91.5,6/341x512) 7(70,78,11/154x529)
+    // 8(149,93.5,13/315x539) 9(145.5,73.5,9/268x479) 10(78.5,83.5,11/157x512) 11(95,72.5,11/191x506)
+    // 12(141.5,69.5,9/280x481) 13(172,114,8/345x516)
+    float[] speakMouthDY = { 0.14815f, 0.23256f, 0.17676f, 0.12729f, 0.11759f, 0.14410f, 0.17871f, 0.14745f, 0.17347f, 0.15344f, 0.16309f, 0.14328f, 0.14449f, 0.22093f };
+    float[] speakMouthX = { 0.48256f, 0.50000f, 0.33473f, 0.43598f, 0.40060f, 0.43038f, 0.47214f, 0.45455f, 0.47302f, 0.54291f, 0.50000f, 0.49738f, 0.50536f, 0.49855f };
+    float[] speakMouthW = { 0.05814f, 0.07813f, 0.04184f, 0.06098f, 0.06024f, 0.05063f, 0.01760f, 0.07143f, 0.04127f, 0.03358f, 0.07006f, 0.05759f, 0.03214f, 0.02319f };
     int moodTicks = 0;
     int moodKind = 0;
     int moodWait = 200;
@@ -11094,11 +11098,11 @@ public static string TtsWavFast(string text, string voice)
         }
 
         // 口型：嘴心按量出来的比例落到当前显示尺寸上，横向摆动跟头同频（和脸用同一套 BoneSway）
-        if (speaking && species >= 0 && species < speakMouthDY.Length && speakMouthDY[species] >= 0f)
+        if (speaking && fidx >= 0 && fidx < speakMouthDY.Length && speakMouthDY[fidx] >= 0f)
         {
-            float mty = speakMouthDY[species];
-            float mtx = (species < speakMouthX.Length && speakMouthX[species] >= 0f) ? speakMouthX[species] : 0.5f;
-            float mtw = (species < speakMouthW.Length && speakMouthW[species] > 0f) ? speakMouthW[species] : 0.05f;
+            float mty = speakMouthDY[fidx];
+            float mtx = (fidx < speakMouthX.Length && speakMouthX[fidx] >= 0f) ? speakMouthX[fidx] : 0.5f;
+            float mtw = (fidx < speakMouthW.Length && speakMouthW[fidx] > 0f) ? speakMouthW[fidx] : 0.05f;
             int nowM = Environment.TickCount;
             if (nowM >= speakMouthStart && nowM <= speakMouthUntil)
             {
@@ -11123,8 +11127,11 @@ public static string TtsWavFast(string text, string voice)
                 float mOff = amp * BoneSway(mty, ph);
                 if (headAddAmp > 0.01f && mty < 0.24f)
                     mOff += headAddAmp * ((0.24f - mty) / 0.24f) * (float)Math.Sin(t * 5.3f + 0.9f);
+                // 2026-12-18：嘴高改为跟嘴宽同比例（0.57），不再跟 baseW 走——宽画布小嘴的形象
+                // （6/8 号等 baseW 大但嘴很窄）原先会画出竖长条，张嘴高度必须按嘴宽定。
+                float mwD = baseW * mtw * 1.15f;
                 DrawMouthLayer(g, -baseW / 2f + mtx * baseW + mOff, -targetH + mty * targetH,
-                    baseW * mtw * 1.15f, baseW * 0.050f, openM);
+                    mwD, mwD * 0.57f, openM);
             }
         }
         // 武器持握（2026-12-18 重做）：按每件武器的握点与垂手角度，握点落在角色右手上，刃/头自然垂下

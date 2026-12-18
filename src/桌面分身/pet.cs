@@ -383,6 +383,8 @@ public class DesktopPet : Form
     // 说话时嘴的开合时段（毫秒，Environment.TickCount 计时）
     int speakMouthStart = 0;
     int speakMouthUntil = 0;
+    // 2026-12-18 第35类二轮：播放器吐出的 24fps 振幅包络（0-100），有它就不再靠固定正弦
+    int[] speakEnv = null;
     // v61（第26类落地）：说话时点头不再写死频率，改按曲子的拍长点头。
     // 阈值从 口型阈值.json 读（谱子驱动动作检查.py 生成），读不到就用 92BPM 的 652.2ms 兜底。
     static float nodBeatMs = 652.2f;
@@ -5892,6 +5894,7 @@ public static string TtsWavFast(string text, string voice)
         int estMs = (int)(zc * 205) + 260;
         speakMouthStart = 0;
         speakMouthUntil = 0;
+        speakEnv = null;
         try
         {
             string dir = VoiceDir();
@@ -6017,6 +6020,18 @@ public static string TtsWavFast(string text, string voice)
                             if (ln.StartsWith("DEC|"))
                             {
                                 int.TryParse(ln.Substring(4), out durMs);
+                            }
+                            else if (ln.StartsWith("ENV|"))
+                            {
+                                string[] ep = ln.Substring(4).Split(',');
+                                int[] ev = new int[ep.Length];
+                                for (int ei = 0; ei < ep.Length; ei++)
+                                {
+                                    int.TryParse(ep[ei], out ev[ei]);
+                                    if (ev[ei] < 0) ev[ei] = 0;
+                                    if (ev[ei] > 100) ev[ei] = 100;
+                                }
+                                speakEnv = ev;
                             }
                             else if (ln.StartsWith("START"))
                             {
@@ -10957,9 +10972,19 @@ public static string TtsWavFast(string text, string voice)
             int nowM = Environment.TickCount;
             if (nowM >= speakMouthStart && nowM <= speakMouthUntil)
             {
-                float tmM = nowM * 0.001f;
-                float sM = (float)Math.Abs(Math.Sin(tmM * 13.5f)) * 0.62f + (float)Math.Abs(Math.Sin(tmM * 21.3f + 1.1f)) * 0.38f;
-                float openM = 0.22f + 0.78f * sM;
+                float openM;
+                int eIdx = (nowM - speakMouthStart) * 24 / 1000;
+                if (speakEnv != null && eIdx >= 0 && eIdx < speakEnv.Length)
+                {
+                    float eM = speakEnv[eIdx] / 100f;
+                    openM = eM <= 0.02f ? 0f : (0.18f + 0.82f * eM);
+                }
+                else
+                {
+                    float tmM = nowM * 0.001f;
+                    float sM = (float)Math.Abs(Math.Sin(tmM * 13.5f)) * 0.62f + (float)Math.Abs(Math.Sin(tmM * 21.3f + 1.1f)) * 0.38f;
+                    openM = 0.22f + 0.78f * sM;
+                }
                 float finM = (nowM - speakMouthStart) / 130f;
                 float foutM = (speakMouthUntil - nowM) / 130f;
                 float fadeM = Math.Min(1f, Math.Min(finM, foutM));

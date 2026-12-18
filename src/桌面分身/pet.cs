@@ -8510,7 +8510,173 @@ public static string TtsWavFast(string text, string voice)
 
     string AskAI(string q)
     {
-        return AskModel(SYS_CHAT, q, 0.7, 700, 6);
+        // 2026-12-18 第36类：答之前先按相关性捞自己的旧记忆和知识库，捞不到就不硬塞
+        List<double> _sc;
+        List<string> _mem = RecallTop(q, out _sc);
+        string sys = SYS_CHAT;
+        if (_mem.Count > 0)
+        {
+            StringBuilder mb = new StringBuilder();
+            mb.Append("\n\n下面是我自己存的旧记录，跟这问题有关的就照它答，没关系就别提：\n");
+            for (int i = 0; i < _mem.Count; i++) mb.Append("- ").Append(_mem[i]).Append("\n");
+            sys += mb.ToString();
+        }
+        return AskModel(sys, q, 0.7, 700, 6);
+    }
+
+    // ==== 长期记忆召回（2026-12-18 第36类）====
+    // 中文没空格，按二元组重合率打分：命中的二元组 / 问题二元组总数，低于 0.18 直接当无关。
+    // 只挑前 4 条、总计不超过 300 字，宁可少给也不把提示词灌满。
+    const int RECALL_K = 4;
+    const int RECALL_BUDGET = 300;
+
+    static string[] RecallLines(string f)
+    {
+        try
+        {
+            if (!File.Exists(f)) return new string[0];
+            return File.ReadAllLines(f, new UTF8Encoding(false));
+        }
+        catch { return new string[0]; }
+    }
+
+    // 2026-12-18 第36类二改：光按二元组重合率算，「今天/什么/一下」这类泛词会把无关条目顶上来。
+    // 改成 IDF 加权：某个二元组在库里越常见权重越低，问题里的小专有词（"比特币""错题本"）权重高。
+    static readonly string[] RECALL_STOP = { "今天", "什么", "怎么", "一下", "我们", "你们", "是不", "不是", "可以", "这个", "那个", "现在", "还有", "就是", "我的", "你的", "时候", "一个" };
+
+    static bool RecallStop(string bg)
+    {
+        for (int i = 0; i < RECALL_STOP.Length; i++) if (RECALL_STOP[i] == bg) return true;
+        return false;
+    }
+
+    static List<string> RecallGrams(string q)
+    {
+        List<string> gs = new List<string>();
+        q = (q ?? "").Trim();
+        for (int i = 0; i + 1 < q.Length; i++)
+        {
+            string bg = q.Substring(i, 2);
+            if (bg[0] == ' ' || bg[1] == ' ') continue;
+            if (bg[0] < 128 && bg[1] < 128) continue;   // 纯英文/数字二元组噪声大，先不参与
+            if (RecallStop(bg)) continue;
+            if (!gs.Contains(bg)) gs.Add(bg);
+        }
+        return gs;
+    }
+
+    // 命中权重和（绝对量，不是比例）：某个二元组在库里越常见权重越低，
+    // 问题里的专有词（"比特币""错题本"）一个就能顶 4-5 分，泛词只有 1-2 分。
+    static double RecallScore(List<string> grams, double[] idf, string s)
+    {
+        if (grams.Count == 0 || string.IsNullOrEmpty(s)) return 0;
+        double got = 0;
+        for (int i = 0; i < grams.Count; i++)
+            if (s.IndexOf(grams[i], StringComparison.Ordinal) >= 0) got += idf[i];
+        return got;
+    }
+
+    static List<string> RecallTop(string q, out List<double> scores)
+    {
+        List<string> items = new List<string>();
+        scores = new List<double>();
+        if (string.IsNullOrEmpty(q)) return items;
+        string dir = Path.GetDirectoryName(Application.ExecutablePath);
+
+        // 先把两边的条目都读成 (是否记忆, 正文)，再统计问题二元组在库里的出现条数（df）
+        List<KeyValuePair<bool, string>> corp = new List<KeyValuePair<bool, string>>();
+        foreach (string raw in RecallLines(Path.Combine(dir, "记忆.txt")))
+        {
+            string s0 = raw.Trim();
+            if (s0.Length < 4) continue;
+            int br = s0.IndexOf("] ");
+            corp.Add(new KeyValuePair<bool, string>(true, br >= 0 ? s0.Substring(br + 2).Trim() : s0));
+        }
+        foreach (string raw in RecallLines(Path.Combine(dir, "知识库.txt")))
+        {
+            string s0 = raw.Trim();
+            if (s0.Length < 6 || s0.StartsWith("#")) continue;
+            string[] f = s0.Split('|');
+            if (f.Length < 3) continue;
+            corp.Add(new KeyValuePair<bool, string>(false, f[1].Trim() + "：" + f[2].Trim()));
+        }
+
+        List<string> grams = RecallGrams(q);
+        double[] idf = new double[grams.Count];
+        int n = Math.Max(1, corp.Count);
+        for (int i = 0; i < grams.Count; i++)
+        {
+            int df = 0;
+            for (int j = 0; j < corp.Count; j++) if (corp[j].Value.IndexOf(grams[i], StringComparison.Ordinal) >= 0) df++;
+            idf[i] = Math.Log(1.0 + n / (1.0 + df));
+        }
+
+        List<KeyValuePair<double, string>> cand = new List<KeyValuePair<double, string>>();
+        for (int j = 0; j < corp.Count; j++)
+        {
+            string body = corp[j].Value;
+            double sc = RecallScore(grams, idf, body);
+            if (sc < 2.6) continue;             // 只撞上泛词（电脑/今天这种）不到 2.6 分，留着只会污染提示词
+            if (corp[j].Key) sc += 0.5;         // 主人亲口说过的事，同分优先
+            cand.Add(new KeyValuePair<double, string>(sc, body));
+        }
+
+        cand.Sort(delegate(KeyValuePair<double, string> a, KeyValuePair<double, string> b)
+        { return b.Key.CompareTo(a.Key); });
+
+        int chars = 0;
+        for (int i = 0; i < cand.Count && items.Count < RECALL_K; i++)
+        {
+            string t = cand[i].Value;
+            if (items.Contains(t)) continue;
+            if (items.Count > 0 && chars + t.Length > RECALL_BUDGET) break;
+            items.Add(t);
+            scores.Add(cand[i].Key);
+            chars += t.Length;
+        }
+        return items;
+    }
+
+    static string JEsc(string v)
+    {
+        if (v == null) return "\"\"";
+        StringBuilder sb = new StringBuilder("\"");
+        foreach (char c in v)
+        {
+            if (c == '"') sb.Append("\\\"");
+            else if (c == '\\') sb.Append("\\\\");
+            else if (c == '\n') sb.Append("\\n");
+            else if (c == '\r') continue;
+            else if (c == '\t') sb.Append("\\t");
+            else if (c < ' ') sb.Append(' ');
+            else sb.Append(c);
+        }
+        return sb.Append('"').ToString();
+    }
+
+    internal static string RecallJson(string q)
+    {
+        List<double> sc;
+        List<string> it = RecallTop(q, out sc);
+        int chars = 0;
+        for (int i = 0; i < it.Count; i++) chars += it[i].Length;
+        StringBuilder sb = new StringBuilder();
+        sb.Append("{\"n\":").Append(it.Count).Append(",\"chars\":").Append(chars).Append(",\"items\":[");
+        for (int i = 0; i < it.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"s\":").Append(sc[i].ToString("0.00")).Append(",\"t\":").Append(JEsc(it[i])).Append('}');
+        }
+        sb.Append("]}");
+        return sb.ToString();
+    }
+
+    // 2026-12-18 第36类：给 /ask 用的纯问答口（不动作、不出声），
+    // 用来验证「答的时候真带上了记忆」，也让以后的判据能直接量回答质量。
+    internal static string AskOnce(string q)
+    {
+        if (Self == null || string.IsNullOrEmpty(q)) return null;
+        return Self.AskAI(q);
     }
 
     // 能自己办的事，不麻烦大脑
@@ -14097,6 +14263,31 @@ static class SyncServer
                     }
                     DesktopPet.Push(t);
                     SendText(ns, t.Trim().Length > 0 ? "OK" : "EMPTY");
+                }
+                else if (path.StartsWith("/recall"))
+                {
+                    // 2026-12-18 第36类：把「这句话会捞到哪些记忆」原样吐出来，判据脚本拿它量命中率
+                    string qr = "";
+                    int qi9 = path.IndexOf("?q=");
+                    if (qi9 >= 0)
+                    {
+                        try { qr = Uri.UnescapeDataString(path.Substring(qi9 + 3).Replace('+', ' ')); }
+                        catch { qr = ""; }
+                    }
+                    SendText(ns, DesktopPet.RecallJson(qr));
+                }
+                else if (path.StartsWith("/ask"))
+                {
+                    // 2026-12-18 第36类：只走大脑、不出声不做动作，用来量「回答有没有用上记忆」
+                    string qa = "";
+                    int qz = path.IndexOf("?q=");
+                    if (qz >= 0)
+                    {
+                        try { qa = Uri.UnescapeDataString(path.Substring(qz + 3).Replace('+', ' ')); }
+                        catch { qa = ""; }
+                    }
+                    string ans = DesktopPet.AskOnce(qa);
+                    SendText(ns, string.IsNullOrEmpty(ans) ? "AIFAIL" : ans);
                 }
                 else if (path.StartsWith("/tts"))
                 {

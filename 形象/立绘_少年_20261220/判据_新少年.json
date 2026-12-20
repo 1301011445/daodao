@@ -1,0 +1,17 @@
+{
+ "file": "after/少年_stand_12_新_192x384.png",
+ "sp": 12,
+ "m": {
+  "size": "192x384",
+  "mode": "RGBA",
+  "bbox": "94x362",
+  "top": 13,
+  "bottom": 374,
+  "cx": 95.5,
+  "edge": 0,
+  "area": 20505,
+  "lap": 29.51
+ },
+ "fails": [],
+ "ok": true
+}

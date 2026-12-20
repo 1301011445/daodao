@@ -1,0 +1,240 @@
+{
+ "dir": "/home/user/道/src/_apk/assets",
+ "rows": [
+  {
+   "sp": 0,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "109x362",
+    "top": 13,
+    "bottom": 374,
+    "cx": 95.0,
+    "edge": 0,
+    "area": 23037,
+    "lap": 27.85
+   }
+  },
+  {
+   "sp": 1,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "123x361",
+    "top": 14,
+    "bottom": 374,
+    "cx": 94.0,
+    "edge": 0,
+    "area": 17452,
+    "lap": 37.1
+   }
+  },
+  {
+   "sp": 2,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "162x361",
+    "top": 14,
+    "bottom": 374,
+    "cx": 95.5,
+    "edge": 0,
+    "area": 24820,
+    "lap": 40.03
+   }
+  },
+  {
+   "sp": 3,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "107x364",
+    "top": 11,
+    "bottom": 374,
+    "cx": 95.0,
+    "edge": 0,
+    "area": 22617,
+    "lap": 50.34
+   }
+  },
+  {
+   "sp": 4,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "110x363",
+    "top": 12,
+    "bottom": 374,
+    "cx": 94.5,
+    "edge": 0,
+    "area": 23757,
+    "lap": 35.53
+   }
+  },
+  {
+   "sp": 5,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "96x362",
+    "top": 13,
+    "bottom": 374,
+    "cx": 95.5,
+    "edge": 0,
+    "area": 18271,
+    "lap": 38.87
+   }
+  },
+  {
+   "sp": 6,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "109x363",
+    "top": 12,
+    "bottom": 374,
+    "cx": 96.0,
+    "edge": 0,
+    "area": 16721,
+    "lap": 43.78
+   }
+  },
+  {
+   "sp": 7,
+   "ok": false,
+   "fails": [
+    "H5"
+   ],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "93x361",
+    "top": 14,
+    "bottom": 374,
+    "cx": 96.0,
+    "edge": 0,
+    "area": 17675,
+    "lap": 18.18
+   }
+  },
+  {
+   "sp": 8,
+   "ok": false,
+   "fails": [
+    "H3"
+   ],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "170x291",
+    "top": 84,
+    "bottom": 374,
+    "cx": 94.5,
+    "edge": 0,
+    "area": 20381,
+    "lap": 32.69
+   }
+  },
+  {
+   "sp": 9,
+   "ok": false,
+   "fails": [
+    "H3"
+   ],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "165x338",
+    "top": 37,
+    "bottom": 374,
+    "cx": 94.0,
+    "edge": 0,
+    "area": 23162,
+    "lap": 43.19
+   }
+  },
+  {
+   "sp": 10,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "116x382",
+    "top": 1,
+    "bottom": 382,
+    "cx": 95.5,
+    "edge": 0,
+    "area": 29905,
+    "lap": 33.37
+   }
+  },
+  {
+   "sp": 11,
+   "ok": true,
+   "fails": [],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "124x363",
+    "top": 11,
+    "bottom": 373,
+    "cx": 95.5,
+    "edge": 0,
+    "area": 18979,
+    "lap": 57.74
+   }
+  },
+  {
+   "sp": 12,
+   "ok": false,
+   "fails": [
+    "H3",
+    "H5"
+   ],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "77x299",
+    "top": 80,
+    "bottom": 378,
+    "cx": 95.0,
+    "edge": 0,
+    "area": 13562,
+    "lap": 24.26
+   }
+  },
+  {
+   "sp": 13,
+   "ok": false,
+   "fails": [
+    "H3"
+   ],
+   "m": {
+    "size": "192x384",
+    "mode": "RGBA",
+    "bbox": "182x295",
+    "top": 83,
+    "bottom": 377,
+    "cx": 96.5,
+    "edge": 0,
+    "area": 26703,
+    "lap": 27.98
+   }
+  }
+ ]
+}

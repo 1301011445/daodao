@@ -1,0 +1,27 @@
+NOTE=/home/user/道/学习归档/JEPA_20261220/JEPA_学习笔记_20261220.md
+  PASS A1 全名与读音               
+  PASS A2 非生成式定性              
+  PASS A3 字数≥3000             chars=5462
+  PASS B1 上下文编码器              
+  PASS B2 EMA 目标编码器           
+  PASS B3 预测器                 
+  PASS B4 损失公式与 stop-grad     
+  PASS B5 掩码策略                
+  PASS C1 I-JEPA 2023         
+  PASS C2 V-JEPA 2 2025       
+  PASS C3 V-JEPA 2 机器人        
+  PASS C4 V-JEPA 2.1 2026     
+  PASS C5 变体                  
+  PASS D1 不重建像素有实证            
+  PASS D2 塌缩与正则难调             
+  PASS D3 慢特征陷阱               
+  PASS D4 不确定性/变分             
+  PASS D5 路线之争未定论             
+  PASS D6 未核实条目明示             
+  PASS E1 可落地≥4条              
+  PASS E2 明确不落地               
+  PASS E3 反平庸解/反刷分            
+  PASS F1 来源≥12               urls=14
+  PASS F2 权威来源齐               
+  PASS F3 无虚构本地路径引用           
+JEPA|checks=25|pass=25|fail=0|PASS

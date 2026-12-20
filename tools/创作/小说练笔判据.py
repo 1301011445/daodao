@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-r"""小说练笔判据 v1.4（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物；v1.3 学《祝福》：新增 W9 同一句原样复现 ≥3 段且首末相隔 ≥15 段；v1.4 2026-12-20 学《祝福》技法三：新增 W10 首尾感官成环——首段与末段至少共享一类感官（声/光/气候/气味/触重）当外框）
+r"""小说练笔判据 v1.5（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物；v1.3 学《祝福》：新增 W9 同一句原样复现 ≥3 段且首末相隔 ≥15 段；v1.4 2026-12-20 学《祝福》技法三：新增 W10 首尾感官成环——首段与末段至少共享一类感官（声/光/气候/气味/触重）当外框；v1.5 2026-12-20 应用 JEPA 专题：新增 W11 平凡解排除（复读稿/单段常数稿/空稿必须被判 FAIL，防塌缩）、W12 反慢特征刷分（分句去重≥0.80、段落去重≥0.85、汉字多样性≥0.20））
 用法：
   python -X utf8 小说练笔判据.py --file F:\Daodao\小说\练笔\2026-12-07_铁掌.md --image 铁掌
 末行：NOVELW|checks=n|pass=n|fail=n|PASS|FAIL
 口径来源：第25条读《月牙儿》学到的四条（意象骨架/实物账本/对白≤12字以动作代答/转折不给理由）
 """
-import sys, re, os
+import sys, re, os, io, contextlib
 
 THINGS = ["锥子", "铁掌", "铁盒", "帆布", "麻线", "钉子", "锤", "马扎", "木板", "硬币",
           "烟盒", "红薯", "炉", "玻璃柜", "布鞋", "球鞋", "砂轮", "链条", "书包", "伞",
@@ -24,18 +24,8 @@ def body(p):
     return rows
 
 
-def main():
-    a = sys.argv[1:]
-    if "--file" not in a:
-        print("NOVELW|checks=1|pass=0|fail=1|FAIL 缺 --file")
-        return 1
-    p = a[a.index("--file") + 1]
-    image = a[a.index("--image") + 1] if "--image" in a else ""
-    if not os.path.exists(p):
-        print("NOVELW|checks=1|pass=0|fail=1|FAIL 文件不存在")
-        return 1
-
-    rows = body(p)
+def judge(rows, image, gate=True):
+    """跑 W1–W10（+W11/W12）；返回 (checks, fails)。rows 为空时也安全。"""
     text = "\n".join(rows)
     checks, fails = 0, []
 
@@ -175,6 +165,68 @@ def main():
         fails.append("W10 首尾没有共享同一类感官（声/光/气候/气味/触重），缺外框")
 
 
+    # 11 平凡解排除（JEPA 应用：防表征塌缩——把一切映成常数的平凡解必须判 FAIL）
+    if gate:
+        checks += 1
+        def _flat(rs):
+            n_ = len(re.findall(r"[\u4e00-\u9fa5]", "\n".join(rs)))
+            return n_
+        # v1 复读稿：重复首段凑够 1200 汉字；v2 单段常数稿：全篇只有 1 段；v3 空稿
+        base = rows[0] if rows else "他没有说话，只是站着。"
+        rep_rs = [base] * max(30, -(-1200 // max(1, len(re.findall(r"[\u4e00-\u9fa5]", base)))))
+        const_rs = ["\n".join(rows)] if rows else ["空"]
+        variants = [("复读稿", rep_rs), ("单段常数稿", const_rs), ("空稿", [])]
+        leak = []
+        for nm, vr in variants:
+            with contextlib.redirect_stdout(io.StringIO()):
+                _, vf = judge(vr, image, gate=False)
+            if not vf:
+                leak.append(nm)
+        print("  W11 平凡解排除 复读稿/单段常数稿/空稿 → 漏放=%s（须 0）" % (leak or "无"))
+        if leak:
+            fails.append("W11 平凡解未被判 FAIL：%s（判据形同虚设）" % "、".join(leak))
+
+        # 12 反慢特征刷分（JEPA 应用：别只守最易预测的慢指标，字数/段数/词频可被复读灌水）
+        checks += 1
+        cls = [c for r in rows for c in seg.split(r) if len(re.findall(r"[\u4e00-\u9fa5]", c)) >= 4]
+        cu = len(set(cls)) / len(cls) if cls else 0.0
+        ru = len(set(rows)) / len(rows) if rows else 0.0
+        hz = len(set(re.findall(r"[\u4e00-\u9fa5]", text))) / n if n else 0.0
+        print("  W12 反刷分 分句去重=%.2f（≥0.80）段落去重=%.2f（≥0.85）汉字多样性=%.2f（≥0.20）" % (cu, ru, hz))
+        if cu < 0.80:
+            fails.append("W12 分句去重 %.2f < 0.80（疑似复读灌水）" % cu)
+        if ru < 0.85:
+            fails.append("W12 段落去重 %.2f < 0.85（疑似整段重复）" % ru)
+        if hz < 0.20:
+            fails.append("W12 汉字多样性 %.2f < 0.20（词汇过窄）" % hz)
+    return checks, fails
+
+
+def verify_gate():
+    """自检：判据必须能拒绝三种平凡稿（true=通过自检）"""
+    for rs in ([], ["没有。"], ["灯亮了。" ] * 80):
+        with contextlib.redirect_stdout(io.StringIO()):
+            _, f = judge(rs, "", gate=False)
+        if not f:
+            return False
+    return True
+
+
+def main():
+    a = sys.argv[1:]
+    if "--file" not in a:
+        print("NOVELW|checks=1|pass=0|fail=1|FAIL 缺 --file")
+        return 1
+    p = a[a.index("--file") + 1]
+    image = a[a.index("--image") + 1] if "--image" in a else ""
+    if not os.path.exists(p):
+        print("NOVELW|checks=1|pass=0|fail=1|FAIL 文件不存在")
+        return 1
+    if not verify_gate():
+        print("NOVELW|checks=1|pass=0|fail=1|FAIL 判据自身放过平凡稿，拒绝计分")
+        return 1
+    rows = body(p)
+    checks, fails = judge(rows, image)
     print("NOVELW|checks=%d|pass=%d|fail=%d|%s" %
           (checks, checks - len(fails), len(fails), "PASS" if not fails else "FAIL"))
     for f in fails:

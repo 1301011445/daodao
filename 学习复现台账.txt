@@ -1,0 +1,4 @@
+# 学习复现台账（日期|第N类|脚本|结论）
+2026-12-20|第1类|F:\Daodao\tools\界面\每帧分配判据.py|云主机+21天复现：镜像原版 pet.cs FRAMEALLOC checks=15 pass=3 fail=3 skip=9 FAIL(idleSave=9 inv=0/6)；十一轮补丁版 checks=15 pass=6 fail=0 skip=9 SKIP(idleSave=0 inv=6/6 invRes=2.84e-14)；口径未漂移
+2026-12-20|第35类|F:\Daodao\tools\音频\口型判据检查.py|云主机+1天复现：heard.wav 6.02s TIMELINE frames=144 first_open=42ms hold=2-8 sil_jitter=0 → 4/5 PASS(P5 FAIL 峰4 vs 音节14)；sing.wav 21.38s hold=2-4 → 3/5(P4 FAIL -0.05档, P5 UNKN)
+2026-12-20|第1类|F:\Daodao\tools\界面\笔刷缓存判据.py|云主机首跑：十一轮 pet.cs BRUSHPOOL checks=11 pass=3 fail=6 skip=2 FAIL(newSB=74 newPen=49 discard=123)；十二轮补丁 checks=11 pass=9 fail=0 skip=2 SKIP(newSB=0 newPen=0 discard=0 poolSB=74 poolPen=49 slots 74/74 49/49 elim=99.67%)；口径无漂移

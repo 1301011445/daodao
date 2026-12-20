@@ -1,0 +1,1328 @@
+--- "../\345\255\246\344\271\240_\347\254\2541\347\261\273\345\215\201\344\270\200\350\275\256/pet.cs"	2026-12-19 18:49:10.821837000 +0800
++++ pet.cs	2026-12-20 18:55:36.725239000 +0800
+@@ -9682,13 +9682,11 @@
+         {
+             g.FillEllipse(br, cx - r, cy - r, r * 2, r * 2);
+         }
+-        using (Pen pen = new Pen(Color.FromArgb(255, 190, 214, 255), 1.8f))
+-        {
++        { Pen pen = DaoBrushPool.PenOf(48, Color.FromArgb(255, 190, 214, 255), 1.8f); {
+             g.DrawEllipse(pen, cx - r, cy - r, r * 2, r * 2);
+-        }
++        } }
+         float ey = cy - r * 0.14f, ex = r * 0.30f;
+-        using (SolidBrush wb = new SolidBrush(Color.FromArgb(255, 236, 244, 255)))
+-        {
++        { SolidBrush wb = DaoBrushPool.Solid(73, Color.FromArgb(255, 236, 244, 255)); {
+             if (blinkFrames > 0)
+             {
+                 g.FillRectangle(wb, cx - ex - 5, ey, 10, 2);
+@@ -9699,11 +9697,10 @@
+                 g.FillEllipse(wb, cx - ex - 5, ey - 5, 10, 10);
+                 g.FillEllipse(wb, cx + ex - 5, ey - 5, 10, 10);
+             }
+-        }
+-        using (Pen mp = new Pen(Color.FromArgb(220, 236, 244, 255), 1.6f))
+-        {
++        } }
++        { Pen mp = DaoBrushPool.PenOf(47, Color.FromArgb(220, 236, 244, 255), 1.6f); {
+             g.DrawArc(mp, cx - r * 0.28f, cy + r * 0.06f, r * 0.56f, r * 0.36f, 20, 140);
+-        }
++        } }
+     }
+ 
+     // 2026-11-26：整帧交叉溶解的壳。真正画画还是 PaintScene，这里只管
+@@ -10520,14 +10517,12 @@
+             float w = mw * (0.80f + 0.20f * open);
+             // 开口：上沿贴唇线往下张，所以圆心略高于嘴心，不是个正圆
+             int a1 = (int)(232 * Math.Min(1f, open * 1.35f));
+-            using (SolidBrush mb = new SolidBrush(Color.FromArgb(a1, 96, 48, 46)))
+-                g.FillEllipse(mb, mx - w * 0.5f, my - h * 0.34f, w, h);
++            { SolidBrush mb = DaoBrushPool.Solid(72, Color.FromArgb(a1, 96, 48, 46)); g.FillEllipse(mb, mx - w * 0.5f, my - h * 0.34f, w, h); }
+             // 下唇一线暖色，给开口厚度，不至于看着是个黑洞
+             if (h > 1.4f)
+             {
+                 int a2 = (int)(140 * Math.Min(1f, open * 1.15f));
+-                using (SolidBrush lip = new SolidBrush(Color.FromArgb(a2, 206, 126, 122)))
+-                    g.FillEllipse(lip, mx - w * 0.32f, my + h * 0.30f, w * 0.64f, Math.Max(0.8f, h * 0.40f));
++                { SolidBrush lip = DaoBrushPool.Solid(71, Color.FromArgb(a2, 206, 126, 122)); g.FillEllipse(lip, mx - w * 0.32f, my + h * 0.30f, w * 0.64f, Math.Max(0.8f, h * 0.40f)); }
+             }
+         }
+     void DrawBmpAlpha(Graphics g, Bitmap b, Rectangle r, float alpha)
+@@ -11351,13 +11346,11 @@
+                 Color sk = SampleFaceColor(bmp, fxp, fyp + 0.03f, rwI, rhI);
+                 float mw2 = fw * 1.22f;
+                 float mh2 = fw * 0.58f;
+-                using (SolidBrush cv = new SolidBrush(Color.FromArgb(242, sk.R, sk.G, sk.B)))
+-                {
++                { SolidBrush cv = DaoBrushPool.Solid(70, Color.FromArgb(242, sk.R, sk.G, sk.B)); {
+                     g.FillEllipse(cv, ex - mw2 * 0.5f, eyo - mh2 * 0.52f, mw2, mh2);
+-                }
++                } }
+                 // 模糊块上再压两道向下弯的弧，明确是闭着的眼
+-                using (Pen ep2 = new Pen(Color.FromArgb(210, 48, 52, 66), Math.Max(1.4f, er * 0.09f)))
+-                {
++                { Pen ep2 = DaoBrushPool.PenOf(46, Color.FromArgb(210, 48, 52, 66), Math.Max(1.4f, er * 0.09f)); {
+                     ep2.StartCap = LineCap.Round;
+                     ep2.EndCap = LineCap.Round;
+                     float eSep = fw * 0.30f;
+@@ -11365,7 +11358,7 @@
+                     float ah = fw * 0.20f;
+                     g.DrawArc(ep2, ex - eSep - aw * 0.5f, eyo - ah * 0.62f, aw, ah, 12, 156);
+                     g.DrawArc(ep2, ex + eSep - aw * 0.5f, eyo - ah * 0.62f, aw, ah, 12, 156);
+-                }
++                } }
+             }
+         }
+ 
+@@ -11481,14 +11474,12 @@
+             float bh2 = 24f;
+ 
+             // 床头板：左端竖起来的那块
+-            using (SolidBrush hbr = new SolidBrush(Color.FromArgb(aa, 176, 70, 58)))
+-            {
++            { SolidBrush hbr = DaoBrushPool.Solid(69, Color.FromArgb(aa, 176, 70, 58)); {
+                 g.FillRectangle(hbr, bx0 - 4f, bedY - 54f, 18f, 54f + bh2);
+-            }
+-            using (SolidBrush hbr2 = new SolidBrush(Color.FromArgb(aa, 200, 96, 78)))
+-            {
++            } }
++            { SolidBrush hbr2 = DaoBrushPool.Solid(68, Color.FromArgb(aa, 200, 96, 78)); {
+                 g.FillEllipse(hbr2, bx0 - 4f, bedY - 62f, 18f, 16f);
+-            }
++            } }
+ 
+             // 床身：暖色布面
+             using (LinearGradientBrush bs = new LinearGradientBrush(
+@@ -11499,41 +11490,35 @@
+                 g.FillRectangle(bs, bx0, bedY, bwd, bh2);
+             }
+             // 床面上几个小叉花，别看着像一块纯色板
+-            using (Pen pl = new Pen(Color.FromArgb((int)(aa * 0.50f), 178, 76, 94), 1f))
+-            {
++            { Pen pl = DaoBrushPool.PenOf(45, Color.FromArgb((int)(aa * 0.50f), 178, 76, 94), 1f); {
+                 for (int i = 0; i < 9; i++)
+                 {
+                     float px2 = bx0 + 12f + (bwd - 24f) * i / 8f;
+                     g.DrawLine(pl, px2, bedY + 6f, px2 + 3f, bedY + 10f);
+                     g.DrawLine(pl, px2 + 3f, bedY + 6f, px2, bedY + 10f);
+                 }
+-            }
++            } }
+             // 床沿一道亮边，把布面和被子分开
+-            using (Pen pk = new Pen(Color.FromArgb(aa, 244, 200, 194), 2.4f))
+-            {
++            { Pen pk = DaoBrushPool.PenOf(44, Color.FromArgb(aa, 244, 200, 194), 2.4f); {
+                 g.DrawLine(pk, bx0 + 2f, bedY + 1.6f, bx1 - 2f, bedY + 1.6f);
+-            }
++            } }
+             // 床垫：床面下方那一条软垫，比床架浅一点
+-            using (SolidBrush mat = new SolidBrush(Color.FromArgb(aa, 246, 226, 214)))
+-            {
++            { SolidBrush mat = DaoBrushPool.Solid(67, Color.FromArgb(aa, 246, 226, 214)); {
+                 g.FillRectangle(mat, bx0 + 3f, bedY + 3f, bwd - 6f, 7f);
+-            }
++            } }
+             // 两条床腿
+-            using (SolidBrush bl = new SolidBrush(Color.FromArgb(aa, 138, 62, 54)))
+-            {
++            { SolidBrush bl = DaoBrushPool.Solid(66, Color.FromArgb(aa, 138, 62, 54)); {
+                 g.FillRectangle(bl, bx0 + 8f, bedY + bh2, 7f, 11f);
+                 g.FillRectangle(bl, bx1 - 15f, bedY + bh2, 7f, 11f);
+-            }
++            } }
+ 
+             // 枕头：浅蓝的，垫在脑袋底下
+-            using (SolidBrush pil = new SolidBrush(Color.FromArgb(aa, 198, 222, 246)))
+-            {
++            { SolidBrush pil = DaoBrushPool.Solid(65, Color.FromArgb(aa, 198, 222, 246)); {
+                 g.FillEllipse(pil, cx - 48f, bedY - 26f, 62f, 19f);
+-            }
+-            using (Pen piln = new Pen(Color.FromArgb((int)(aa * 0.45f), 148, 182, 222), 1f))
+-            {
++            } }
++            { Pen piln = DaoBrushPool.PenOf(43, Color.FromArgb((int)(aa * 0.45f), 148, 182, 222), 1f); {
+                 g.DrawArc(piln, cx - 48f, bedY - 26f, 62f, 19f, 188f, 164f);
+-            }
++            } }
+ 
+             // 被子：左边从脸下面绕过去，往右鼓成一个大山包，铺到床尾
+             // 被子的峰值不能高过脸，不然随机一变形就把整张脸埋进去；
+@@ -11572,19 +11557,17 @@
+                 g.FillPath(lg, qp3);
+             }
+             // 被头翻出来的一截浅边
+-            using (Pen qn = new Pen(Color.FromArgb(Math.Min(230, aa), 234, 244, 254), 2.6f))
+-            {
++            { Pen qn = DaoBrushPool.PenOf(42, Color.FromArgb(Math.Min(230, aa), 234, 244, 254), 2.6f); {
+                 g.DrawBezier(qn,
+                     new PointF(cx - 37f, qyMid),
+                     new PointF(cx - 26f, qyMid + 2f),
+                     new PointF(cx - 2f, qyMid),
+                     new PointF(cx + 18f, qyMid - 2f));
+-            }
++            } }
+             // 被子外轮廓
+-            using (Pen qo = new Pen(Color.FromArgb((int)(aa * 0.45f), 70, 100, 162), 1.2f))
+-            {
++            { Pen qo = DaoBrushPool.PenOf(41, Color.FromArgb((int)(aa * 0.45f), 70, 100, 162), 1.2f); {
+                 g.DrawPath(qo, qp3);
+-            }
++            } }
+             // 被面上的星星，跟绘本一个路子
+             int[] starX = { 22, 74, 128, 176, 46, 104, 158, 202 };
+             int[] starY = { -30, -62, -34, -70, -76, -16, -84, -50 };
+@@ -11597,15 +11580,14 @@
+                 DrawStar(g, sxp2, syp2, 6.4f, Color.FromArgb(Math.Min(255, aa), 248, 216, 104));
+             }
+             // 两道褶皱，跟着呼吸起伏一点点
+-            using (Pen qf = new Pen(Color.FromArgb((int)(aa * 0.55f), 108, 142, 198), 1.3f))
+-            {
++            { Pen qf = DaoBrushPool.PenOf(40, Color.FromArgb((int)(aa * 0.55f), 108, 142, 198), 1.3f); {
+                 for (int i = 1; i <= 2; i++)
+                 {
+                     float qxx = cx + bwd * 0.10f * i;
+                     float br = (float)Math.Sin(t * 1.9 + i) * 1.6f;
+                     g.DrawLine(qf, qxx, qyTop + 18f, qxx + br + 2f, qyBot - 6f);
+                 }
+-            }
++            } }
+             qp3.Dispose();
+         }
+ 
+@@ -11884,8 +11866,7 @@
+         {
+             case 0: // 城市夜景：斜着落的雨丝 + 路面反光抖一下
+                 {
+-                    using (Pen rp = new Pen(Color.FromArgb(110, 198, 220, 246), 1f))
+-                    {
++                    { Pen rp = DaoBrushPool.PenOf(39, Color.FromArgb(110, 198, 220, 246), 1f); {
+                         for (int i = 0; i < n; i++)
+                         {
+                             // 上缘往上是被裁掉的透明区，粒子只在实心里落，否则会被键色染色
+@@ -11893,11 +11874,10 @@
+                             float xx = ((i * 47.3f) % W) + yy * 0.22f;
+                             g.DrawLine(rp, xx, yy, xx - 3.2f, yy + 10f);
+                         }
+-                    }
+-                    using (SolidBrush gl = new SolidBrush(Color.FromArgb((int)(26 + 16 * (float)Math.Sin(t * 1.6f)), 255, 214, 150)))
+-                    {
++                    } }
++                    { SolidBrush gl = DaoBrushPool.Solid(64, Color.FromArgb((int)(26 + 16 * (float)Math.Sin(t * 1.6f)), 255, 214, 150)); {
+                         g.FillEllipse(gl, W * 0.36f, H * 0.70f, W * 0.30f, H * 0.10f);
+-                    }
++                    } }
+                     // 街上有人路过：远的浅、近的深，从右往左慢慢走，走到头再从右边出来
+                     for (int i = 0; i < 3; i++)
+                     {
+@@ -11906,11 +11886,10 @@
+                         float py = 126f + i * 17f;
+                         float ph2 = 15f + i * 4.5f;
+                         int pa = 105 + i * 35;
+-                        using (SolidBrush ps = new SolidBrush(Color.FromArgb(pa, 22, 28, 46)))
+-                        {
++                        { SolidBrush ps = DaoBrushPool.Solid(63, Color.FromArgb(pa, 22, 28, 46)); {
+                             g.FillEllipse(ps, px, py - ph2, ph2 * 0.40f, ph2 * 0.40f);              // 头
+                             g.FillRectangle(ps, px + 0.8f, py - ph2 * 0.60f, ph2 * 0.28f, ph2 * 0.60f); // 身子
+-                        }
++                        } }
+                     }
+                 }
+                 break;
+@@ -11922,14 +11901,12 @@
+                         float xx = ((i * 39.7f) % (W - 40f)) + 20f + (float)Math.Sin(ph * 1.3f) * 7f;
+                         float yy = H * 0.42f + ((i * 23.1f) % (H * 0.46f)) + (float)Math.Sin(ph) * 6f;
+                         int aa = (int)(70 + 60 * Math.Abs((float)Math.Sin(ph * 1.7f)));
+-                        using (SolidBrush fy = new SolidBrush(Color.FromArgb(aa, 226, 244, 150)))
+-                        {
++                        { SolidBrush fy = DaoBrushPool.Solid(62, Color.FromArgb(aa, 226, 244, 150)); {
+                             g.FillEllipse(fy, xx, yy, 3.2f, 3.2f);
+-                        }
++                        } }
+                     }
+                     // 风一阵阵从稻田上刮过：一道道亮带往右推，稻叶被吹得歪一下
+-                    using (Pen waveP = new Pen(Color.FromArgb(52, 255, 255, 214), 2.4f))
+-                    {
++                    { Pen waveP = DaoBrushPool.PenOf(38, Color.FromArgb(52, 255, 255, 214), 2.4f); {
+                         for (int i = 0; i < 5; i++)
+                         {
+                             float ph3 = t * 1.1f + i * 0.72f;
+@@ -11937,9 +11914,8 @@
+                             float wy = 104f + i * 14f + (float)Math.Sin(ph3) * 2.6f;
+                             g.DrawLine(waveP, wx, wy, wx + 42f, wy - 3f);
+                         }
+-                    }
+-                    using (Pen leafP = new Pen(Color.FromArgb(86, 214, 240, 152), 1.1f))
+-                    {
++                    } }
++                    { Pen leafP = DaoBrushPool.PenOf(37, Color.FromArgb(86, 214, 240, 152), 1.1f); {
+                         for (int i = 0; i < 14; i++)
+                         {
+                             float bx = (i * 27.4f) % (W - 10f);
+@@ -11947,13 +11923,12 @@
+                             float sw2 = (float)Math.Sin(t * 1.7f + i * 0.9f) * 3.4f;
+                             g.DrawLine(leafP, bx, by + 7f, bx + sw2, by);
+                         }
+-                    }
++                    } }
+                 }
+                 break;
+             case 2: // 海边日落：浪头白线一明一暗
+                 {
+-                    using (Pen wp = new Pen(Color.FromArgb(150, 250, 252, 255), 1.4f))
+-                    {
++                    { Pen wp = DaoBrushPool.PenOf(36, Color.FromArgb(150, 250, 252, 255), 1.4f); {
+                         for (int i = 0; i < 7; i++)
+                         {
+                             float yy2 = H * 0.66f + i * 5.6f;
+@@ -11963,7 +11938,7 @@
+                             g.DrawLine(wp, off, yy2, off + 34f, yy2 - 1f);
+                             g.DrawLine(wp, off + 22f, yy2 + 4f, off + 58f, yy2 + 3.4f);
+                         }
+-                    }
++                    } }
+                 }
+                 break;
+             case 3: // 花丛：花瓣一片片飘下来，转了半圈
+@@ -11975,11 +11950,10 @@
+                         float xx = ((i * 41.9f) % (W - 30f)) + 15f + (float)Math.Sin(ph * 2.1f) * 11f;
+                         int aa = (int)(150 + 60 * Math.Abs((float)Math.Sin(ph)));
+                         Color pc = (i % 2 == 0) ? Color.FromArgb(aa, 255, 214, 232) : Color.FromArgb(aa, 252, 238, 196);
+-                        using (SolidBrush pb = new SolidBrush(pc))
+-                        {
++                        { SolidBrush pb = DaoBrushPool.Solid(61, pc); {
+                             float rw = 4.4f + (float)Math.Abs(Math.Sin(ph)) * 2.2f;
+                             g.FillEllipse(pb, xx, yy, rw, 2.6f);
+-                        }
++                        } }
+                     }
+                     // 草丛里两只蝴蝶：一黄一白，翅膀一开一合地飞，路线是绕圈的
+                     for (int i = 0; i < 2; i++)
+@@ -11989,50 +11963,45 @@
+                         float byy = 74f + i * 30f + (float)Math.Sin(ph4 * 1.9f) * 17f;
+                         float flap = 2.1f + 2.2f * (float)Math.Abs(Math.Sin(t * 9.4f + i * 1.5f));
+                         Color bcol = (i == 0) ? Color.FromArgb(206, 255, 208, 116) : Color.FromArgb(206, 252, 250, 246);
+-                        using (SolidBrush bb = new SolidBrush(bcol))
+-                        {
++                        { SolidBrush bb = DaoBrushPool.Solid(60, bcol); {
+                             g.FillEllipse(bb, bxx - flap, byy - 2.4f, flap, 4.8f);
+                             g.FillEllipse(bb, bxx + 0.7f, byy - 2.4f, flap, 4.8f);
+                             g.FillEllipse(bb, bxx - 0.9f, byy - 0.8f, 1.9f, 3.4f);
+-                        }
++                        } }
+                     }
+                 }
+                 break;
+             case 4: // 客厅：落地灯的光在轻轻呼吸，窗外零星闪
+                 {
+                     int aa = (int)(22 + 12 * Math.Abs((float)Math.Sin(t * 0.7f)));
+-                    using (SolidBrush lamp = new SolidBrush(Color.FromArgb(aa, 255, 214, 130)))
+-                    {
++                    { SolidBrush lamp = DaoBrushPool.Solid(59, Color.FromArgb(aa, 255, 214, 130)); {
+                         g.FillEllipse(lamp, 26f, 44f, 62f, 74f);
+-                    }
++                    } }
+                     for (int i = 0; i < 5; i++)
+                     {
+                         int sy2 = (int)(50 + 40 * Math.Abs((float)Math.Sin(t * 0.9f + i * 1.3f)));
+-                        using (SolidBrush st = new SolidBrush(Color.FromArgb(sy2, 220, 232, 255)))
+-                        {
++                        { SolidBrush st = DaoBrushPool.Solid(58, Color.FromArgb(sy2, 220, 232, 255)); {
+                             g.FillEllipse(st, 168f + i * 11f, 30f + (i % 3) * 9f, 1.6f, 1.6f);
+-                        }
++                        } }
+                     }
+                 }
+                 break;
+             default: // 仙侠云海：樱瓣和云影一起慢飘
+                 {
+-                    using (SolidBrush cl = new SolidBrush(Color.FromArgb(26, 255, 255, 255)))
+-                    {
++                    { SolidBrush cl = DaoBrushPool.Solid(57, Color.FromArgb(26, 255, 255, 255)); {
+                         float cx2 = ((t * 8f) % (W + 120f)) - 60f;
+                         g.FillEllipse(cl, cx2, H * 0.30f, 96f, 22f);
+                         g.FillEllipse(cl, cx2 + 130f, H * 0.52f, 118f, 26f);
+-                    }
++                    } }
+                     for (int i = 0; i < 12; i++)
+                     {
+                         float ph = t * 0.5f + i * 0.9f;
+                         float yy = ((t * 10f + i * 14.3f) % (H * 0.60f)) + 58f;
+                         float xx = ((i * 53.1f) % (W - 26f)) + 13f + (float)Math.Sin(ph * 1.9f) * 9f;
+                         int aa = (int)(150 + 60 * Math.Abs((float)Math.Sin(ph)));
+-                        using (SolidBrush pet2 = new SolidBrush(Color.FromArgb(aa, 255, 198, 226)))
+-                        {
++                        { SolidBrush pet2 = DaoBrushPool.Solid(56, Color.FromArgb(aa, 255, 198, 226)); {
+                             g.FillEllipse(pet2, xx, yy, 4.0f, 2.4f);
+-                        }
++                        } }
+                     }
+                 }
+                 break;
+@@ -12072,11 +12041,10 @@
+                 {
+                     g.FillRectangle(sg, sr);
+                 }
+-                using (SolidBrush sl = new SolidBrush(Color.FromArgb(210, 250, 252, 255)))
+-                {
++                { SolidBrush sl = DaoBrushPool.Solid(55, Color.FromArgb(210, 250, 252, 255)); {
+                     float ph3 = (t * 0.9f) % 1f;
+                     g.FillRectangle(sl, sr.X + 6f, sr.Y + sr.Height * ph3, sr.Width - 12f, 2.2f);
+-                }
++                } }
+             }
+             return;
+         }
+@@ -12133,12 +12101,10 @@
+                 float bx = cx - sw * 0.44f + i * sw * 0.155f;
+                 float bw = sw * 0.115f;
+                 float bh = sh * (0.40f + 0.34f * ((i * 37) % 5) / 5f);
+-                using (SolidBrush bb = new SolidBrush(Color.FromArgb(255, 38, 46, 70)))
+-                {
++                { SolidBrush bb = DaoBrushPool.Solid(54, Color.FromArgb(255, 38, 46, 70)); {
+                     g.FillRectangle(bb, bx, yB - bh - sh * 0.05f, bw, bh);
+-                }
+-                using (SolidBrush wb = new SolidBrush(Color.FromArgb(255, 255, 214, 132)))
+-                {
++                } }
++                { SolidBrush wb = DaoBrushPool.Solid(53, Color.FromArgb(255, 255, 214, 132)); {
+                     for (int r = 0; r < 3; r++)
+                     {
+                         for (int c = 0; c < 2; c++)
+@@ -12149,64 +12115,55 @@
+                                 bw * 0.18f, bh * 0.10f);
+                         }
+                     }
+-                }
++                } }
+             }
+             // 街面：下半压一条车行道，车道上按车道虚线排白线，路沿立一盏路灯
+-            using (SolidBrush road = new SolidBrush(Color.FromArgb(255, 62, 66, 78)))
+-            {
++            { SolidBrush road = DaoBrushPool.Solid(52, Color.FromArgb(255, 62, 66, 78)); {
+                 g.FillRectangle(road, cx - sw * 0.50f, yB - sh * 0.22f, sw, sh * 0.22f + 2f);
+-            }
+-            using (SolidBrush das = new SolidBrush(Color.FromArgb(255, 226, 231, 238)))
+-            {
++            } }
++            { SolidBrush das = DaoBrushPool.Solid(51, Color.FromArgb(255, 226, 231, 238)); {
+                 for (int i = 0; i < 6; i++)
+                 {
+                     g.FillRectangle(das, cx - sw * 0.46f + i * sw * 0.17f, yB - sh * 0.12f, sw * 0.085f, 2f);
+                 }
+-            }
++            } }
+             float lpx = cx + sw * 0.34f;
+-            using (SolidBrush halo3 = new SolidBrush(Color.FromArgb(255, 255, 226, 158)))
+-            {
++            { SolidBrush halo3 = DaoBrushPool.Solid(50, Color.FromArgb(255, 255, 226, 158)); {
+                 g.FillEllipse(halo3, lpx - sw * 0.048f, yB - sh * 0.34f, sw * 0.096f, sh * 0.22f);
+-            }
+-            using (Pen pole = new Pen(Color.FromArgb(255, 40, 44, 56), 1.8f))
+-            {
++            } }
++            { Pen pole = DaoBrushPool.PenOf(35, Color.FromArgb(255, 40, 44, 56), 1.8f); {
+                 g.DrawLine(pole, lpx, yB - sh * 0.01f, lpx, yB - sh * 0.46f);
+                 g.DrawLine(pole, lpx, yB - sh * 0.46f, lpx - sw * 0.032f, yB - sh * 0.44f);
+-            }
++            } }
+         }
+         else if (idx == 1)
+         {
+             // 乡野：两道远山，前面一畦畦田垄，边上几根稻穗随风点
+-            using (SolidBrush mb = new SolidBrush(Color.FromArgb(255, 74, 118, 84)))
+-            {
++            { SolidBrush mb = DaoBrushPool.Solid(49, Color.FromArgb(255, 74, 118, 84)); {
+                 g.FillEllipse(mb, cx - sw * 0.30f, yT + sh * 0.34f, sw * 0.34f, sh * 0.42f);
+                 g.FillEllipse(mb, cx - sw * 0.02f, yT + sh * 0.26f, sw * 0.36f, sh * 0.50f);
+-            }
++            } }
+             // 一畦畦田垄：深浅交替的横带，远看就是一块块地
+-            using (SolidBrush fur = new SolidBrush(Color.FromArgb(255, 94, 140, 86)))
+-            {
++            { SolidBrush fur = DaoBrushPool.Solid(48, Color.FromArgb(255, 94, 140, 86)); {
+                 for (int i = 0; i < 4; i++)
+                 {
+                     g.FillRectangle(fur, cx - sw * 0.50f, yB - sh * (0.28f - i * 0.065f), sw, sh * 0.028f);
+                 }
+-            }
+-            using (SolidBrush fur2 = new SolidBrush(Color.FromArgb(255, 158, 194, 122)))
+-            {
++            } }
++            { SolidBrush fur2 = DaoBrushPool.Solid(47, Color.FromArgb(255, 158, 194, 122)); {
+                 for (int i = 0; i < 3; i++)
+                 {
+                     g.FillRectangle(fur2, cx - sw * 0.50f, yB - sh * (0.245f - i * 0.065f), sw, sh * 0.016f);
+                 }
+-            }
+-            using (Pen lp = new Pen(Color.FromArgb(255, 120, 166, 104), 1.4f))
+-            {
++            } }
++            { Pen lp = DaoBrushPool.PenOf(34, Color.FromArgb(255, 120, 166, 104), 1.4f); {
+                 for (int i = 0; i < 7; i++)
+                 {
+                     float lx = cx - sw * 0.42f + i * sw * 0.14f;
+                     g.DrawLine(lp, lx, yB - sh * 0.22f, lx + sw * 0.06f, yB - sh * 0.02f);
+                 }
+-            }
+-            using (Pen rr = new Pen(Color.FromArgb(255, 176, 196, 108), 1.6f))
+-            {
++            } }
++            { Pen rr = DaoBrushPool.PenOf(33, Color.FromArgb(255, 176, 196, 108), 1.6f); {
+                 float sw2 = (float)Math.Sin(t * 1.7f) * 2.2f;
+                 for (int i = 0; i < 5; i++)
+                 {
+@@ -12216,30 +12173,25 @@
+                     g.DrawLine(rr, rx + sw2, ry - sh * 0.26f, rx + sw2 + 3f, ry - sh * 0.30f);
+                     g.DrawLine(rr, rx + sw2, ry - sh * 0.26f, rx + sw2 - 3f, ry - sh * 0.30f);
+                 }
+-            }
++            } }
+         }
+         else if (idx == 2)
+         {
+             // 海边：一块落日，底下一片海，两道浪线来回推
+-            using (SolidBrush sun = new SolidBrush(Color.FromArgb(255, 255, 216, 150)))
+-            {
++            { SolidBrush sun = DaoBrushPool.Solid(46, Color.FromArgb(255, 255, 216, 150)); {
+                 g.FillEllipse(sun, cx - sw * 0.10f, yT + sh * 0.06f, sw * 0.20f, sw * 0.20f);
+-            }
+-            using (SolidBrush sea = new SolidBrush(Color.FromArgb(255, 58, 104, 168)))
+-            {
++            } }
++            { SolidBrush sea = DaoBrushPool.Solid(45, Color.FromArgb(255, 58, 104, 168)); {
+                 g.FillRectangle(sea, cx - sw * 0.50f, yT + sh * 0.32f, sw, sh * 0.36f);
+-            }
++            } }
+             // 近处是沙滩，沙子压在最下面，海和沙之间留一道浅水线
+-            using (SolidBrush sand = new SolidBrush(Color.FromArgb(255, 240, 220, 176)))
+-            {
++            { SolidBrush sand = DaoBrushPool.Solid(44, Color.FromArgb(255, 240, 220, 176)); {
+                 g.FillRectangle(sand, cx - sw * 0.50f, yB - sh * 0.32f, sw, sh * 0.32f + 2f);
+-            }
+-            using (SolidBrush wet = new SolidBrush(Color.FromArgb(255, 176, 202, 216)))
+-            {
++            } }
++            { SolidBrush wet = DaoBrushPool.Solid(43, Color.FromArgb(255, 176, 202, 216)); {
+                 g.FillRectangle(wet, cx - sw * 0.50f, yB - sh * 0.32f, sw, sh * 0.035f);
+-            }
+-            using (Pen wv = new Pen(Color.FromArgb(255, 206, 232, 250), 1.6f))
+-            {
++            } }
++            { Pen wv = DaoBrushPool.PenOf(32, Color.FromArgb(255, 206, 232, 250), 1.6f); {
+                 for (int k = 0; k < 2; k++)
+                 {
+                     float yy = yB - sh * 0.36f + k * sh * 0.09f;
+@@ -12252,49 +12204,43 @@
+                     }
+                     g.DrawLines(wv, pts);
+                 }
+-            }
++            } }
+         }
+         else if (idx == 4)
+         {
+             // 屋里：木地板几条缝，墙上一扇小窗，窗外有月亮星星，旁边一盏台灯透着暖光
+             float fl = yB - sh * 0.30f;
+-            using (SolidBrush flb = new SolidBrush(Color.FromArgb(255, 118, 90, 76)))
+-            {
++            { SolidBrush flb = DaoBrushPool.Solid(42, Color.FromArgb(255, 118, 90, 76)); {
+                 g.FillRectangle(flb, cx - sw * 0.50f, fl, sw, yB - fl + 2f);
+-            }
+-            using (Pen fwl = new Pen(Color.FromArgb(255, 144, 112, 94), 1.2f))
+-            {
++            } }
++            { Pen fwl = DaoBrushPool.PenOf(31, Color.FromArgb(255, 144, 112, 94), 1.2f); {
+                 for (int i = 1; i <= 3; i++)
+                 {
+                     float yy2 = fl + (yB - fl) * i / 4f;
+                     g.DrawLine(fwl, cx - sw * 0.50f, yy2, cx + sw * 0.50f, yy2);
+                 }
+-            }
++            } }
+             // 台灯：先铺一片暖光，再立杆、扣灯罩
+             float lx = cx - sw * 0.31f;
+-            using (SolidBrush halo = new SolidBrush(Color.FromArgb(255, 255, 226, 168)))
+-            {
++            { SolidBrush halo = DaoBrushPool.Solid(41, Color.FromArgb(255, 255, 226, 168)); {
+                 g.FillEllipse(halo, lx - sw * 0.058f, yT + sh * 0.02f, sw * 0.116f, sh * 0.56f);
+-            }
+-            using (SolidBrush lamp = new SolidBrush(Color.FromArgb(255, 218, 160, 88)))
+-            {
++            } }
++            { SolidBrush lamp = DaoBrushPool.Solid(40, Color.FromArgb(255, 218, 160, 88)); {
+                 g.FillRectangle(lamp, lx - 1.6f, yT + sh * 0.14f, 3.2f, sh * 0.44f);
+                 g.FillPolygon(lamp, new PointF[] {
+                     new PointF(lx - sw * 0.052f, yT + sh * 0.15f),
+                     new PointF(lx + sw * 0.052f, yT + sh * 0.15f),
+                     new PointF(lx + sw * 0.030f, yT + sh * 0.02f),
+                     new PointF(lx - sw * 0.030f, yT + sh * 0.02f) });
+-            }
++            } }
+             // 窗往中间靠：地台上沿是个弧，太靠边那块已经在地台外面了，画出来会被裁掉
+             float wx = cx + sw * 0.05f;
+             float wy = yT + sh * 0.09f;
+             float ww = sw * 0.17f, wh = sh * 0.30f;
+-            using (SolidBrush wbg = new SolidBrush(Color.FromArgb(255, 32, 38, 68)))
+-            {
++            { SolidBrush wbg = DaoBrushPool.Solid(39, Color.FromArgb(255, 32, 38, 68)); {
+                 g.FillRectangle(wbg, wx, wy, ww, wh);
+-            }
+-            using (SolidBrush mb = new SolidBrush(Color.FromArgb(255, 246, 240, 182)))
+-            {
++            } }
++            { SolidBrush mb = DaoBrushPool.Solid(38, Color.FromArgb(255, 246, 240, 182)); {
+                 g.FillEllipse(mb, wx + ww * 0.30f, wy + wh * 0.16f, ww * 0.36f, wh * 0.34f);
+                 for (int i = 0; i < 3; i++)
+                 {
+@@ -12302,18 +12248,16 @@
+                     float sty = wy + wh * (0.74f - 0.18f * i);
+                     g.FillEllipse(mb, stx, sty, 2.2f, 2.2f);
+                 }
+-            }
+-            using (Pen wf = new Pen(Color.FromArgb(255, 206, 196, 174), 1.6f))
+-            {
++            } }
++            { Pen wf = DaoBrushPool.PenOf(30, Color.FromArgb(255, 206, 196, 174), 1.6f); {
+                 g.DrawRectangle(wf, wx, wy, ww, wh);
+                 g.DrawLine(wf, wx + ww * 0.5f, wy, wx + ww * 0.5f, wy + wh);
+                 g.DrawLine(wf, wx, wy + wh * 0.5f, wx + ww, wy + wh * 0.5f);
+-            }
++            } }
+         }
+         else
+         {
+-            using (Pen gr = new Pen(Color.FromArgb(255, 96, 150, 92), 1.6f))
+-            {
++            { Pen gr = DaoBrushPool.PenOf(29, Color.FromArgb(255, 96, 150, 92), 1.6f); {
+                 for (int i = 0; i < 9; i++)
+                 {
+                     float gx = cx - sw * 0.44f + i * sw * 0.11f;
+@@ -12322,37 +12266,34 @@
+                     g.DrawBezier(gr, new PointF(gx, yB), new PointF(gx + bend, yB - gh * 0.5f),
+                         new PointF(gx - bend, yB - gh * 0.8f), new PointF(gx + bend, yB - gh));
+                 }
+-            }
++            } }
+             Color[] petal = { Color.FromArgb(246, 138, 160), Color.FromArgb(252, 210, 120), Color.FromArgb(190, 158, 236) };
+             for (int i = 0; i < 6; i++)
+             {
+                 float fx2 = cx - sw * 0.36f + i * sw * 0.145f;
+                 float fy2 = yB - sh * (0.10f + 0.05f * ((i * 17) % 3));
+                 Color pc = petal[i % 3];
+-                using (SolidBrush pb = new SolidBrush(Color.FromArgb(255, pc.R, pc.G, pc.B)))
+-                {
++                { SolidBrush pb = DaoBrushPool.Solid(37, Color.FromArgb(255, pc.R, pc.G, pc.B)); {
+                     for (int k = 0; k < 5; k++)
+                     {
+                         float ang = (float)(k * Math.PI * 2 / 5);
+                         g.FillEllipse(pb, fx2 + (float)Math.Cos(ang) * 3.2f - 2.4f,
+                             fy2 + (float)Math.Sin(ang) * 3.2f - 2.4f, 4.8f, 4.8f);
+                     }
+-                }
+-                using (SolidBrush cc = new SolidBrush(Color.FromArgb(255, 250, 238, 170)))
+-                {
++                } }
++                { SolidBrush cc = DaoBrushPool.Solid(36, Color.FromArgb(255, 250, 238, 170)); {
+                     g.FillEllipse(cc, fx2 - 2f, fy2 - 2f, 4f, 4f);
+-                }
++                } }
+             }
+             for (int i = 0; i < 2; i++)
+             {
+                 float bx2 = cx - sw * 0.22f + i * sw * 0.40f + (float)Math.Sin(t * 0.9f + i * 2f) * sw * 0.10f;
+                 float by2 = yT + sh * 0.26f + (float)Math.Sin(t * 1.6f + i) * sh * 0.06f;
+                 float flap = Math.Abs((float)Math.Sin(t * 7.4f + i * 1.2f));
+-                using (SolidBrush bf = new SolidBrush(Color.FromArgb(255, 252, 190, 96)))
+-                {
++                { SolidBrush bf = DaoBrushPool.Solid(35, Color.FromArgb(255, 252, 190, 96)); {
+                     g.FillEllipse(bf, bx2 - 5f, by2 - 3f * flap, 4.6f, 7f * flap + 1f);
+                     g.FillEllipse(bf, bx2 + 0.6f, by2 - 3f * flap, 4.6f, 7f * flap + 1f);
+-                }
++                } }
+             }
+         }
+ 
+@@ -12416,12 +12357,10 @@
+             // 只是不再背一块假红布
+             if (actKind == 1 && !UseCape)
+             {
+-                using (SolidBrush air = new SolidBrush(Color.FromArgb((int)(78 * a), 206, 232, 255)))
+-                {
++                { SolidBrush air = DaoBrushPool.Solid(34, Color.FromArgb((int)(78 * a), 206, 232, 255)); {
+                     g.FillEllipse(air, -targetH * 0.28f, -4f, targetH * 0.56f, 9f);
+-                }
+-                using (Pen wpen = new Pen(Color.FromArgb((int)(140 * a), 232, 244, 255), 1.1f))
+-                {
++                } }
++                { Pen wpen = DaoBrushPool.PenOf(28, Color.FromArgb((int)(140 * a), 232, 244, 255), 1.1f); {
+                     for (int wi = 0; wi < 3; wi++)
+                     {
+                         float wx0 = -targetH * 0.18f + wi * 9f;
+@@ -12432,7 +12371,7 @@
+                             new PointF(wx0 - 20f, wy0 + 5f - (float)Math.Sin(phW) * 1.0f),
+                             new PointF(wx0 - 28f, wy0 + 6f));
+                     }
+-                }
++                } }
+             }
+             if (actKind == 1 && UseCape)
+             {
+@@ -12552,13 +12491,11 @@
+                     g.FillPath(cg, cp);
+                 }
+                 // 金色滚边：红披风在红壁纸上会糊成一片，得有个亮边才看得出形状
+-                using (Pen cgld = new Pen(Color.FromArgb(na, 255, 208, 118), 1.7f))
+-                {
++                { Pen cgld = DaoBrushPool.PenOf(27, Color.FromArgb(na, 255, 208, 118), 1.7f); {
+                     g.DrawPath(cgld, cp);
+-                }
++                } }
+                 // 两侧各一道里衬褶皱，布才不呆
+-                using (Pen cfo = new Pen(Color.FromArgb((int)(na * 0.32f), 255, 168, 170), 1.2f))
+-                {
++                { Pen cfo = DaoBrushPool.PenOf(26, Color.FromArgb((int)(na * 0.32f), 255, 168, 170), 1.2f); {
+                     for (int sgn = -1; sgn <= 1; sgn += 2)
+                     {
+                         g.DrawBezier(cfo,
+@@ -12567,14 +12504,13 @@
+                             new PointF(sgn * pw * 0.86f + wv2 * 2f, shY + wl * 0.72f),
+                             new PointF(sgn * pw * 0.88f, shY + wl * 0.92f));
+                     }
+-                }
++                } }
+                 cp.Dispose();
+                 // 肩上两颗领扣
+-                using (SolidBrush kk = new SolidBrush(Color.FromArgb(na, 250, 210, 120)))
+-                {
++                { SolidBrush kk = DaoBrushPool.Solid(33, Color.FromArgb(na, 250, 210, 120)); {
+                     g.FillEllipse(kk, -pw * 0.22f - 3f, shY - 3f, 6f, 6f);
+                     g.FillEllipse(kk, pw * 0.22f - 3f, shY - 3f, 6f, 6f);
+-                }
++                } }
+                 // 布尾：左右各甩一条，被风掀到身后，带子越往尖越窄、末梢还打个卷
+                 for (int sgn = -1; sgn <= 1; sgn += 2)
+                 {
+@@ -12604,10 +12540,9 @@
+                     {
+                         g.FillPath(bg3, band);
+                     }
+-                    using (Pen bgld = new Pen(Color.FromArgb(na, 255, 208, 118), 1.5f))
+-                    {
++                    { Pen bgld = DaoBrushPool.PenOf(25, Color.FromArgb(na, 255, 208, 118), 1.5f); {
+                         g.DrawPath(bgld, band);
+-                    }
++                    } }
+                     band.Dispose();
+                 }
+                 // 兜帽边：头后面露出一圈红，别人才看得出这是披着披风，
+@@ -12615,19 +12550,16 @@
+                 float hdW = pw * 1.00f;
+                 float hdH = targetH * 0.30f;
+                 float hdY = shY - targetH * 0.12f;
+-                using (SolidBrush hood = new SolidBrush(Color.FromArgb(na, 230, 62, 72)))
+-                {
++                { SolidBrush hood = DaoBrushPool.Solid(32, Color.FromArgb(na, 230, 62, 72)); {
+                     g.FillEllipse(hood, -hdW * 0.5f, hdY - hdH * 0.5f, hdW, hdH);
+-                }
+-                using (Pen hdp = new Pen(Color.FromArgb(na, 255, 206, 116), 1.6f))
+-                {
++                } }
++                { Pen hdp = DaoBrushPool.PenOf(24, Color.FromArgb(na, 255, 206, 116), 1.6f); {
+                     g.DrawArc(hdp, -hdW * 0.5f, hdY - hdH * 0.5f, hdW, hdH, 186f, 168f);
+-                }
++                } }
+                 // 领口：肩上横一道金边，把两边连起来
+-                using (Pen collar = new Pen(Color.FromArgb(na, 255, 208, 118), 2.6f))
+-                {
++                { Pen collar = DaoBrushPool.PenOf(23, Color.FromArgb(na, 255, 208, 118), 2.6f); {
+                     g.DrawLine(collar, -pw * 0.40f, shY + 1f, pw * 0.40f, shY + 1f);
+-                }
++                } }
+             }
+             else if (actKind == 2)
+             {
+@@ -12654,42 +12586,36 @@
+                 {
+                     g.FillPath(sb, sp);
+                 }
+-                using (Pen sout = new Pen(Color.FromArgb(na, 84, 104, 148), 1.1f))
+-                {
++                { Pen sout = DaoBrushPool.PenOf(22, Color.FromArgb(na, 84, 104, 148), 1.1f); {
+                     g.DrawPath(sout, sp);
+-                }
+-                using (Pen mid = new Pen(Color.FromArgb(na, 255, 255, 255), 1.2f))
+-                {
++                } }
++                { Pen mid = DaoBrushPool.PenOf(21, Color.FromArgb(na, 255, 255, 255), 1.2f); {
+                     g.DrawLine(mid, -len * 0.28f, gy - th * 0.20f, len * 0.42f, gy - th * 0.06f);
+-                }
++                } }
+                 // 剑格：金色横过，比剑身粗一圈
+-                using (SolidBrush gb2 = new SolidBrush(Color.FromArgb(na, 228, 178, 74)))
+-                {
++                { SolidBrush gb2 = DaoBrushPool.Solid(31, Color.FromArgb(na, 228, 178, 74)); {
+                     g.FillPolygon(gb2, new PointF[] {
+                         new PointF(-len * 0.40f, gy - 7.6f),
+                         new PointF(-len * 0.30f, gy - 7.6f),
+                         new PointF(-len * 0.30f, gy + 7.6f),
+                         new PointF(-len * 0.40f, gy + 7.6f) });
+-                }
++                } }
+                 // 剑柄：铜色，柄尾一颗红玉
+-                using (SolidBrush hb = new SolidBrush(Color.FromArgb(na, 168, 118, 74)))
+-                {
++                { SolidBrush hb = DaoBrushPool.Solid(30, Color.FromArgb(na, 168, 118, 74)); {
+                     g.FillRectangle(hb, -len * 0.52f, gy - 3.4f, len * 0.13f, 6.8f);
+-                }
+-                using (SolidBrush gem = new SolidBrush(Color.FromArgb(na, 240, 84, 96)))
+-                {
++                } }
++                { SolidBrush gem = DaoBrushPool.Solid(29, Color.FromArgb(na, 240, 84, 96)); {
+                     g.FillEllipse(gem, -len * 0.57f, gy - 3.8f, 7.6f, 7.6f);
+-                }
++                } }
+                 // 剑气：两道往后拖的淡青流线
+-                using (Pen hl = new Pen(Color.FromArgb(na, 150, 214, 236), 1.6f))
+-                {
++                { Pen hl = DaoBrushPool.PenOf(20, Color.FromArgb(na, 150, 214, 236), 1.6f); {
+                     for (int i = 0; i < 2; i++)
+                     {
+                         float off2 = 6f + i * 5f;
+                         float wv = (float)Math.Sin(t * 6.2 + i) * 2.2f;
+                         g.DrawLine(hl, -len * 0.55f - off2, gy - 1f + wv, -len * 0.55f - off2 - 16f, gy - 3f + wv);
+                     }
+-                }
++                } }
+                 sp.Dispose();
+             }
+             else if (actKind == 3)
+@@ -12712,34 +12638,29 @@
+                     new PointF(-bLen * 0.20f, by3 - 1.4f + wob),
+                     new PointF(-bLen * 0.52f, by3 - 3f));
+                 bp2.CloseFigure();
+-                using (SolidBrush bb2 = new SolidBrush(Color.FromArgb(255, 242, 138, 52)))
+-                {
++                { SolidBrush bb2 = DaoBrushPool.Solid(28, Color.FromArgb(255, 242, 138, 52)); {
+                     g.FillPath(bb2, bp2);
+-                }
+-                using (Pen bl = new Pen(Color.FromArgb(255, 68, 48, 34), 1.6f))
+-                {
++                } }
++                { Pen bl = DaoBrushPool.PenOf(19, Color.FromArgb(255, 68, 48, 34), 1.6f); {
+                     g.DrawPath(bl, bp2);
+-                }
++                } }
+                 bp2.Dispose();
+-                using (SolidBrush wh = new SolidBrush(Color.FromArgb(255, 248, 250, 254)))
+-                {
++                { SolidBrush wh = DaoBrushPool.Solid(27, Color.FromArgb(255, 248, 250, 254)); {
+                     for (int i = 0; i < 4; i++)
+                     {
+                         float wx4 = -bLen * 0.36f + (i % 2) * bLen * 0.72f;
+                         g.FillEllipse(wh, wx4, by3 + 2.4f, 6.2f, 6.2f);
+                     }
+-                }
++                } }
+             }
+             else if (actKind == 8)
+             {
+                 // 轮滑：脚下两只鞋，每只一串小轮，轮子在地上排开
+-                using (SolidBrush bk = new SolidBrush(Color.FromArgb(255, 46, 96, 168)))
+-                {
++                { SolidBrush bk = DaoBrushPool.Solid(26, Color.FromArgb(255, 46, 96, 168)); {
+                     g.FillEllipse(bk, -baseW * 0.33f, 0f + slide, baseW * 0.32f, 8f);
+                     g.FillEllipse(bk, baseW * 0.01f, 0f + slide, baseW * 0.32f, 8f);
+-                }
+-                using (SolidBrush wh2 = new SolidBrush(Color.FromArgb(255, 248, 250, 254)))
+-                {
++                } }
++                { SolidBrush wh2 = DaoBrushPool.Solid(25, Color.FromArgb(255, 248, 250, 254)); {
+                     for (int e = 0; e < 2; e++)
+                     {
+                         float ex = e == 0 ? -baseW * 0.32f : baseW * 0.02f;
+@@ -12748,12 +12669,11 @@
+                             g.FillEllipse(wh2, ex + k * baseW * 0.065f, 6f + slide, 5.4f, 5.4f);
+                         }
+                     }
+-                }
+-                using (Pen glow2 = new Pen(Color.FromArgb((int)(na * 0.55f), 255, 214, 120), 1.2f))
+-                {
++                } }
++                { Pen glow2 = DaoBrushPool.PenOf(18, Color.FromArgb((int)(na * 0.55f), 255, 214, 120), 1.2f); {
+                     float rr2 = (float)Math.Sin(t * 3.0) * 3f;
+                     g.DrawLine(glow2, -baseW * 0.42f, 6f + slide + rr2, -baseW * 0.35f, 6f + slide + rr2);
+-                }
++                } }
+             }
+         }
+         else
+@@ -12772,11 +12692,10 @@
+                 // 剑气用实色且关抗锯齿：透明键窗口里半透明和抗锯齿边一律混成洋红
+                 SmoothingMode smOld = g.SmoothingMode;
+                 g.SmoothingMode = SmoothingMode.None;
+-                using (Pen qg = new Pen(Color.FromArgb(na, 206, 238, 248), 2f))
+-                {
++                { Pen qg = DaoBrushPool.PenOf(17, Color.FromArgb(na, 206, 238, 248), 2f); {
+                     g.DrawLine(qg, -slw * 0.30f, scy + slh * 0.78f + qq, slw * 0.30f, scy + slh * 0.78f + qq);
+                     g.DrawLine(qg, -slw * 0.24f, scy + slh * 0.96f - qq, slw * 0.26f, scy + slh * 0.96f - qq);
+-                }
++                } }
+                 g.SmoothingMode = smOld;
+             }
+             else if (actKind == 4)
+@@ -12791,15 +12710,13 @@
+                     if (av < 8) continue;
+                     Color nc = i == 0 ? Color.FromArgb(av, 232, 96, 132)
+                              : (i == 1 ? Color.FromArgb(av, 96, 176, 232) : Color.FromArgb(av, 236, 186, 72));
+-                    using (SolidBrush nb = new SolidBrush(nc))
+-                    {
++                    { SolidBrush nb = DaoBrushPool.Solid(24, nc); {
+                         g.FillEllipse(nb, nx, ny + 11f, 9f, 7.6f);
+-                    }
+-                    using (Pen np2 = new Pen(nc, 2.2f))
+-                    {
++                    } }
++                    { Pen np2 = DaoBrushPool.PenOf(16, nc, 2.2f); {
+                         g.DrawLine(np2, nx + 7.6f, ny + 13f, nx + 7.6f, ny);
+                         g.DrawLine(np2, nx + 7.6f, ny, nx + 15f, ny + 4f);
+-                    }
++                    } }
+                 }
+             }
+             else if (actKind == 5)
+@@ -12820,46 +12737,37 @@
+                     new PointF(cxp + cw2 * 0.14f, cyp + ch2) };
+                 GraphicsPath cupb = new GraphicsPath();
+                 cupb.AddPolygon(cb);
+-                using (SolidBrush cup = new SolidBrush(Color.FromArgb(na, 250, 249, 246)))
+-                {
++                { SolidBrush cup = DaoBrushPool.Solid(23, Color.FromArgb(na, 250, 249, 246)); {
+                     g.FillPath(cup, cupb);
+-                }
+-                using (Pen cupo = new Pen(Color.FromArgb(na, 96, 122, 158), 1.2f))
+-                {
++                } }
++                { Pen cupo = DaoBrushPool.PenOf(15, Color.FromArgb(na, 96, 122, 158), 1.2f); {
+                     g.DrawPath(cupo, cupb);
+-                }
++                } }
+                 cupb.Dispose();
+                 // 杯口一圈深蓝边，里面是咖啡
+-                using (SolidBrush rim2 = new SolidBrush(Color.FromArgb(na, 236, 241, 248)))
+-                {
++                { SolidBrush rim2 = DaoBrushPool.Solid(22, Color.FromArgb(na, 236, 241, 248)); {
+                     g.FillEllipse(rim2, cxp + cw2 * 0.02f, cyp - ch2 * 0.10f, cw2 * 0.96f, ch2 * 0.28f);
+-                }
+-                using (SolidBrush cof = new SolidBrush(Color.FromArgb(na, 78, 50, 32)))
+-                {
++                } }
++                { SolidBrush cof = DaoBrushPool.Solid(21, Color.FromArgb(na, 78, 50, 32)); {
+                     g.FillEllipse(cof, cxp + cw2 * 0.10f, cyp - ch2 * 0.04f, cw2 * 0.80f, ch2 * 0.20f);
+-                }
+-                using (Pen rim = new Pen(Color.FromArgb(na, 96, 122, 158), 1.1f))
+-                {
++                } }
++                { Pen rim = DaoBrushPool.PenOf(14, Color.FromArgb(na, 96, 122, 158), 1.1f); {
+                     g.DrawEllipse(rim, cxp + cw2 * 0.02f, cyp - ch2 * 0.10f, cw2 * 0.96f, ch2 * 0.28f);
+-                }
++                } }
+                 // 杯把：朝身体那一侧（左边），手扣在上面
+-                using (Pen hd = new Pen(Color.FromArgb(na, 250, 249, 246), 2.0f))
+-                {
++                { Pen hd = DaoBrushPool.PenOf(13, Color.FromArgb(na, 250, 249, 246), 2.0f); {
+                     g.DrawArc(hd, cxp - cw2 * 0.30f, cyp + ch2 * 0.22f, cw2 * 0.40f, ch2 * 0.54f, 62f, 236f);
+-                }
+-                using (Pen hd2 = new Pen(Color.FromArgb(na, 96, 122, 158), 1.0f))
+-                {
++                } }
++                { Pen hd2 = DaoBrushPool.PenOf(12, Color.FromArgb(na, 96, 122, 158), 1.0f); {
+                     g.DrawArc(hd2, cxp - cw2 * 0.30f, cyp + ch2 * 0.22f, cw2 * 0.40f, ch2 * 0.54f, 62f, 236f);
+-                }
++                } }
+                 // 小手：一小团扣在杯把外面，颜色取身体相近的浅色
+-                using (SolidBrush hand = new SolidBrush(Color.FromArgb(na, 233, 226, 205)))
+-                {
++                { SolidBrush hand = DaoBrushPool.Solid(20, Color.FromArgb(na, 233, 226, 205)); {
+                     g.FillEllipse(hand, cxp - cw2 * 0.46f, cyp + ch2 * 0.26f, cw2 * 0.30f, ch2 * 0.34f);
+-                }
+-                using (Pen hando = new Pen(Color.FromArgb(na, 178, 166, 138), 1.0f))
+-                {
++                } }
++                { Pen hando = DaoBrushPool.PenOf(11, Color.FromArgb(na, 178, 166, 138), 1.0f); {
+                     g.DrawEllipse(hando, cxp - cw2 * 0.46f, cyp + ch2 * 0.26f, cw2 * 0.30f, ch2 * 0.34f);
+-                }
++                } }
+                 for (int i = 0; i < 3; i++)
+                 {
+                     float pr = (t * 0.60f + i * 0.34f) % 1f;
+@@ -12867,14 +12775,13 @@
+                     int av = na;
+                     float sx2 = cxp + cw2 * (0.30f + i * 0.22f);
+                     float sy2 = cyp - ch2 * 0.14f - pr * targetH * 0.20f;
+-                    using (Pen st2 = new Pen(Color.FromArgb(av, 208, 220, 236), 1.1f))
+-                    {
++                    { Pen st2 = DaoBrushPool.PenOf(10, Color.FromArgb(av, 208, 220, 236), 1.1f); {
+                         g.DrawBezier(st2,
+                             new PointF(sx2, sy2),
+                             new PointF(sx2 + 2.2f, sy2 - 4.5f),
+                             new PointF(sx2 - 2.2f, sy2 - 9f),
+                             new PointF(sx2 + (float)Math.Sin(t * 1.6f + i) * 1.2f, sy2 - 13f));
+-                    }
++                    } }
+                 }
+             }
+             else if (actKind == 6 && SceneAt(4) == null)
+@@ -12892,10 +12799,9 @@
+                 tpath.AddArc(tvx + tvw - rr2 * 2f, tvy + tvh - rr2 * 2f, rr2 * 2f, rr2 * 2f, 0f, 90f);
+                 tpath.AddArc(tvx, tvy + tvh - rr2 * 2f, rr2 * 2f, rr2 * 2f, 90f, 90f);
+                 tpath.CloseFigure();
+-                using (SolidBrush tvb = new SolidBrush(Color.FromArgb((int)(na * 0.92f), 44, 50, 64)))
+-                {
++                { SolidBrush tvb = DaoBrushPool.Solid(19, Color.FromArgb((int)(na * 0.92f), 44, 50, 64)); {
+                     g.FillPath(tvb, tpath);
+-                }
++                } }
+                 // 屏幕：蓝紫光来回扫，像真在播东西
+                 float scr = tvh * 0.18f;
+                 RectangleF sr = new RectangleF(tvx + scr, tvy + scr, tvw - scr * 2f, tvh - scr * 2f);
+@@ -12907,26 +12813,22 @@
+                     g.FillRectangle(sg, sr);
+                 }
+                 // 屏幕上一道扫过的亮纹，代表画面在变
+-                using (SolidBrush sl = new SolidBrush(Color.FromArgb((int)(na * 0.55f), 250, 252, 255)))
+-                {
++                { SolidBrush sl = DaoBrushPool.Solid(18, Color.FromArgb((int)(na * 0.55f), 250, 252, 255)); {
+                     float ph3 = (t * 0.9f) % 1f;
+                     g.FillRectangle(sl, sr.X + sr.Width * 0.12f, sr.Y + sr.Height * ph3, sr.Width * 0.76f, 1.6f);
+-                }
+-                using (Pen tout = new Pen(Color.FromArgb((int)(na * 0.60f), 118, 132, 156), 1f))
+-                {
++                } }
++                { Pen tout = DaoBrushPool.PenOf(9, Color.FromArgb((int)(na * 0.60f), 118, 132, 156), 1f); {
+                     g.DrawPath(tout, tpath);
+-                }
+-                using (Pen leg = new Pen(Color.FromArgb((int)(na * 0.80f), 70, 78, 94), 1.6f))
+-                {
++                } }
++                { Pen leg = DaoBrushPool.PenOf(8, Color.FromArgb((int)(na * 0.80f), 70, 78, 94), 1.6f); {
+                     g.DrawLine(leg, tvx + tvw * 0.30f, tvy + tvh, tvx + tvw * 0.24f, tvy + tvh + 3.5f);
+                     g.DrawLine(leg, tvx + tvw * 0.70f, tvy + tvh, tvx + tvw * 0.76f, tvy + tvh + 3.5f);
+-                }
++                } }
+                 // 顶上两支小天线，一眼就看得出是台电视机
+-                using (Pen ant = new Pen(Color.FromArgb((int)(na * 0.85f), 70, 78, 94), 1.4f))
+-                {
++                { Pen ant = DaoBrushPool.PenOf(7, Color.FromArgb((int)(na * 0.85f), 70, 78, 94), 1.4f); {
+                     g.DrawLine(ant, tvx + tvw * 0.40f, tvy, tvx + tvw * 0.28f, tvy - tvh * 0.32f);
+                     g.DrawLine(ant, tvx + tvw * 0.60f, tvy, tvx + tvw * 0.72f, tvy - tvh * 0.32f);
+-                }
++                } }
+                 tpath.Dispose();
+             }
+         }
+@@ -12943,14 +12845,13 @@
+             float zx = x + pr * 26f;
+             float zy = y - pr * 34f;
+             float zs = 3.4f + i * 1.1f + pr * 2.2f;
+-            using (Pen zp = new Pen(Color.FromArgb(al, 96, 126, 174), 1.3f))
+-            {
++            { Pen zp = DaoBrushPool.PenOf(6, Color.FromArgb(al, 96, 126, 174), 1.3f); {
+                 zp.StartCap = LineCap.Round;
+                 zp.EndCap = LineCap.Round;
+                 g.DrawLine(zp, zx, zy, zx + zs, zy);
+                 g.DrawLine(zp, zx + zs, zy, zx, zy + zs);
+                 g.DrawLine(zp, zx, zy + zs, zx + zs, zy + zs);
+-            }
++            } }
+         }
+     }
+ 
+@@ -12968,10 +12869,9 @@
+             new PointF(x - r, y),
+             new PointF(x - ri, y - ri)
+         };
+-        using (SolidBrush sb = new SolidBrush(c))
+-        {
++        { SolidBrush sb = DaoBrushPool.Solid(17, c); {
+             g.FillPolygon(sb, pts);
+-        }
++        } }
+     }
+ 
+     // 把情绪直接画在脸上：腮红 / 眼泪 / 怒气 / 闭眼 / 惊讶
+@@ -13049,22 +12949,20 @@
+         {
+             float zt = (float)Math.Sin(t * 2.2);
+             using (Font fz = new Font("Microsoft YaHei", 12f, FontStyle.Bold))
+-            using (SolidBrush bz = new SolidBrush(Color.FromArgb(190, 116, 126, 156)))
+-            {
++            { SolidBrush bz = DaoBrushPool.Solid(16, Color.FromArgb(190, 116, 126, 156)); {
+                 g.DrawString("z", fz, bz, x - 6f, y + 4f + zt * 3.0f);
+                 g.DrawString("Z", fz, bz, x - 1f, y - 9f + zt * 3.0f);
+-            }
++            } }
+             return;
+         }
+ 
+         if (speaking)
+         {
+             using (Font f = new Font("Microsoft YaHei", 15f, FontStyle.Bold))
+-            using (SolidBrush b = new SolidBrush(Color.FromArgb(86, 136, 214)))
+-            {
++            { SolidBrush b = DaoBrushPool.Solid(15, Color.FromArgb(86, 136, 214)); {
+                 SizeF sz = g.MeasureString("\u266a", f);
+                 g.DrawString("\u266a", f, b, x - sz.Width / 2f, y - sz.Height + bob);
+-            }
++            } }
+             return;
+         }
+         // 情绪已经画在脸上，头顶不再重复挂气泡
+@@ -13072,11 +12970,10 @@
+         if (thinkTicks > 0)
+         {
+             using (Font f = new Font("Microsoft YaHei", 15f, FontStyle.Bold))
+-            using (SolidBrush b = new SolidBrush(Color.FromArgb(118, 128, 150)))
+-            {
++            { SolidBrush b = DaoBrushPool.Solid(14, Color.FromArgb(118, 128, 150)); {
+                 SizeF sz = g.MeasureString("?", f);
+                 g.DrawString("?", f, b, x - sz.Width / 2f, y - sz.Height + bob);
+-            }
++            } }
+         }
+     }
+ 
+@@ -13093,9 +12990,7 @@
+ 
+     void DrawBody(Graphics g, int sp, float cx, float cy, float rx, float ry, Color body, Color dark, Color light)
+     {
+-        using (SolidBrush bb = new SolidBrush(body))
+-        using (Pen pd = new Pen(dark, 1.6f))
+-        {
++        { SolidBrush bb = DaoBrushPool.Solid(13, body); { Pen pd = DaoBrushPool.PenOf(5, dark, 1.6f); {
+             switch (sp)
+             {
+                 case 0: // 橘猫
+@@ -13108,20 +13003,18 @@
+                         g.FillEllipse(bb, cx - rx, cy - ry, rx * 2, ry * 2);
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         // 条纹
+-                        using (SolidBrush st = new SolidBrush(Color.FromArgb(70, dark)))
+-                        {
++                        { SolidBrush st = DaoBrushPool.Solid(12, Color.FromArgb(70, dark)); {
+                             g.FillEllipse(st, cx - 5, cy - ry * 0.72f, 10, ry * 0.5f);
+                             g.FillEllipse(st, cx - 20, cy - ry * 0.5f, 7, ry * 0.36f);
+                             g.FillEllipse(st, cx + 13, cy - ry * 0.5f, 7, ry * 0.36f);
+-                        }
++                        } }
+                         // 胡须
+-                        using (Pen pwh = new Pen(Color.FromArgb(120, 90, 70), 1f))
+-                        {
++                        { Pen pwh = DaoBrushPool.PenOf(4, Color.FromArgb(120, 90, 70), 1f); {
+                             g.DrawLine(pwh, cx - 30, cy + 4, cx - 46, cy - 1);
+                             g.DrawLine(pwh, cx - 30, cy + 9, cx - 46, cy + 11);
+                             g.DrawLine(pwh, cx + 30, cy + 4, cx + 46, cy - 1);
+                             g.DrawLine(pwh, cx + 30, cy + 9, cx + 46, cy + 11);
+-                        }
++                        } }
+                         break;
+                     }
+                 case 1: // 小狗
+@@ -13133,8 +13026,7 @@
+                         g.FillEllipse(bb, cx - rx, cy - ry, rx * 2, ry * 2);
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         // 眼罩色块
+-                        using (SolidBrush st = new SolidBrush(Color.FromArgb(60, dark)))
+-                            g.FillEllipse(st, cx - 24, cy - 16, 20, 16);
++                        { SolidBrush st = DaoBrushPool.Solid(11, Color.FromArgb(60, dark)); g.FillEllipse(st, cx - 24, cy - 16, 20, 16); }
+                         break;
+                     }
+                 case 2: // 白兔
+@@ -13143,11 +13035,10 @@
+                         g.DrawEllipse(pd, cx - 17, cy - ry * 2.1f, 14, 40);
+                         g.FillEllipse(bb, cx + 3, cy - ry * 2.1f, 14, 40);
+                         g.DrawEllipse(pd, cx + 3, cy - ry * 2.1f, 14, 40);
+-                        using (SolidBrush inn = new SolidBrush(Color.FromArgb(200, 240, 190, 190)))
+-                        {
++                        { SolidBrush inn = DaoBrushPool.Solid(10, Color.FromArgb(200, 240, 190, 190)); {
+                             g.FillEllipse(inn, cx - 14, cy - ry * 2.0f, 8, 32);
+                             g.FillEllipse(inn, cx + 6, cy - ry * 2.0f, 8, 32);
+-                        }
++                        } }
+                         g.FillEllipse(bb, cx - rx, cy - ry, rx * 2, ry * 2);
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         break;
+@@ -13161,8 +13052,7 @@
+                         g.FillEllipse(bb, cx - rx, cy - ry, rx * 2, ry * 2);
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         // 口鼻
+-                        using (SolidBrush mu = new SolidBrush(light))
+-                            g.FillEllipse(mu, cx - 14, cy + 2, 28, 20);
++                        { SolidBrush mu = DaoBrushPool.Solid(9, light); g.FillEllipse(mu, cx - 14, cy + 2, 28, 20); }
+                         break;
+                     }
+                 case 4: // 小恐龙
+@@ -13171,30 +13061,24 @@
+                         PointF[] sp1 = { new PointF(cx - 6, cy - ry - 2), new PointF(cx, cy - ry - 20), new PointF(cx + 6, cy - ry - 2) };
+                         PointF[] sp2 = { new PointF(cx - 20, cy - ry + 6), new PointF(cx - 16, cy - ry - 12), new PointF(cx - 8, cy - ry + 3) };
+                         PointF[] sp3 = { new PointF(cx + 8, cy - ry + 3), new PointF(cx + 16, cy - ry - 12), new PointF(cx + 22, cy - ry + 8) };
+-                        using (SolidBrush sbp = new SolidBrush(Color.FromArgb(200, 120, 180, 120)))
+-                        {
++                        { SolidBrush sbp = DaoBrushPool.Solid(8, Color.FromArgb(200, 120, 180, 120)); {
+                             g.FillPolygon(sbp, sp1); g.FillPolygon(sbp, sp2); g.FillPolygon(sbp, sp3);
+-                        }
++                        } }
+                         g.FillEllipse(bb, cx - rx, cy - ry, rx * 2, ry * 2);
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         // 尾巴
+-                        using (SolidBrush tb = new SolidBrush(body))
+-                        using (Pen tp = new Pen(dark, 1.4f))
+-                        {
++                        { SolidBrush tb = DaoBrushPool.Solid(7, body); { Pen tp = DaoBrushPool.PenOf(3, dark, 1.4f); {
+                             PointF[] tail = { new PointF(cx + rx - 4, cy + 4), new PointF(cx + rx + 26, cy + 12), new PointF(cx + rx + 30, cy + 20), new PointF(cx + rx - 2, cy + 18) };
+                             g.FillPolygon(tb, tail);
+                             g.DrawPolygon(tp, tail);
+-                        }
++                        } } }
+                         // 肚皮
+-                        using (SolidBrush bel = new SolidBrush(light))
+-                            g.FillEllipse(bel, cx - 18, cy + 2, 36, 26);
++                        { SolidBrush bel = DaoBrushPool.Solid(6, light); g.FillEllipse(bel, cx - 18, cy + 2, 36, 26); }
+                         break;
+                     }
+                 case 5: // 章鱼
+                     {
+-                        using (SolidBrush tb = new SolidBrush(body))
+-                        using (Pen tp2 = new Pen(dark, 1.3f))
+-                        {
++                        { SolidBrush tb = DaoBrushPool.Solid(5, body); { Pen tp2 = DaoBrushPool.PenOf(2, dark, 1.3f); {
+                             for (int i = 0; i < 6; i++)
+                             {
+                                 float ang = 0.3f + i * 0.52f;
+@@ -13204,7 +13088,7 @@
+                                 g.FillEllipse(tb, x0 + sway, y0, 13, 30);
+                                 g.DrawEllipse(tp2, x0 + sway, y0, 13, 30);
+                             }
+-                        }
++                        } } }
+                         g.FillEllipse(bb, cx - rx, cy - ry, rx * 2, ry * 2);
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         break;
+@@ -13213,8 +13097,7 @@
+                     {
+                         // 冠
+                         PointF[] cr = { new PointF(cx - 8, cy - ry + 2), new PointF(cx - 2, cy - ry - 12), new PointF(cx + 4, cy - ry + 1) };
+-                        using (SolidBrush cbr = new SolidBrush(Color.FromArgb(230, 230, 120, 110)))
+-                            g.FillPolygon(cbr, cr);
++                        { SolidBrush cbr = DaoBrushPool.Solid(4, Color.FromArgb(230, 230, 120, 110)); g.FillPolygon(cbr, cr); }
+                         // 翅膀
+                         g.FillEllipse(bb, cx - rx - 4, cy - 2, 14, 22);
+                         g.FillEllipse(bb, cx + rx - 10, cy - 2, 14, 22);
+@@ -13222,20 +13105,17 @@
+                         g.DrawEllipse(pd, cx - rx, cy - ry, rx * 2, ry * 2);
+                         // 嘴
+                         PointF[] bk = { new PointF(cx - 6, cy + 6), new PointF(cx + 6, cy + 6), new PointF(cx, cy + 17) };
+-                        using (SolidBrush bkb = new SolidBrush(Color.FromArgb(240, 230, 140, 40)))
+-                            g.FillPolygon(bkb, bk);
++                        { SolidBrush bkb = DaoBrushPool.Solid(3, Color.FromArgb(240, 230, 140, 40)); g.FillPolygon(bkb, bk); }
+                         break;
+                     }
+             }
+-        }
++        } } }
+     }
+ 
+     void DrawFace(Graphics g, float cx, float cy, float ry, Color dark)
+     {
+         bool blink = blinkFrames > 0;
+-        using (SolidBrush eye = new SolidBrush(Color.FromArgb(50, 45, 40)))
+-        using (Pen line = new Pen(Color.FromArgb(60, 50, 40), 2.2f))
+-        {
++        { SolidBrush eye = DaoBrushPool.Solid(2, Color.FromArgb(50, 45, 40)); { Pen line = DaoBrushPool.PenOf(1, Color.FromArgb(60, 50, 40), 2.2f); {
+             if (blink)
+             {
+                 g.DrawLine(line, cx - 19, cy - 4, cx - 7, cy - 4);
+@@ -13245,24 +13125,21 @@
+             {
+                 g.FillEllipse(eye, cx - 19, cy - 10, 12, 13);
+                 g.FillEllipse(eye, cx + 7, cy - 10, 12, 13);
+-                using (SolidBrush gl = new SolidBrush(Color.FromArgb(230, 255, 255, 255)))
+-                {
++                { SolidBrush gl = DaoBrushPool.Solid(1, Color.FromArgb(230, 255, 255, 255)); {
+                     g.FillEllipse(gl, cx - 16, cy - 8, 4, 4);
+                     g.FillEllipse(gl, cx + 10, cy - 8, 4, 4);
+-                }
++                } }
+             }
+             // 嘴
+-            using (Pen mp = new Pen(Color.FromArgb(90, 70, 60), 1.6f))
+-            {
++            { Pen mp = DaoBrushPool.PenOf(0, Color.FromArgb(90, 70, 60), 1.6f); {
+                 g.DrawArc(mp, cx - 7, cy + 4, 14, 10, 10, 160);
+-            }
+-        }
++            } }
++        } } }
+         // 腮红
+-        using (SolidBrush bl = new SolidBrush(Color.FromArgb(60, 240, 140, 140)))
+-        {
++        { SolidBrush bl = DaoBrushPool.Solid(0, Color.FromArgb(60, 240, 140, 140)); {
+             g.FillEllipse(bl, cx - 30, cy + 2, 12, 8);
+             g.FillEllipse(bl, cx + 18, cy + 2, 12, 8);
+-        }
++        } }
+     }
+ 
+     // 说话气泡原来画在窗口里(顶端 y=5)，而窗口只有 205 高、人 188 高，
+@@ -14895,8 +14772,48 @@
+ }
+ 
+ 
++// 2026-12-20（第1类十二轮）：GDI+ 笔刷/画笔按调用点槽位缓存——冷路径按槽建一次，热路径只改 .Color/.Width，不新建、不 Dispose
++internal static class DaoBrushPool
++{
++    // 槽位数 = 热路径里被替换掉的 new SolidBrush(74) / new Pen(49) 调用点数（笔刷缓存判据.py B4 核对）
++    internal const int SB_SLOTS = 74;
++    internal const int PEN_SLOTS = 49;
++    static readonly SolidBrush[] _sb = new SolidBrush[SB_SLOTS];
++    static readonly Pen[] _pn = new Pen[PEN_SLOTS];
+ 
++    internal static SolidBrush Solid(int slot, Color c)
++    {
++        SolidBrush b = _sb[slot];
++        if (b == null)
++        {
++            b = new SolidBrush(c);
++            _sb[slot] = b;
++        }
++        else
++        {
++            b.Color = c;
++        }
++        return b;
++    }
+ 
+-
+-
+-
++    internal static Pen PenOf(int slot, Color c, float w)
++    {
++        Pen p = _pn[slot];
++        if (p == null)
++        {
++            p = new Pen(c, w);
++            _pn[slot] = p;
++        }
++        else
++        {
++            p.Color = c;
++            p.Width = w;
++            // 原文件有 2 处租出后改 StartCap/EndCap：复用前统一复位，避免上次的样式串到下一次
++            p.StartCap = LineCap.Flat;
++            p.EndCap = LineCap.Flat;
++            p.DashStyle = DashStyle.Solid;
++            p.LineJoin = LineJoin.Miter;
++        }
++        return p;
++    }
++}

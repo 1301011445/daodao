@@ -1,0 +1,21 @@
+文件 /home/user/Doubao/chats/38460479976583170/学习_第1类十二轮/pet.cs｜热路径函数 20/20
+静态上界：SolidBrush=0 Pen=0 LGB=9 GraphicsPath=8 Font=3 Matrix=2 ColorMatrix=1 ImageAttributes=1 Bitmap=5 Save=13
+包裹层(无条件)：Stopwatch.StartNew=0 Graphics.FromImage=0 sig拼接=0 → 0 处；另分支内 ColorTranslator.FromHtml=1 处
+微基准：跳过
+运行时：取不到 /diag（跳过）
+SKIP | A1 运行时 gc0perK≤20
+SKIP | A2 gen1/gen0≤15%（ticks≥60000 才判，当前 ticks=0）
+SKIP | A3 微基准 SolidBrush∈[32,128]B 且缓存改色 0B
+SKIP | A4 微基准 5万新建触发gen0≥1 且 5万复用=0
+SKIP | A5 热路径无条件每帧分配点=0（Stopwatch/FromImage/sig）
+SKIP | A6 绘制链静态上界 ≥ 每tick分配的20%
+SKIP | A7 目标线 gc0perK≤5
+PASS | A8 热路径缓存位图不被 Dispose（GetDisplay 返回值，当前 0 处）
+PASS | A9 OnPaint catch 异常日志限流（TickCount + ≥1s）
+SKIP | A10 /diag alloc2(DrawPicture块) p50≤2048B（当前 no-data）
+SKIP | A11 %TEMP%\pet_paint_err.txt ≤1MB（当前 0B）
+PASS | A12 武器索引 WeaponIdx 不每帧 Split（当前 0 处）
+PASS | A13 待机主路径 GraphicsState Save/Restore=0（当前 0 处·原 3 处 456B/帧）
+PASS | A14 显式逆变换六元齐全（当前 6/6：-stTix -stTiy -stRot -wrot -wpx -wpy）
+PASS | A15 逆变换数学自检：4 组正向→按判据顺序逆回残差<1e-3px（当前 2.84e-14 px）
+FRAMEALLOC|checks=15|pass=6|fail=0|skip=9|SKIP|gc0perK=0.00|fixedpts=0|fixedB=0|upperB=0|share=0.00|budget=0|cacheDisp=0|errlogB=0|alloc2p50=na|allocS=na|idleSave=0|inv=6/6|invRes=2.84e-14

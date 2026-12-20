@@ -1,0 +1,13 @@
+PASS | B1 热路径 new SolidBrush( 无条件构造点 = 0（当前 0 处（基线应 74→0））
+PASS | B2 热路径 new Pen( 无条件构造点 = 0（当前 0 处（基线应 49→0））
+PASS | B3 热路径「用完即弃」using(new …) = 0（当前 0 处（基线应 123→0））
+PASS | B4 槽池调用齐整 Solid=0..N-1 / Pen=0..N-1 连续不重复（Solid 74 个（max=73）Pen 49 个（max=48））
+PASS | B5 DaoBrushPool 实现合规（冷分支 new、热分支只改色/宽度、Pen 复位 4 属性）（类存在=True Solid=True Pen=True）
+PASS | B6 缓存对象不被 Dispose（池内 .Dispose( = 0 且无 using(DaoBrushPool…)）（池内 Dispose=0 using池=0）
+PASS | B7 槽位隔离模型自检（300 帧消除率≥99%%、帧2+ 0 新分配、同RGB异alpha不串色）（elim=99.67% 模型分配 36900→123 iso=True）
+PASS | B8 单槽单点（slot 不重复用，防别名）（Solid 去重 74/74 Pen 去重 49/49）
+PASS | B9 粗语法自检：去注释/字符串后 {} () 平衡（balanced=True 残留=）
+SKIP | B10 Windows csc 实编 + 微基准（SKIP（云主机无 csc.exe，待本地编译验收））
+SKIP | B11 运行时 /diag alloc2 p50 ≤ 1024B（SKIP（无 /diag 数据））
+文件 pet.cs｜热路径函数 20/20｜热路径行数 2934
+BRUSHPOOL|checks=11|pass=9|fail=0|skip=2|SKIP|newSB=0|newPen=0|discard=0|otherNew=0|poolSB=74|poolPen=49|slotsSB=74/74|slotsPen=49/49|elim=99.67%|syntax=ok

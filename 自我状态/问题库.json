@@ -4449,6 +4449,20 @@
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "ui_v33_not_deployed"
+    },
+    {
+      "id": "Q-309",
+      "标题": "pet.cs 绘制热路径 123 处笔刷/画笔每帧新建（SolidBrush 74、Pen 49，全走最坏 7.9KB/帧），未按调用点槽位缓存改色复用",
+      "来源": "2026-12-20 第1类十二轮 笔刷缓存判据 v1.0 真跑基线",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-20 18:56",
+      "解决时间": "",
+      "解决说明": "十一轮 pet.cs 真跑 笔刷缓存判据 v1.0：BRUSHPOOL|checks=11|pass=3|fail=6|skip=2|FAIL|newSB=74|newPen=49|discard=123。云端已出静态补丁 学习_第1类十二轮/pet_第1类十二轮.patch（123 处 using(new …) → { T x = DaoBrushPool.Solid/PenOf(slot, …); 原块 } + 末尾 DaoBrushPool 74+49 槽，冷分支 new、热分支只改 .Color/.Width 并复位 Pen 四属性），补丁版真跑 checks=11|pass=9|fail=0|skip=2|SKIP（B10 无 csc、B11 无 /diag）。未编译、未上机、未落 F:\\Daodao。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "framealloc_brush_pen_not_pooled"
     }
   ]
 }

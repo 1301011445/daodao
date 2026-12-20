@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""游戏界面判据 v1.0（2026-12-20 界面轮）—— 万象世界 HTML 的 2D HUD/面板「看得清、放得下、点得到」。
+"""游戏界面判据 v1.1（2026-12-21 界面精修轮）—— 万象世界 HTML 的 2D HUD/面板「看得清、放得下、点得到、有层次」。
 
 对 4 个视口真跑（桌面 1280x800、平板 768x1024、手机 390x844@2x、小屏 360x740@2x）：
   U1 就绪      页面无 pageerror、__dao 就绪、无横向溢出（scrollWidth<=innerWidth+1）
@@ -12,9 +12,16 @@
   U7 不截字      每个 chip/button 的 scrollWidth ≤ clientWidth+1
   U8 碎片位      .shardPips 有 3 枚 <i>，把 #shardN 置 2 后 350ms 内有 2 枚 .on；置「—」后 0 枚亮且 .hud.free 出现（自由探索态）
   U9 键帽化      .tip 内 <kbd> ≥ 10 个（桌面/平板视口）
+  --- v1.1 新增 ---
+  U10 留缝贴边   可见块（hud/zone/role/skill/tip/atk/stick）两两留缝 ≥6px，且距视口边 ≥6px
+  U11 手机 HUD 紧凑 触屏视口：HUD 高 ≤170px 且宽 ≤50% vw（紧凑但不截字仍由 U7 管）
+  U12 符卡分层   三张 .sk 描边色互异；名称标签落在卡片下半部，水印字形底 ≤ 标签顶 −2px（水印不压名）
+  U13 仙缘满辉   #blessChip 置「仙缘 3/3」→ 450ms 内出现 .full 且背景色变化、aria 含「满」；置回 0/3 → .full 移除
+  U14 减弱动效   emulate prefers-reduced-motion: reduce → .sk/#atkBtn 过渡 0s、#win .card 与 #atkBtn::before 动画 none
+  U15 技能语义   三张 .sk 有 role=button 且 aria-label 含技能名；#atkBtn 有非空 aria-label
 
-用法：python3 游戏界面判据.py [--file 万象世界_v33.html] [--json out.json] [--shots DIR]
-末行：UI|viewports=N|pass=P|fail=F|FAIL[U2,U3,...]|PASS/FAIL   exit 0/1
+用法：python3 游戏界面判据.py [--file 万象世界_v38.html] [--json out.json] [--shots DIR]
+末行：UI|viewports=N|pass=P|fail=F|fail_gates=[...]|PASS/FAIL   exit 0/1
 """
 import argparse, asyncio, io, json, os, sys
 import numpy as np
@@ -24,7 +31,7 @@ from playwright.async_api import async_playwright
 CHROME = '/usr/local/bin/chromium'
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--ignore-gpu-blocklist']
 DEFAULT_DIR = '/home/user/Doubao/chats/38460479976583170/道副本游戏'
-DEFAULT_FILE = '万象世界_v33.html'
+DEFAULT_FILE = '万象世界_v38.html'
 
 VIEWPORTS = [
     {'name': 'desktop_1280x800', 'w': 1280, 'h': 800, 'dpr': 1, 'touch': False},
@@ -53,6 +60,19 @@ JS_COLLECT = r'''
     zoneBtns: all('#zoneBar button').map(btn), roleBtns: all('#roleBar button').map(btn), sks: all('.sk').map(btn),
     pips: q('.shardPips') ? q('.shardPips').children.length : 0,
     kbd: all('.tip kbd').length,
+    // v1.1：符卡分层 / 语义 / 仙缘 chip 基线
+    sksInfo: all('.sk').map(el => {
+      const cs = getComputedStyle(el), pb = getComputedStyle(el, '::before'), b = el.getBoundingClientRect();
+      const lb = el.querySelector('span:not(.skcd)'), lr = lb ? lb.getBoundingClientRect() : null;
+      return { id: el.id, name: lb ? (lb.textContent || '').trim() : '', x:b.x, y:b.y, w:b.width, h:b.height,
+        border: cs.borderTopColor, wmTop: parseFloat(pb.top) || 0, wmFs: parseFloat(pb.fontSize) || 0,
+        wmOpacity: parseFloat(pb.opacity), label: lr ? { x:lr.x, y:lr.y, w:lr.width, h:lr.height } : null,
+        role: el.getAttribute('role') || '', aria: el.getAttribute('aria-label') || '' };
+    }),
+    atkAria: q('#atkBtn') ? (q('#atkBtn').getAttribute('aria-label') || '') : '',
+    blessExists: !!q('#blessChip'),
+    blessText: q('#blessChip') ? (q('#blessChip').textContent || '') : '',
+    blessBg: q('#blessChip') ? getComputedStyle(q('#blessChip')).backgroundImage + '|' + getComputedStyle(q('#blessChip')).backgroundColor : '',
   };
 }
 '''
@@ -86,6 +106,15 @@ def inter(a, b, tol=0.0):
 
 def inside(r, vw, vh, tol=0.51):
     return r['x'] >= -tol and r['y'] >= -tol and r['x'] + r['w'] <= vw + tol and r['y'] + r['h'] <= vh + tol
+
+
+def gap_between(a, b):
+    """两块之间的间距（不相交时沿主分离轴取 max(dx,dy)；交叠时≤0）。"""
+    if not a or not b:
+        return None
+    dx = max(a['x'] - (b['x'] + b['w']), b['x'] - (a['x'] + a['w']))
+    dy = max(a['y'] - (b['y'] + b['h']), b['y'] - (a['y'] + a['h']))
+    return max(dx, dy)
 
 
 async def run_vp(browser, url, vp, shots):
@@ -126,6 +155,25 @@ async def run_vp(browser, url, vp, shots):
         if shots:
             await pg.screenshot(path=os.path.join(shots, vp['name'] + '_bubble.png'))
     # 让气泡回原样
+    # ---- v1.1 动态门：U13 仙缘满辉 / U14 减弱动效（在关页前真跑） ----
+    bless_full = False
+    if m.get('blessExists'):
+        await pg.evaluate("() => { var b = document.getElementById('blessChip'); if (b) b.textContent = '仙缘 3/3'; }")
+        await pg.wait_for_timeout(450)
+        b3 = await pg.evaluate("() => { var b = document.getElementById('blessChip'); if (!b) return null; var cs = getComputedStyle(b); return { full: b.classList.contains('full'), bg: cs.backgroundImage + '|' + cs.backgroundColor, aria: b.getAttribute('aria-label') || '' }; }")
+        if shots:
+            await pg.screenshot(path=os.path.join(shots, vp['name'] + '_bless3.png'))
+        await pg.evaluate("(t) => { var b = document.getElementById('blessChip'); if (b) b.textContent = t; }", m.get('blessText') or '仙缘 0/3')
+        await pg.wait_for_timeout(450)
+        b0 = await pg.evaluate("() => { var b = document.getElementById('blessChip'); return b ? b.classList.contains('full') : true; }")
+        bless_full = bool(b3 and b3.get('full') and b3.get('bg') != m.get('blessBg') and ('满' in (b3.get('aria') or '')) and not b0)
+    await pg.emulate_media(reduced_motion='reduce')
+    await pg.wait_for_timeout(120)
+    res_rm = await pg.evaluate("""() => {
+      const g = (sel, ps) => { const e = document.querySelector(sel); if (!e) return null; const cs = getComputedStyle(e, ps || null); return { an: cs.animationName, dur: cs.transitionDuration, bg: cs.backgroundImage }; };
+      return { mq: matchMedia('(prefers-reduced-motion: reduce)').matches, sk: g('.sk'), atk: g('#atkBtn'), atkBefore: g('#atkBtn', '::before'), stickBefore: g('#stick', '::before'), card: g('#win .card') };
+    }""")
+    await pg.emulate_media(reduced_motion='no-preference')
     await ctx.close()
 
     res = {'vp': vp['name'], 'w': vp['w'], 'h': vp['h'], 'touch': vp['touch'], 'errs': errs, 'pips': m['pips'], 'kbd': m['kbd']}
@@ -221,6 +269,86 @@ async def run_vp(browser, url, vp, shots):
     if not vp['touch']:
         chk.append(('U9', m['kbd'] >= 10, 'kbd=%d' % m['kbd']))
 
+    # ---------- v1.1 新增门 ----------
+    # U10 控件留缝 + 贴边（可见块两两 ≥6px，距视口边 ≥6px）
+    blocks = [('hud', m['hud']), ('zone', m['zone']), ('role', m['role']), ('skill', m['skill']),
+              ('tip', m['tip']), ('atk', m['atk']), ('stick', m['stick'])]
+    blocks = [(k, r) for k, r in blocks if r is not None]
+    tight = []
+    for i in range(len(blocks)):
+        for j in range(i + 1, len(blocks)):
+            g = gap_between(blocks[i][1], blocks[j][1])
+            if g is not None and g < 6.0:
+                tight.append('%s-%s=%.1f' % (blocks[i][0], blocks[j][0], g))
+    edge = []
+    for k, r in blocks:
+        mg = min(r['x'], r['y'], vp['w'] - (r['x'] + r['w']), vp['h'] - (r['y'] + r['h']))
+        if mg < 6.0:
+            edge.append('%s=%.1f' % (k, mg))
+    parts = (['gap:' + ','.join(tight[:4])] if tight else []) + (['edge:' + ','.join(edge[:4])] if edge else [])
+    chk.append(('U10', not parts, ' '.join(parts) if parts else 'gap>=6 edge>=6'))
+
+    # U11 手机 HUD 紧凑（触屏视口：高 ≤170px、宽 ≤50% vw）
+    if vp['touch']:
+        if m['hud']:
+            hh, hw = m['hud']['h'], m['hud']['w'] / float(vp['w'])
+            chk.append(('U11', hh <= 170.0 and hw <= 0.50, 'hudH=%.1fpx(<=170) w=%.1f%%vw(<=50%%)' % (hh, hw * 100)))
+        else:
+            chk.append(('U11', False, 'hud missing'))
+
+    # U12 符卡分层（描边分色 + 名称落底 + 水印不压名）
+    sk = m.get('sksInfo') or []
+    bad12 = []
+    if len(sk) < 3:
+        bad12.append('n=%d' % len(sk))
+    else:
+        colors = [s['border'] for s in sk]
+        if len(set(colors)) < 3:
+            bad12.append('same-border')
+        for s in sk:
+            nm = s.get('name') or '?'
+            lb = s.get('label')
+            if not lb or lb['h'] < 1:
+                bad12.append('%s:no-label' % nm); continue
+            if lb['y'] + lb['h'] / 2 < s['y'] + s['h'] * 0.5:
+                bad12.append('%s:label-upper' % nm)
+            wm_bottom = s['y'] + 1.0 + s['wmTop'] + s['wmFs']   # 1px 边框 + 伪元素 top + 字号
+            if wm_bottom > lb['y'] - 2.0:
+                bad12.append('%s:wm-overlap(%.1f>%.1f)' % (nm, wm_bottom, lb['y'] - 2.0))
+    chk.append(('U12', len(bad12) == 0, ';'.join(bad12[:4]) if bad12 else 'accentx3 label-bottom wm-clear'))
+
+    # U13 仙缘满辉（关页前已真跑）
+    chk.append(('U13', bool(bless_full), 'full+pulse+aria=%s' % ('yes' if bless_full else 'no')))
+
+    # U14 减弱动效（prefers-reduced-motion: reduce）
+    rm = res_rm or {}
+    ok14 = False
+    note14 = 'n/a'
+    if rm and rm.get('mq') and rm.get('sk') and rm.get('card'):
+        def zero_dur(s):
+            if not s:
+                return True
+            return all(d.strip() in ('0s', '0ms') for d in (s.get('dur') or '').split(','))
+        atk_b = rm.get('atkBefore') or {}
+        sk_ok = zero_dur(rm['sk'])
+        card_ok = rm['card'].get('an') in ('none', '', None)
+        atk_ok = zero_dur(rm.get('atk')) and (atk_b.get('an') in ('none', '', None))
+        ok14 = sk_ok and card_ok and atk_ok
+        note14 = 'mq=%s skDur=%s cardAnim=%s atkAnim=%s' % (rm.get('mq'), rm['sk'].get('dur'), rm['card'].get('an'), atk_b.get('an'))
+    chk.append(('U14', ok14, note14))
+
+    # U15 技能语义（role=button + aria-label 含技能名；#atkBtn 有 aria-label）
+    bad15 = []
+    for s in sk:
+        nm = s.get('name') or s.get('id') or '?'
+        if s.get('role') != 'button':
+            bad15.append('%s:role=%s' % (nm, s.get('role') or '-'))
+        if not s.get('aria') or (s.get('name') and s['name'] not in s['aria']):
+            bad15.append('%s:aria=%s' % (nm, s.get('aria') or '-'))
+    if not m.get('atkAria'):
+        bad15.append('atk:no-aria')
+    chk.append(('U15', len(bad15) == 0, ';'.join(bad15[:4]) if bad15 else 'role=button aria ok'))
+
     res['checks'] = [{'gate': g, 'ok': bool(ok), 'note': note} for g, ok, note in chk]
     res['contrast'] = cr
     res['ok'] = all(c['ok'] for c in res['checks'])
@@ -238,7 +366,7 @@ async def main():
     url = 'file://' + a.file
     if a.shots:
         os.makedirs(a.shots, exist_ok=True)
-    print('游戏界面判据 v1.0  门：U1就绪 U2顶栏不撞 U3底栏不撞 U4不出屏不压场 U5点得到 U6读得清 U7不截字 U8碎片位 U9键帽化')
+    print('游戏界面判据 v1.1  门：U1就绪 U2顶栏不撞 U3底栏不撞 U4不出屏 U5点得到 U6读得清 U7不截字 U8碎片位 U9键帽化 U10留缝贴边 U11手机HUD紧凑 U12符卡分层 U13仙缘满辉 U14减弱动效 U15技能语义')
     print('文件', a.file, os.path.getsize(a.file), 'B')
     out = []
     async with async_playwright() as p:

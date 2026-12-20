@@ -31,7 +31,7 @@ URL_PAT = re.compile(r'https?://[^\s)>\]]+')
 def scan():
     items = []
     for dirpath, _, files in os.walk(ROOT):
-        if '学习归档' in dirpath or 'out' in dirpath.split(os.sep):
+        if '学习归档' in dirpath or 'out' in dirpath.split(os.sep) or '道_LLM_Wiki' in dirpath:
             continue
         for f in files:
             m = DOC_PAT.match(f)

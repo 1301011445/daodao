@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.3 | 2026-11-28 | 修 R4 口径：允许补做晚 1-3 天，只禁提前
+# 程序版本：v0.5 | 2026-12-20 | 路径回落：F:\Daodao 不存在时按脚本位置回落到仓库根；R3 把记录里的 F:\Daodao\ 前缀映射到仓库根再判 exists（云主机可跑）
 """学习复现日历：按 1/3/7/21 天把学过的类别排进复现日，并核对有没有真复现过
 
 数据来源：
@@ -14,8 +14,9 @@
 """
 import os, re, sys, datetime
 
-LEDGER = r"F:\Daodao\学习台账.txt"
-RECORD = r"F:\Daodao\学习复现台账.txt"
+_ROOT = r"F:\Daodao" if os.path.isdir(r"F:\Daodao") else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LEDGER = os.path.join(_ROOT, "学习台账.txt")
+RECORD = os.path.join(_ROOT, "学习复现台账.txt")
 TODAY = datetime.date.today()
 OFFSETS = [1, 3, 7, 21]
 
@@ -91,7 +92,16 @@ def main():
             return ""
         s = s.split(" ")[0].strip().strip('"')
         return s
-    bad = [r for r in recs if script_path(r[2]) and not os.path.exists(script_path(r[2]))]
+    def _resolve(pth):
+        if not pth:
+            return ""
+        if _ROOT != r"F:\Daodao":
+            low = pth.replace("/", "\\")
+            pre = "F:\\Daodao\\"
+            if low.lower().startswith(pre.lower()):
+                return os.path.join(_ROOT, *[x for x in low[len(pre):].split("\\") if x])
+        return pth
+    bad = [r for r in recs if script_path(r[2]) and not os.path.exists(_resolve(script_path(r[2])))]
     print(("PASS" if not bad else "FAIL") + " | R3 复现脚本存在 | 坏 %d/%d" % (len(bad), len(recs)))
     if bad:
         fails += 1

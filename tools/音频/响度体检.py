@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.5 | 2026-12-09 | 第6类九轮连带：成品席位口径改为音频母带/*限幅*.wav
+# 程序版本：v0.6 | 2026-12-20 | 路径回落：F:\Daodao\音频母带 不存在时用仓库根/音频母带（云主机可跑）| 第6类九轮连带：成品席位口径改为音频母带/*限幅*.wav
 """响度体检（ITU-R BS.1770-4 口径）：integrated LUFS + true peak + 电平分解
 
 用法：
@@ -195,7 +195,7 @@ if __name__ == '__main__':
         here = os.path.dirname(os.path.abspath(__file__))
         files = []
         # 2026-12-08：成品只认发布席位（限幅版）；未限幅原料不进成品判据，避免把原料的 -0.3 dBTP 当成品 FAIL
-        master = r'F:\Daodao\音频母带'
+        master = r'F:\Daodao\音频母带' if os.path.isdir(r'F:\Daodao\音频母带') else os.path.join(os.path.dirname(os.path.dirname(here)), '音频母带')
         if os.path.isdir(master):
             files = [os.path.join(master, f) for f in sorted(os.listdir(master))
                      if f.lower().endswith('.wav') and '限幅' in f]

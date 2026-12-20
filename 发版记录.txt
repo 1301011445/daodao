@@ -1,0 +1,476 @@
+# 道 · 发版记录（谁发的、发了什么、机器上是不是真在跑）
+2026-11-19 21:10  v61 电脑端上机：APP_VER 60→61；说话点头改按谱子拍长（读 口型阈值.json，92BPM = 652.2ms），自检口返回 OK|道|61|192.168.2.114|8848；exe 13,016,064 字节；回滚件 F:\Daodao\_bak\道_v60.exe
+            待办：下载页仍挂 v60 的 exe（13,177,856 字节），要和 v61 apk 一起换，别让页面一半新一半旧；手机端真机仍是 v59
+2026-11-19 21:20  v61 全链对齐完成：电脑端 exe 61（13,016,064）已上机自检 OK；apk 重打 versionCode=61 / versionName=61.0 （9,252,915 字节，apksigner v1+v2+v3 验过），包内 dao.html 的 HTML_VER 也从 60 改到 61；下载页与版本清单页都发到 v61（exe cEARtuJwnW / apk X0RcfDGUDb），客户端两份源页同步；巡检从 FAIL 转 PASS。
+            仍挂的只有一条：手机真机最后上报还是 v59（2026-11-19 19:10），装一次新包才会刷新。
+2026-11-19 21:25  手机真机装上 v61：21:24:38 自检上报 html=61 / faces=14 / 无异常，三端（电脑 61、apk 61、页面 61）与真机全部对齐；巡检 PASS，愉悦值 92；Q-025、Q-008 两条随之关闭（未解决 5 / 已解决 10）。
+2026-11-19 21:31  v62：修 Q-021 那半边——电脑端 /joy 多回一个 ts（同步时刻），手机端把最后一次成功的数存进 localCache，连不上电脑时显示"愉悦 92 · 能力 52 · 平静 · 离线(上次同步时刻)"而不是只剩一个 --。exe 62（13,016,064）与 apk 62（9,252,915，versionCode=62）都已上机/换包，下载页与清单页到 62，客户端源页同步；巡检 PASS。
+            仍开着的：手机自检页面版本还是 61（真机没换这一版包）；Q-021 只是把"离线也能看见同一本账"做到，两端真正双向写分还没做。
+2026-11-19 21:45  歌曲《归途的月光》v5：按第27类前奏钩子改前奏——副歌主句的 4 个音从 0 秒就亮出来（amp 0.30），第 3 小节再点一遍（0.22），汽笛压到 0.04/0.028 不盖钩子；重渲 177.59 秒、前奏 RMS 3989 比副歌低 6.1dB、自校验全过。前奏仍 4 小节（10.43 秒，5.9%）。
+2026-11-19 22:20  《归途的月光》v6 人声表情：旋律加"句内渐强 0.93→1.00 + 段内每句 +3%"的力度曲线，音高/节奏/歌词全未改；重渲 177.59 秒，副歌/主歌 RMS 比 1.73→1.76，自校验全过。
+2026-11-19 22:51  新歌《少年模样》（年少/成长题材）成曲：104BPM、84 小节、194.05 秒，三遍副歌梯级峰 72/74/76，副歌/主歌 RMS 1.98，前奏比副歌低 8.0 dB，自校验全过。
+
+2026-11-20 《归途的月光》v64 母带重制
+- 188.03 秒 / 72 小节 / 8,291,994 字节 / 增益 0.55
+- LUFS -15.65、dBTP -1.00、峰均比 14.65，响度体检 A/B/C 全 PASS
+- 同版重渲《把好日子扛在肩上》180.20 秒、-16.59 LUFS；《少年模样》194.05 秒、-16.67 LUFS
+
+2026-11-20 第32类落地：戏曲腔按声学判据重写 + 修 ch4/ch5 双写 bug；三首成品重渲，副歌/主歌 RMS 1.90–2.00，响度 -16.26/-16.52/-16.59 LUFS 全 PASS
+
+2026-11-20 v63（0.63） 手机端：本地曲库 + 语音闭环 + 记忆；电脑端 /tts 音频端点
+  真验三项：①/tts 200+27216B+缓存0s ②ADPCM 双路解码 SNR 99dB、3 首 SNR 28.2/29.2/29.3 ③按键体检全过 + JS node --check 0 + /ping 63
+2026-11-20 v64（0.64） 手机端改“有网优先”：按住说话走云端识别 GLM-ASR-2512；音色三档（电脑/云端/手机）
+  实测：ASR 200、0.4s、转写与送测音频一致；chat glm-4-flash 200、0.9s；GLM-TTS 429/1113 余额不足（待充值）
+  双端：apk 13,926,660 字节 v1/v2/v3 通过 versionCode 64；exe BUILD_OK 进程1；/ping 64
+2026-11-20 v65（0.65） 腾讯云语音合成通道接入（TextToVoice / TC3 签名），密钥本机保存
+  实测：Python 与 Java 双实现同假密钥 → AuthFailure.SecretIdNotFound（签名正确）；TextToSpeech 动作名无效，正解 TextToVoice
+  包：apk 13,906,180 字节 versionCode 65 v1/v2/v3 通过；exe 进程1；/ping 65
+[v66 / 0.66] 2026-11-20 17:24
+  手机直连 Edge 朗读打通：
+  - 令牌 Sec-MS-GEC v2：Java 移植与 Python edge_tts 逐字一致（固定时间戳 ADA11D10603509AA-39F4…、当前时刻两端同值）
+  - EdgeTts.java 自建 WebSocket（SSLSocket + SNI + 帧收发），不依赖 OkHttp
+  - 实测：19,872 字节 / 2831ms；另一句 43,344 字节 / 3214ms（约 7.2 秒）
+  - 回环识别：glm-asr-2512 转写全句一致，0.5s → 确认是真语音不是噪声
+  - apk：versionCode 66 / versionName 0.66 / 13,938,948 字节 / v2 验签通过 / classes=34
+  - 页面：默认音色档改 Edge 直连，长按「朗读」轮换 edge/edge1/edge2/pc/native
+  - 顺手修 bug：speakTencent 里 SimpleDateFormat f 与 File f 撞名，编译一直失败（上一版 classes=1 就是这个）
+  电脑端：APP_VER=66，BUILD_OK 13,179,904，/ping = OK|道|66
+
+[v67 / 0.67] 2026-11-20 17:50
+  记忆同步不再要求同一个 WiFi：
+  - 通道：ntfy 匿名 topic（名字当口令），只走 HTTPS，不传别的东西
+  - 手机：进页面 1.5 秒后自动 syncNow（先拉后推）；教它「记住」时立刻推一次
+  - 电脑：开机拉一次；右键新增「同步记忆（跨网）」可手动对一次
+  - 电脑侧只认同 [记住]/[纠正]/[学会]/[同步] 四类条目，闲聊不进同步
+  - 实测：模拟手机推 2 条 → /netsync 拉回并写进 记忆.txt；电脑快照 12 条可被手机规则解析（at 已统一成 Unix 毫秒）
+  - 踩坑：调试端点先叫 /syncnet 被老 /sync 抢了前缀，改成 /netsync；旧 topic 里混进错误刻度的时间戳，换新 topic 清干净
+
+[v68 / 0.68] 2026-11-20 17:59
+  记忆同步改成分布式：
+  - 一条记忆一个记录：id=内容 SHA-256 前 8 位、src=谁记的、at=时间、rev=版本；同一条在谁那儿都是同一个 id
+  - 同步改成反熵：先拉一遍对方已有的 id，只把自己这边对方没有的发出去；收到按 id 并进来（同 id 取 rev 大的）
+  - 电脑端本地库 F:\Daodao\记忆库.jsonl；老 记忆.txt 里 [记住]/[纠正]/[学会]/[同步] 自动迁移成 15 条
+  - 手机端本地库 SharedPreferences mem_entries，chat_facts 保留成人看的镜像
+  - 实测：干净通道第1轮推 15 条 1 批，第2轮『已经是最新的｜没有要发的新东西』（收敛）
+  - 踩坑：ntfy /raw 把批消息换行压平，整批只读第一条 → 改 /json 逐条解 message；并加『文本里含 DAO2 就拒收』的脏数据过滤
+
+[2026-11-20] v0.69 发布
+- 功能：分布式记忆「忘掉/删掉」口令，墓碑 rev=-1 永久压住正面记录，实测删除后不复活
+- 网页：落地页 data-ver 69、新下载地址、新版文案，hero 换成 v69 少女立绘，已部署 online
+- 形象：v69 少女/少年立绘定稿（透明底 1330x1773），尺寸与文件落 F:\Daodao\形象69
+- 包：exe 13187584 / apk 13943044（classes=39, v2 验签 true）
+
+[2026-11-20] v0.70 动作优化
+- 步频跟真实位移联动：11.6 帧/秒对应 90px/秒，挪得快脚频跟着快，脚底不再打滑
+- 走路相位改自累加（不再用 t×fps），变帧率时不会整段跳帧
+- 走到位后 walkTicks 三倍速收尾，不再原地空踏约 0.4 秒以上
+- 步频逐跳 18% 平滑靠近目标，起步/停下都是渐变
+- 双端同版：exe 13187584（/ping 回 OK|道|70）、apk versionCode 70 / HTML_VER 70 / v2 验签 true
+- 落地页复发到 app_17jdxkgf27q，status=finished
+
+[2026-11-20 18:26] 第5类语音链路：新增 tools\语音\语音链路\语音链路检查.py（6 条判据，实跑 4PASS/1FAIL/1UNKN），语音输入 VAD 缺口登记问题库
+
+v0.71 2026-11-20 18:42
+  语音：PlayOne 与 6 处 ProcessStartInfo 全部由裸 "python" 改为 PyExe() 绝对路径（PATH 缺 python，桌面朗读曾静默失败）
+  首字延迟：新增 PrewarmTts()，启动后台预合成 12 句常用话；冷启 3328ms -> 命中缓存 18ms（实测）
+  语速：短句（<=10字）rate 由 -3 收到 -1，长句 +4 不变
+  表情：moodKind==2「高兴」由生气脸(2)改为开心脸(1)；moodKind==4「兴奋」也配开心脸
+  图标：EnsureDailyIcon 优先跟随 current.ico（任务栏与桌面同枚）；rotate_icon 跳过与当前同图的候选并写时间戳+sha，今天换到 icon_flying（86297 字节，四角 alpha=0）
+  包：exe 13,171,712 / apk 13,943,044（versionCode 71, versionName 0.71, HTML_VER='71'，v2 验签通过）
+  页面：app_17jdxkgf27q 复发到 v0.71，release 7710202460069678089 status=finished
+  提交：本地 5b3bb04；远端正推失败——GitHub 账号 Dao699 被 suspended
+
+v0.72 2026-11-20 19:22
+  麦克风：requestPermissions 原来在 JS 桥接线程调用，安卓要求主线程弹框，抛异常后什么都不弹——「按住说话」点了没反应就是这个
+  改动：DaoBridge 加 askMicOnMain()，两处授权调用改走 runOnUiThread；DaoActivity.onCreate 启动即申请一次(9002)；tellNoMic 文案给出设置路径
+  验证：解包 classes.dex 查到新字符串「麦克风被拒了」=True，runOnUiThread=True；apk versionCode 72 / versionName 0.72 / HTML_VER='72'，验签通过
+  包：exe 13,171,712（/ping=OK|道|72）/ apk 13,943,044
+  页面：清单页 app_17hpue26uuw（data-ver=72）与落地页 app_17jdxkgf27q 均 status=finished
+
+【v0.73 · 2026-11-20】
+- 出声互斥：DaoBridge QUEUE_ADD→QUEUE_FLUSH，新增 stopAudio()/stopAll()，三路 TTS 开口前先静音；dao.html 放歌前 DaoNative.stopAll()，说话前 daoStopMusic()。解决「对话时叠着响」。
+- 第二行按钮：换形象 / 换动作 / 唱歌 / 曲库（原「看知识/讲题」下线，讲题改为输入框说“讲讲这道题”）。
+- 曲库打通：DAO_MUSIC 指向三首真歌 guitu/gongzuo/shaonian（.adp），daoMusicPlay 转交本地播放器，暴露 daoPlaySong/daoPlayNext/daoStopMusic。解决「没曲库、唱不了」。
+- 手机端提速：画布 dpr 封顶 1.5（3x 屏等于 9 倍像素）；tick() 空闲隔帧（站立时约 30fps）。
+- 版本链：exe/apk = 73，HTML_VER='73'；apk https://aka.doubaocdn.com/s/cCwCWWEKcV ，exe https://aka.doubaocdn.com/s/Jvi8vUkJbo ；清单页 app_17hpue26uuw 与落地页 app_17jdxkgf27q 已发 finished，线上 data-ver=73。
+
+【v0.74 · 2026-11-20】
+- 手机气泡挡脸：原来钉死 bottom:41%，正好糊在脸上；改成 resize() 里按画布顶边算 bubble.style.bottom，气泡底边压在人头顶上方、往上长。HTML_VER='74'。
+- 电脑对话框挡人：两处 AskText 都设 CenterScreen + TopMost，正中正好压在道身上；新增 PlaceNearMe(Form)，改成贴人物窗口下方 8px，下面放不下自动翻到头顶上方，再按屏幕边界夹住。
+- apk https://aka.doubaocdn.com/s/gXWsoLFWdB ，exe https://aka.doubaocdn.com/s/xf9dBWzY5G ；两页 data-ver=74 已发 finished。
+
+【v0.75 · 2026-11-20】
+- 手机按键收口：第二行由 4 个变 3 个（换形象 / 换动作 / 唱歌），删掉重复的「曲库」按钮和顶部「♪ 曲库」标签，点「唱歌」直接开曲库面板选歌播放。
+- 走路修怪：原来 tick 里 dx=sin()*16 让整只左右平移（像飘），改成 dx=0，脚步交给八帧走路图；跑步原来 tilt 在 ±12 度硬翻，改成连续 ±3 度小前倾。
+- 动作/跳舞摆幅：act 摆动 4.5→2.2 度，跳舞 swayX 9→4。
+- 清掉 playSong 里重复的一行 stopAll。
+- apk https://aka.doubaocdn.com/s/whDHyCUs5j ，exe https://aka.doubaocdn.com/s/VQxBgOX4YA ；两页 data-ver=75 已发 finished。
+
+【v0.76 · 2026-11-20】
+- 找到「唱不了」真因：页面里还残留一整条旧浮动栏（按住说话/朗读/对话/唱一句/听歌），「唱一句」「听歌」都走 hit('/do') 发到电脑端，电脑没连上就没声，且这排按钮压在新底栏上。整块删除。
+- 唱歌全走手机本地：assets/music 三首 .adp 已在包里（guitu 2025 帧/188.0s、gongzuo 1941/180.2s、shaonian 2090/194.0s，22.05k），WebAudio 解码；新增 songBufCache，同一首再点不重解。
+- 按住说话改挂「跟它说话」：点一下开输入框，按住 0.45 秒进语音输入，松手识别；长按右上「电脑」仍可改 PC IP。
+- apk https://aka.doubaocdn.com/s/VKw8WtzpHH ，exe https://aka.doubaocdn.com/s/1DNYvNXSzP ；两页 data-ver=76 已发 finished。
+
+【v0.77 · 2026-11-20】动作重构（参照专业动画方法）
+- 依据：Richard Williams《The Animator's Survival Kit》四姿势走路（contact→down→passing→up），标准步频 12 帧/步@24fps、8~16 帧/步可调；原则对应 timing / squash&stretch / arcs / weight。
+- 走路：raw 位移与整体平移全部去掉，改为按 8 帧循环相位算身体沉浮（down 最低、up 最高，±2.6px）、纵向挤压 1.6%、横向补偿 1.2%，并保持 2.4° 前倾。
+- 跑步：同一套相位、14 帧/秒，沉浮 ±5px、挤压 3.0%、前倾 6°。
+- 跳跃：从 sin 上下弹重写成五段——预备下蹲(0.16s 压 0.89)、蹬地(拉伸 1.06 离地)、腾空(0.34s 抛物线顶点 44px)、落地缓冲(0.16s 压 0.86)、回正(0.17s)，总 0.95s。
+- 跳舞/动作：不再整条带子左右甩（amp 4.4→2.2、2.6→1.1），改成随 1.8Hz 拍点下沉与极小重心移。
+- 版号 77；apk https://aka.doubaocdn.com/s/AA9Vp7sIZm ，exe https://aka.doubaocdn.com/s/UiUcMxYbEK ；两页 data-ver=77 已发 finished。
+
+【v0.78】2026-11-20 14:20
+- 手机端「跟它说话」改为：轻点＝直接开口语音对话（再点一下结束），长按 0.55 秒＝打字。原来一点就弹键盘的问题修掉。
+- 曲库改原生播放：DaoBridge 新增 playSongAsset/stopSong/nowSong，asset 里 music/*.adp 由 Java 解码成 44 字节头 WAV 写 cacheDir 再用 MediaPlayer 播；stopAudio 首行联动 stopSong（TTS/对话/唱歌三通道互斥，解决叠音）。WebAudio 解码退为兜底。
+- apk 13,947,140 字节 / vc78 / 0.78；exe 13,172,736，APP_VER=78，/ping=OK|道|78。
+- 短链：apk https://aka.doubaocdn.com/s/Bo4SzjOXVY ；exe https://aka.doubaocdn.com/s/cFAcCnQ5ox
+- 两页已发布并线上核验 data-ver="78"：app_17hpue26uuw / app_17jdxkgf27q
+
+【v0.79】2026-11-20 21:15
+- 语音延迟治理：回答改流式（首字 0.59s），按句切分合成（一句约 0.6~1.0s），第 1 句合成完就开口，
+  后续句子边播边预合成；TTS 结果按 md5 落 cacheDir/dao_tts 缓存，命中不联网（几十毫秒出声）。
+- 实测：ASR 0.66s / LLM 首字 0.59s 全文 1.14s / Edge 单句 1.29s（37字 1.83s）。
+  旧链路整段合成 1.8s 才开始出声，总延迟 4~6s；新链路首句出声约 1.5~2s。
+- 手机说话前先 DaoNative.stopAll，避免把自己的回声录进麦克风。
+- 自查：JS 调用 25 个原生方法全部有实现且都带 @JavascriptInterface；dex 含 chatStream/dao_tts/sayText；
+  apk 内 dao.html HTML_VER='79'。exe 13,172,736，/ping=OK|道|79。
+- 短链：apk https://aka.doubaocdn.com/s/HSlV2lMwoC ；exe https://aka.doubaocdn.com/s/52ZBogVwaB
+- 两页线上已核验 data-ver="79"。
+
+【v0.80】2026-11-20 21:30
+- 自检查出 apk 里留着两条没人用的 music/*.wav（demo_01 436KB、song_01 1.0MB），是旧版外挂音箱路径的遗留，
+  页面已改走 adp 本地播放器，这两条是死资源。删掉后 apk 13,947,140 -> 12,497,016（省 1.45MB）。
+- 顺手把 tools\自检.py 的 7z 列表解析修对（原来按正斜杠匹配，Windows 下是反斜杠，误报“曲库0首”）。
+- 短链：apk https://aka.doubaocdn.com/s/p8L4cECanS ；exe https://aka.doubaocdn.com/s/0llsZCE724
+
+【v0.81】2026-11-20 22:05
+- 手机端性能：新增右上角 fps 读数（小于24红、小于40黄），用来量化"迟钝"；小屏 devicePixelRatio 由 1.5 降到 1.25（像素量省约31%）；空闲时改为 3 帧画 1 帧（约20fps），一动就恢复满帧。
+- 短链：apk https://aka.doubaocdn.com/s/874psERtwn ；exe https://aka.doubaocdn.com/s/Il1nUXx8wa
+
+【v0.82】2026-11-20 22:40
+- 动作质量：走路加二次谐波（落地那一下更"实"）+ 每步换脚的重心左右交替（swayX ±1px）；跑步同结构幅度放大（沉浮 1.4px 附加、重心 ±1.8px）。
+- 跳跃：落地回正加一次过冲回弹（0.96→1.00 附近轻微弹起→1.0），落地更有重量。
+- 跳舞：改为重心左右转移（swayX ±5.2px，1.9rad/s），保留拍点下沉，不再整条身子折叠摆动。
+- 排查记录：本机 chrome 截图环境的 canvas 是空的（直接 fillRect 也读不到像素），视觉验证只能由真机/用户浏览器承担；页面侧无报错。
+- 短链：apk https://aka.doubaocdn.com/s/dkx4t4UNen ；exe https://aka.doubaocdn.com/s/xcKKACriuN
+
+【v0.83】2026-11-20 23:10
+- 清历史遗留：pet.cs 里 DrawBubble() 是死代码（只有定义无调用，真气泡走 SyncBubbleWindow），删除后 exe 13,172,736 -> 13,171,200。
+- dao.html：speak() 里连续两次 daoStopMusic 去重；daoMusicPlay 的 music/*.wav 兜底删掉（对应资源 v0.80 已移除），改成一句明确提示。
+- 短链：apk https://aka.doubaocdn.com/s/lDpeSfTlqA ；exe https://aka.doubaocdn.com/s/O6kdUCJd2l
+
+【v0.84】2026-11-20 23:40
+- 识别链路再压两点：① 去掉了松手后固定 sleep 250ms，改成 join 录音线程（文件收尾即走）；② 上传前用 50ms 窗口 RMS 裁掉首尾静音（阈值 300≈-40dBFS，前后各留100ms），常见一句话能少传 20%~40%。
+- 启动预热：页面起来 800ms 后调 DaoNative.warmUp()，先把到 open.bigmodel.cn 的 TLS 握好，省首次握手 150~300ms。
+- 短链：apk https://aka.doubaocdn.com/s/o0FQHhYKwq ；exe https://aka.doubaocdn.com/s/aQU4YPnTWD
+
+[2026-11-21 10:21] v0.86 修复"手机端人物消失"
+- 根因：dao.html 的 redraw() 里剑客跳舞分支写成 var swayX，var 提升到整个函数作用域，
+  把外层 swayX 遮蔽成 undefined；除剑客跳舞这一支，其它形象走到
+  ctx.translate(CX + dx + walkX + swayX, footY + hopY + bob) 时 x=NaN，
+  整条变换矩阵失效，人物整幅不绘制（界面/按钮/帧率都正常，所以肉眼像"人没了"）。
+- 改法：局部变量改名 dSway；translate/rotate/scale 前加 isFinite 兜底，坏值时退回站姿位置并 console.warn。
+- 验证：本机浏览器实跑 file:// dao.html。修前画布不透明像素只在左上角一条 456x45、人物 0 像素；
+  修后 黑发少年 完整绘制、58fps。自检 27/27 通过。
+- 打包：apk versionCode=86 / versionName=0.86，apksigner 验签通过，包内 assets/dao.html MD5 与源码一致。
+- 发版：apk https://aka.doubaocdn.com/s/3lPW2VauvA  exe https://aka.doubaocdn.com/s/5Do7LRrMAe
+  清单页 app_17hpue26uuw / 落地页 app_17jdxkgf27q 两次都 status=finished，线上 data-ver=86。
+  落地页首次发布缺 9 张 assets 图（云主机没有本地素材），已补齐后重发，file_count=11。
+- 顺带修：check_and_feed.ps1 版本比较把 "0.86" 用 -split'.'[0] 取成 "0"，误报"两端版本不一致"；
+  改为去掉前导 "0." 再比，复跑结论=正常、退出码 0。
+
+[2026-11-21 10:5x] v0.87 修 openAsk 未定义（手机端长按「跟它说话」打字入口一直是坏的）
+- 根因：dao.html 两个 script 块，openAsk/askInput/askMode 是第 1 块内的私有定义，第 2 块第 1766 行直接调用 → Uncaught ReferenceError: openAsk is not defined（用户截图实证）
+- 修法：第 1 块 closeAsk 之后显式开放 window.daoAskSide / daoAskOpen / daoAskClose / daoAskInput；第 2 块长按回调改走开放入口，去掉跨块的 askMode/askInput 直接引用
+- 校验：两块 node --check 均 OK；跨块引用扫描只剩 open/start 两个同名方法；exe /ping=OK|道|87；apk vc87/0.87、apksigner v1+v2+v3 验签 OK、包内 assets/dao.html MD5=5DCB3B13A905B1425F013CCF6FB5CC27 与源码一致
+- 产物：exe 13,171,200 / apk 13,398,198；短链 exe https://aka.doubaocdn.com/s/X0aCmo6Maf · apk https://aka.doubaocdn.com/s/a7nozDOVVe
+- 两页已发 finished，线上抽查 data-ver=87（清单 app_17hpue26uuw / 落地 app_17jdxkgf27q）
+
+[2026-11-21 11:0x] v0.88 删掉打字面板 + v0.89 清死代码（用户：不想打字，这个功能可以删除 / 该简化就简化）
+- v0.88：手机端 dao.html 删除 #ask 面板全部 CSS、<div id="ask"> 整块、askSide/openAsk/closeAsk、askSend/askInput/askClose 监听、划屏 ask 分支、长按 550ms 打字定时器；点「跟它说话」只走语音。桌面端 TextBox（3366/4530 通用弹窗）未动。
+- v0.89：删掉删面板后变成孤儿的两个函数 askBrain(text,md)、showKnow()（全文件 0 引用）；chatAsk 保留（第 2 块语音路仍在用）。
+- 校验：crossscope.py 两块语法 OK、跨块引用只剩 start；exe /ping=OK|道|89；apk vc89/0.89、v1+v2+v3 验签 OK、包内 assets/dao.html MD5=268F5AEAA1A3F869C5370C647659F6B2 与源码一致。
+- 产物：exe 13,171,200 / apk 13,398,198；短链 exe https://aka.doubaocdn.com/s/zBiZZmwx1S · apk https://aka.doubaocdn.com/s/OVc6h5oDir
+- 两页已发 finished，线上抽查 data-ver=89（清单 app_17hpue26uuw release 7710453558391753916 / 落地 app_17jdxkgf27q release 7710453396839648451，file_count=11）
+
+[2026-11-21 11:2x] v0.90 去掉「长按可以打字」这句错的引导（删打字后的残留文案）
+- 触发发现：本机浏览器打开 file:// 页面点「跟它说话」，toast 仍写"这台设备没有语音通道，长按可以打字"，打字早已删除，纯误导。
+- 改法：这句改成"这台设备没有语音通道，装到手机上就能跟我说"；顺带清掉两处过期注释（1132、1636-1638 行的"长按 0.55 秒＝打字"）。
+- 浏览器复验：'#ask/#askInput' 节点数 0、typeof openAsk/daoAskSide 均 undefined、console 0 条报错、toast 已是新文案。
+- 校验：crossscope.py 两块 OK；exe /ping=OK|道|90；apk vc90/0.90、v1+v2+v3 验签 true、包内 MD5=C67C71AF94C7274B433341727D26F73A 与源码一致。
+- 产物：exe 13,171,200 / apk 13,398,198；短链 exe https://aka.doubaocdn.com/s/xrOV6BEbv9 · apk https://aka.doubaocdn.com/s/CCtYyM7GTb
+- 两页 finished 后线上抽查 = 90（清单 release 7710457491511512010 / 落地 release 7710457482142288908，file_count=11）
+
+[2026-11-21 11:5x] v0.91 把「讲题」接回语音（输入框删掉后它失去入口）
+- 背景：讲题原由输入框调 DaoNative.explain(text, id)，输入框一删就断了；原生桥 explain 本身是好的（DaoBridge.java:1433 走 SYS_EXPLAIN「初中数学助教」提示词，doSide mood=4）。
+- 改法：第 1 块新增 window.daoExplain(text)（内部用 seq/waitingIds/bubble，与旧 askBrain 的 explain 分支一致）；第 2 块 __daoVoice 按正则分流——命中 (这|那)[道个]?题|解题|怎么解|怎么算|讲讲|讲一下|帮我讲|解释一下|说下思路 就走讲题，其余照旧 chatAsk。
+- 踩坑：第一版把 daoExplain 写在第 2 块、直接用第 1 块的 say/seq/bubble，crossscope 立刻报「第二块调用了、但只定义在第一块的标识符: ['say','start']」——与 v0.86 openAsk 同类错误；改回第 1 块定义 + window 开放后复扫只剩 start（历史既有）。
+- 校验：crossscope 两块语法 OK；exe /ping=OK|道|91；apk vc91/0.91、v1+v2+v3 验签 true、包内 MD5=E3C1AE5E1B5E6BC302701C0812D6D059 与源码一致。
+- 产物：短链 exe https://aka.doubaocdn.com/s/gRoy2z2JBR · apk https://aka.doubaocdn.com/s/G5OOlijUYZ
+- 两页 finished 后线上抽查 = 91（清单 release 7710461746364173329 / 落地 release 7710461234713922498，file_count=11）
+
+[2026-11-21 12:1x] v0.92 「换动作」保留决定 + 从随机改顺序轮转
+- 决定：保留按钮。实测三次分别出看电视/喝茶/跳舞，姿态真的换（截图可见举手跳舞），说词与动作对得上；背景纯色是 SCENE_ON=false 有意关的，不是动作坏。
+- 问题：原来是 Math.random 抽，连点会抽到同一个，看着像没反应。
+- 改法：加 actRot 索引，按 ACT_NAMES 顺序 +1 轮转，点一次必换一个。
+- 浏览器实测：连点五次 = 御剑/坐骑/喝茶/看电视/滑板，五次全不同，console 0 报错。
+- 校验：crossscope 两块 OK；exe /ping=OK|道|92；apk vc92/0.92、v1+v2+v3 true、包内 MD5=EE5381A16F6F7196CA5910231B5285BE 与源码一致。
+- 产物：短链 exe https://aka.doubaocdn.com/s/GIUE46eziK · apk https://aka.doubaocdn.com/s/UHSe2zPt76
+- 两页 finished 后线上抽查 = 92（清单 release 7710464061927312642 / 落地 release 7710463958223096851，file_count=11）
+
+[2026-11-21 12:4x] v0.93 动作道具大修：电视一直没有、御剑没剑、道具在有姿势图的形象上全被跳过
+- 根因1：drawActProps(true) 只在角色函数末尾调用，而"有整套姿势图"的形象走到 poseP 分支就 ctx.restore()+return，身前道具（电视/杯子/板）从来没画过 —— 这就是"电视什么都没出现"的真因。
+- 根因2：动作道具里根本没有 actKind===6 这一支，看电视只有姿势没有屏幕。
+- 改法：poseP 分支里补 drawActProps(true)；新增 actKind 6 电视机（亮屏+扫光+底座，位置在人物右侧）；actKind 2 补剑刃+鞘柄（不再只踩一团光）；actKind 5 杯子挪到右手边、加两缕热气，并把姿势从"举双手跳舞"改成站定（poseP 0）；actKind 7/8 滑板重做。
+- 滑板踩坑：脚底正下方那条视觉带几乎看不见——深灰板面隐身、圆角矩形路径完全不显示、椭圆下移到 y=8 也被压掉，只有 y≈-1 才露出来。最终方案：身后三道速度线（y≈-0.055H 起）+ 脚下一条浅色板沿，截图确认可见。
+- 校验：DEBUG 残留 0 处；crossscope 两块 OK；exe /ping=OK|道|93；apk vc93/0.93、验签 v1+v2+v3 true、包内 MD5=D52F2684EAF77A16F7D86B20BA1DADD9 与源码一致。
+- 产物：短链 exe https://aka.doubaocdn.com/s/VxMGHkjbaU · apk https://aka.doubaocdn.com/s/vGb3E1DiaV
+- 两页 finished 后线上抽查 = 93（清单 release 7710468663782984634 / 落地 release 7710468730156961072，file_count=11）
+
+## v0.94 · 2026-11-21 12:44:01 · 形象更新（黑发少年换新装）
+- 目标：species 7「黑发少年」立绘 + 5 张整套姿势图按设定重做（黑碎发 / 白短袖衬衫 / 浅灰长裤 / 黑皮鞋，去领带）。
+- 抠底路线：image_edit 批量不保 alpha（黑底），单张也不稳。改用纯绿幕 #00B050 重出 5 张姿势图，按「绿占优 + R/B 极低 + 边界洪泛」抠底；白底只留给原图已带 alpha 的立绘。
+- 两个坑记住：①原图若本来带 alpha（透明区填黑），先判 alpha 再决定要不要抠，否则会把透明区变实心黑块；②白底抠图会把白衬衫肩袖一起抠穿洞，绿幕不会。
+- 校验：6 张透明占比 30–79%，拼图核过无破洞无黑底；页面内 v94 显示 黑发少年 白短袖/浅灰裤/黑皮鞋，无领带。
+- 产物：exe 13,171,200（/ping 回 94）· apk 13,422,774（vc94/0.94，v1+v2+v3 验签 true，包内 MD5 A39A9D569F572D96FE6B9A46FC310CD9 与源码一致）
+- 短链 exe https://aka.doubaocdn.com/s/U65CK74X92 · apk https://aka.doubaocdn.com/s/xknruQljEY
+- 两页 finished 后线上抽查 = 94（清单 release 7710479875656633335 / 落地 release 7710479897508383742，file_count=11）
+
+## v0.95 · 2026-11-21 13:02:30 · 桌面端形象同步（黑发少年 18 张素材）
+- 发现：v0.94 只换了网页/手机页面里的形象，桌面宠物走的是 exe 内嵌 bundle（face_7 / pose_7_* 5 张 / walk8_7_* 8 帧 / expr_7_* 4 张），仍是旧的黄领带版本。
+- 做法：18 张全部按新服装重出。表情 4 张、走路 4 帧用纯绿幕生成后色键抠底（保留原 RGB、只置 alpha，再补内部空洞），走路第 5–8 帧用前 4 帧水平镜像补成 8 帧循环；尺寸一律沿用原画布（face 341×512、姿势 152 高），底部对齐水平居中。
+- 网页姿势图同步换用补洞后的版本（P0–P3），dao.html 里 v0.94 时那点零星破洞也一并清掉。
+- 校验：exe 13,262,336（/ping 回 95），--dump 出 selfcheck_face_7.png 确认桌面渲染已是白短袖无领带；apk 13,426,870（vc95/0.95、v1+v2+v3 验签 true、包内 MD5 330B4740F431B8629DED45EDED318C88 与源码一致）。
+- 短链 exe https://aka.doubaocdn.com/s/8PvHQeBafH · apk https://aka.doubaocdn.com/s/yyOhuajqEe
+- 两页 finished 后线上抽查 = 95（清单 release 7710484236243684603 / 落地 release 7710484677275405345，file_count=11）
+
+## v0.96 · 2026-11-21 13:28:06 · 记事本 + 准时提醒（本机语音，邮件通道预留）
+- 需求：主人一开口就要登记，到点准时提醒；先落本机语音，邮件绑定留出接口。
+- 存储：程序目录 记事本.txt，每行 id / 时间 / 完成 / 已预告 / 内容（制表符分隔），主人能直接打开看。
+- 接口：/note?op=add&text=…[&when=…]、op=list、op=done&id=、op=del&id=、op=mailtest。
+- 听话逻辑：先说「记一下 / 提醒我 / 待办」再带时间；解析支持 今天/明天/后天/大后天、X月X日、凌晨/上午/中午/下午/晚上、中文数字（九点、三点半）、2026-11-22 09:00；没说时间默认一小时后，并回一句「记下了，几月几号几点，什么事」。
+- 提醒：20 秒一轮定时器，提前 10 分钟预告一次、到点说一次并标记完成，不重复吵。
+- 邮件：程序目录 通知.ini（host/port/user/pass/to/ssl），填好即同时发一封到手机邮箱；未填只走本机语音。已有 op=mailtest 自测。
+- 实测：三条解析正确（明天九点交材料 / 下午三点半开会 / 一分钟后刷牙），13:10 那条已自动 done=1。
+- 产物：exe 13,269,504（/ping 回 96）· apk 13,426,870（vc96/0.96，v1+v2+v3 验签 true，包内 MD5 E9E0F8E02008DC6DFB480195D425856D 与源码一致）
+- 短链 exe https://aka.doubaocdn.com/s/VOwpiCUAoM · apk https://aka.doubaocdn.com/s/Eu2uo0i0xh
+- 两页 finished 后线上抽查 = 96（清单 release 7710488323949366297 / 落地 release 7710487951096777740）
+- 遗留：桌面副本 道-随身版.html 覆盖两次超时（疑似被占用），仍为 95 版，待关掉再同步。
+
+## v0.97 · 2026-11-21 13:55:48 · 记事本补强：会念待办 + 手机离线补记
+- 新增 op=today/read：把待办按「逾期 / 今天 / 明天」分开念，实测回「今天有1件：15点30分 开会。明天有1件：9点 交材料。」
+- 语音分流新增：说「记事本 / 念一下 / 今天有什么 / 有什么安排 / 还有什么事」→ 直接念待办，不再当闲聊。
+- 手机端离线排队：电脑没连上时先把这句话存 localStorage，下次一开口或页面加载 0.8 秒后自动补登记，补上会说「补记上了 N 条」。
+- 桌面副本 道-随身版.html 已同步到 v0.97（上一版被占用没写进去，这次成功）。
+- 产物：exe 13,270,528（/ping 回 97）· apk 13,426,870（vc97/0.97，v1+v2+v3 验签 true，包内 MD5 4E58791DFCA99283DB5B7E1BA2C04663 与源码一致）
+- 短链 exe https://aka.doubaocdn.com/s/UIi3RBIBEE · apk https://aka.doubaocdn.com/s/giqEKaUrRr
+- 两页 finished 后线上抽查 = 97（清单 release 7710499008624102421 / 落地 release 7710499071273864122）
+
+## v0.98 · 2026-11-21 14:09:47 · 记事本接上邮箱提醒（沿用之前的 QQ 邮箱）
+- 按主人说的「就之前邮箱即可」，复用已有发信配置：发件 ldy4581060@qq.com（授权码在 .mail_config），收件 1301011445@qq.com（通知.ini 的 to）。
+- 技术调整：.NET 的 SmtpClient 只支持 587 STARTTLS，QQ 那条通道握手就断；改为在 pet.cs 里调用现成的 tools/send_mail.ps1（手写 465 隐式 SSL 客户端）。send_mail.ps1 新增 -BodyFile 参数，正文走 UTF-8 临时文件，避免命令行传中文换行。
+- 实测：/note?op=mailtest 返回 MAILOK，测试信已真实发出。
+- 提醒链路现在是：提前 10 分钟本机说话 → 到点说话 + 发邮件到 1301011445@qq.com + 标记完成；电脑关机则只有邮件也发不出去（发信仍靠本机）。
+- 产物：exe 13,270,528（/ping 回 98）· apk 13,426,870（vc98/0.98，v1+v2+v3 验签 true，包内 MD5 D213B659343E5C9EE4E58D215BF6FFA1 与源码一致）
+- 短链 exe https://aka.doubaocdn.com/s/bUlwYaUUI5 · apk https://aka.doubaocdn.com/s/Az1JkLFGzB
+- 两页 finished 后线上抽查 = 98（清单 release 7710502699742219450 / 落地 release 7710502785301187526）
+
+2026-11-21 v0.99 记事本收件人改由手机持有人设定：pet.cs 加 op=setmail/getmail，TryMail 读 通知.ini 的 to=，留空则只本机说话；手机端新增 NoteAlarm.java 本地闹钟（AlarmManager 到点弹通知，电脑关机也响）；AndroidManifest 加 POST_NOTIFICATIONS/SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM 与 .NoteAlarm$NoteReceiver；页面加 noteMail/phoneAlarm 与通知权限申请。exe 13,271,552 apk 13,426,870。apk https://aka.doubaocdn.com/s/NGqoydrUDc exe https://aka.doubaocdn.com/s/nqTIqTySbu；release 7710505330891033530 / 7710505462999108876 均 finished，线上 data-ver=99。
+
+2026-11-21 v0.100 邮箱通道多样化：send_mail.ps1 改为多服务商（qq/163/126/gmail/outlook/icloud/企业邮箱等，按发件域名自动选服务器，465 隐式 SSL 与 587 STARTTLS 都支持，收件人支持多个逗号分隔）；pet.cs setmail 支持多收件人 + add=1 追加 + clear=1 清空，新增 op=mailinfo 报发件通道；页面 noteMail 改成多邮箱抓取、说「也发到/加上」走追加、说「清空收件人」清空、说「哪个邮箱发」读发件通道。实测：两个不同域名收件人一起发 MAILOK；163（465）与 Outlook（587 STARTTLS）探测均走到认证阶段（Outlook 已禁基础认证，需应用密码/OAuth）。exe 13,273,600 apk 13,426,870。apk https://aka.doubaocdn.com/s/3ch5MQaT5V exe https://aka.doubaocdn.com/s/6Zway1HfXd；release 7710507531559406535 / 7710507659381214219 均 finished，线上 data-ver=100。
+
+2026-11-21 v0.101 记事本闭环加固：(1) 手机通知点进来会把它带到点那条念出来（NoteAlarm 通知 Intent 带 EXTRA_TEXT，DaoActivity 加 onNewIntent/onPageFinished 交给页面 window.__daoAlarm，页面显示+朗读）；(2) 发信失败自动重试（pet.cs mailQ：失败 5 分钟后重试，最多 3 次，落在 CheckNotes 每 20 秒的轮询里）；(3) 手机看不了记事本时用本地缓存兜底（noteRead 成功即把结果写 localStorage dao_note_last，断线时念上次的）。实测：编译 classes=54、apk 13,430,966、exe 13,274,112；/ping 回 101；登记+念读正常（今天有2件…）。apk https://aka.doubaocdn.com/s/ZxDDThlx4e exe https://aka.doubaocdn.com/s/cIKVwW159A；release 7710508817613081582 / 7710508859291651020 均 finished，线上 data-ver=101。重试与通知点击仍需真机/到点实测。
+
+2026-11-21 v0.102 手机端记事本自立：(1) 手机镜像整本记事本（noteSync 从 op=list 拉条目存 localStorage dao_note_list，登记/补记/念读成功后自动刷新）；断网时按本地条目自己分组念「逾期/今天/明天」，比只缓存一段文本更准；(2) 精确闹钟自检（NoteAlarm.canExact / openExactSettings，Android 12+ 走 ACTION_REQUEST_SCHEDULE_EXACT_ALARM），页面加载 2s 检查一次并提示，说「开精确闹钟」直接跳设置。实测：javac/d8 classes=54，apk 内 dex 确认含 noteAlarmOk/noteOpenAlarmSetting/__daoAlarm，assets dao.html MD5 与源码一致；/ping 回 102，op=list 正常。apk https://aka.doubaocdn.com/s/r94VyOOHJy exe https://aka.doubaocdn.com/s/lNypjnvUFx（vc102 13,430,966 / 13,274,112）；release 7710510017765657529 / 7710510014239034381 均 finished，线上 data-ver=102。
+
+2026-11-21 v0.104 包体优化：页面 86 张内嵌 PNG（base64 5,757,732B）全部转 WebP q90（alpha 一致、逐像素差 5–30/255），dao.html 5,851,704 → 1,348,650B；同时把 assets 里遗留的 dao.html.v58bak（2.76MB）移出到 F:\Daodao\_bak。apk 11,358,322 → 7,950,450（-30%），exe 13,276,672 不变（形象走 _bundle）。顺带修首屏「名字慢半拍」：当日形象恢复后立刻改 whoName，不等 350ms 轮询。核对：crossscope 双块 OK；无头 Edge 截图确认立绘、按钮、v104 牌正常；apk 验签 SHA-256 与 vc104 一致、包内 dao.html MD5 与源码一致。apk https://aka.doubaocdn.com/s/HZUQp61618 exe https://aka.doubaocdn.com/s/mHLBxAbQOt；release 7710517906673732865 / 7710517869935905793 finished，线上 data-ver=104。
+
+2026-11-21 v0.105 功能检查+补齐+瘦身：(1) 逐项过接口 /ping /ver /abil /joy /stat /note(list,today,getmail,mailinfo) 全通；发现记事本只有「登记/念」，缺「完成/删除」入口 → 新增 op=doneby/delby（按关键字或「第N条」定位，doneby 跳过已完成、delby 允许删已完成记录），页面加 NOTE_DONE_RE/NOTE_DEL_RE 两个语音分流，改完顺带调 DaoNative.noteCancel 撤掉手机闹钟；实测 开会做完了→OK|2|开会、第3条删掉→OK|3|刷牙、找不到→ERR 带原话。(2) exe 内嵌 99 张 PNG 去掉全透明区的底色噪声并重压（26.4%），可见区色差 0、alpha 只在 a<8 处变化；exe 13,276,672 → 9,861,632。apk 7,950,450 不变。核对 crossscope 双块 OK、验签 SHA-256 未变、vc105、包内 dao.html MD5 一致。apk https://aka.doubaocdn.com/s/Xez27iCPUN exe https://aka.doubaocdn.com/s/cXGfyVeTvr；release 7710519617592626414 / 7710519796208045068 finished，线上 data-ver=105。
+
+2026-11-21 v0.106 两端跑通+修问题：跑 /ping /ver /abil /stat /note(list,today,getmail,mailinfo,mailtest,setmail) 全通；语音分流用 node 拿页面真实正则跑 25 句，暴露 5 处误判（每天开头不登记、闲聊含「完成了」误改数据、「去掉/别再提醒」不认）。修：记事本重复项做完滚到下一次（以前标完成就永久哑掉，旧数据还能自动救回）、同名待办挑最近那条、页面新增 noteMatchTodo 认条目前先认人、时间念成活人话、手机闹钟响后自动重排下一次；mailtest 空收件人直说。核对：crossscope 双块 OK、vc106、验签 SHA-256 未变、包内页面 MD5 一致；release 7710524734647127277 / 7710524778617179372 finished；线上 data-ver=106（落地页素材 9 张也补齐、302 可访问）。apk https://aka.doubaocdn.com/s/XR5S7VdH5z exe https://aka.doubaocdn.com/s/z5hZtAaPFg。问题库 Q-060~Q-066 全部关闭。
+
+2026-11-21 v0.107 记事本入口 + 形象错配修复（本地已出包，线上待发布）
+(1) 记事本看得见了：手机底部按钮 3 格改 4 格，新增「记事本」；点开是全屏清单——按 逾期/今天/明天/以后 分组、组内按点数排序、点 ✓ 走 op=done、点 × 走 op=del，断网先改手机镜像并提示「电脑没连上，先记在手机上」；已完成归到底部一行。桌面右键「记性和学问」下新增「记事本（点一下划掉）」，窗口里逐条 ✓/×，改完立刻回写 记事本.txt。
+(2) 熊猫少女一秒变熊猫修掉：立绘是手办风少女，但 expr_3_* 四张表情是卡通熊猫（90 秒没人理进入 sleep 就整只换掉）。两端加表情白名单 EXPR_OK={4,5,8,9,10}——橘猫/白兔/狐狸/熊猫/蓝发/黑发/机械一律保住立绘，不再变动物、不再换画风。
+(3) 手机立绘换桌面同一套高清手办图（14 张 webp 82 质量、420 高），五只有表情的形象同步换桌面同角色表情图（380 高）。页面 1.67MB，apk 8,179,826B（比 106 大 225KB）。exe 9,865,216B（新增记事本窗口，白名单同改）。
+核对：crossscope 双块语法 OK；无头 Edge 截图确认 4 按钮、清单分组排序、✓/× 正常；apk 内 assets/dao.html MD5 8f2ae7b6… 与源码一致；aapt2 badging versionCode=107 versionName=0.107。问题库 Q-067 / Q-068 已关闭（未解决 18 / 待用户 2 / 已解决 40）。
+
+[2026-11-21 18:40] v0.107 晚轮补丁
+- APP_VER 106→107（pet.cs L9201），BUILD_OK 9,865,728 / ping=OK|道|107
+- 语音：CurPitch(text) 句末语调（问句/感叹抬 3/2 Hz）；难过（mood3）不再切整图
+- 走路：手臂摆幅改 armAmp 驱动 + armPh 反相，替换 2.4*Sin(ph*0.9-0.4)
+- 界面：noteClose 44x44、✓/× 44x40、.minis gap 9；HTML_VER 106→107；apk 8,179,826B versionCode=107
+- 音乐：归途/打工人母带 -16.00 LUFS；verify 结构判据（三首自校验全过）
+2026-11-22 体检轮：新增第35类口型判据脚本 2 个（tools\音频\口型时序.py、口型判据检查.py），pet.cs/dao.html 未改，故本轮不升版、不出包、不发页
+
+[2026-11-22 16:25] v0.108 两端同步出包（当轮未发页，同日晚已发页，见下条）
+- 版本：pet.cs APP_VER 107→108、dao.html HTML_VER 107→108、AndroidManifest versionCode/Name 108 / 0.108
+- 手机端这轮修的：①唱歌面板状态机（stopMusic 没清 win→第二次打不开；点歌顺手关面板→点完就没入口），拆成 stopAudio/closePanel 并加行高亮；②「跟它说话」改按住说松手发，按钮实时显示秒数，<0.35s 当误触；③失败提示带字节数与截断后的原生错误；④SPR() 立绘去紫边（alpha<6 归零 RGB、alpha<200 且偏粉紫时把绿抬到 min(R,B)），86 张内嵌 webp 里 34 张边带品红 5718→0
+- 电脑端这轮同步的：_bundle 99 张立绘按同规则去紫边——17 张边带 29,450 px 去紫；再对离透明 2px 内的粉边补一刀 7,835 px；评审脚本复扫：边带品红 0、透明处残留 0，仅 3 张各剩 1–2 个画稿色点
+- 包体：exe 9,933,824 B sha256_7a6e5bdc96ca1574；apk 8,183,886 B sha256_81b93ba4bcecbe7d，versionCode=108 versionName=0.108，签名 v2/v3 通过（证书与旧包同）
+- 核对：ping=OK|道|108；apk 内 HTML_VER=108、含 startHold/win=null/SPR<200、三首 adp 齐、dex 有 playPcm/assetXhr；JS 两块语法 0 错
+- 未做：线上仍是 v107；两页（清单页 app_17hpue26uuw / 落地页 app_17jdxkgf27q）与短链都没动，等用户确认发版后再传 CDN 换链接
+
+[2026-11-22 16:35] v0.108 线上发布完成（补上一条的「未做」）
+- 上传 CDN 得新短链：exe https://aka.doubaocdn.com/s/xO5UTb6CuK、apk https://aka.doubaocdn.com/s/70iIWhFa90；真下载逐字节核对 9,933,824 / 8,183,886，sha256 与本地一致
+- 两页已发到 108：清单页 app_17hpue26uuw（data-ver=108，正文当前版本号=108）、落地页 app_17jdxkgf27q（data-ver=108），两页短链同一条
+- 云侧核验：线上包校验.sh PASS 5/5（短链真下得到、apk 内 HTML_VER=108、落地页 9 个资源全 200）；发布版本卡 108 已写
+- 云侧 线上期望值.conf 同步改到 EXP_VER=108 / EXP_EXE=9933824 / EXP_APK=8183886（此前还停在 107）
+- 本地新增 tools\两端自用体检.py（17 项真用一遍：记事本增删一轮、曲库、更新链体积、apk 内容、PROGVER），真跑 17/17 PASS，报告 F:\Daodao\巡检报告\两端自用_20261122_1635.md
+- 定时：定时任务受套餐限制只能有 1 条（已满），改为把两端体检写进 E:\Daodao\每日任务说明.md（v17，第 7–9 条），随「道 每天同步体检」每天 08:38 / 18:24 两轮一起跑
+
+[2026-11-22 17:26] v0.109 两端同步出包 + 发页（修「点歌卡死、没声音」）
+- 版本：pet.cs APP_VER 108→109、dao.html HTML_VER 108→109、AndroidManifest 109 / 0.109
+- DaoBridge：playSongAsset 改异步（后台线程解码+推流，立即回 START，结果走 window.__daoSong）；删掉写 wav 交 MediaPlayer 那条路（11MB 逐字节写会把 JS 线程占死，页面按不动、× 退不出）
+- 出声通道：AudioTrack 改 AudioAttributes(USAGE_MEDIA / CONTENT_TYPE_MUSIC)，老机器回落 STREAM_MUSIC；buffer×2、setVolume(1.0)、WRITE_BLOCKING 分块、结尾留 300ms
+- JS：playSong 不再同步等；接 __daoSong 的 OK/DONE/STOP/ERR，失败才退回网页解码并把哪条路失败写在提示里；tip 气泡加 pointer-events:none
+- 包体：exe 9,933,824 B sha256_ac443bc9fc93ac59；apk 8,183,886 B sha256_d57214c7961f9510，versionCode=109，签名 v1/v2/v3 通过
+- 短链：exe https://aka.doubaocdn.com/s/YYpBAUhywv 、apk https://aka.doubaocdn.com/s/r0KMBnpwg9（Range 读总字节与本地一致）
+- 两页已发 109：清单页 app_17hpue26uuw、落地页 app_17jdxkgf27q；云侧 线上包校验.sh PASS 5/5、发布版本卡 109 PASS
+
+[2026-11-22 17:45] v0.109 手机端「点了歌没声、面板点不动退不出」根治 + 两端同步发页
+- 用户截图（108）：三首列表都在，第三行显示「♪ 播放中」，实际无声，× 与行都点不动
+- 根因三条：① 原生 decodePcm 一次解出 11MB short[] 才开播，低内存机 OOM；② 失败后页面走 assetB64/assetXhr，8MB base64 同步过桥把 JS 线程堵死；③ 开播前就把行标成「播放中」，成没成不回报
+- DaoBridge 改边解边写：每帧 1028 字节解 2048 采样直接写 AudioTrack（内存几百 KB），先起 track 再回 OK；新增 songPos()/songDiag()；错误带码 NOFILE/HEADER/TRACK/WRITE/CATCH
+- dao.html：行上显示真实进度「♪ 12.3 / 188 秒」；400ms 轮询，2.4 秒没往前走就标失败并附诊断（peak=0 说明解出来就是静音）；面板加「停止」按钮、点面板外可收、× 不再被盖；网页解码改 XHR 异步取包 + 每 240 帧让一次 UI，不再堵
+- 包体：exe 9,933,824 B sha256_5f26f600fc32f933；apk 8,187,982 B sha256_0709d6e60b493711，versionCode=109/0.109，dex 98,252 B 含 decodeFrame/songPos/songDiag、无 decodePcm
+- 短链：exe https://aka.doubaocdn.com/s/svHU9tJE00、apk https://aka.doubaocdn.com/s/AaawoSZsbC；两页已发 109（清单页 app_17hpue26uuw / 落地页 app_17jdxkgf27q）
+- 云侧核验：线上包校验 PASS 5/5；两端自用体检 SELFTEST 17/17 PASS（报告 巡检报告\两端自用_20261122_1742.md）
+
+[2026-11-22 18:08] v0.110 桌面端四种待法（贴边偷看 / 悬浮球 / 收起）+ 干活时自动贴边
+- 用户要求：在别的窗口干活时，它可以在屏幕侧边只露半边（像乔巴探头），也可以缩成悬浮球，点一下再出来；要有多种模式
+- 新增 右键「桌面 → 我在桌面上的样子」：满身 / 贴边偷看 / 缩成悬浮球 / 收起（只在托盘）；另有「干活时自己去边上偷看」「换一边（左/右）」
+- 偷看：窗口中心压在屏幕边上，正好切掉一半身子；鼠标过来整只滑出，移开自动缩回；点一下就回满身
+- 悬浮球：72 像素圆球（渐变+眨眼+笑弧），贴边停靠，点一下弹回满身；收起后托盘图标可唤回/退出
+- 自动：GetForegroundWindow 轮询 900ms，前台不是自己就贴边，回到桌面或回到它身上就回原位；拖拽时不触发
+- 选择记住：HKCU\Software\DaoPet 的 PetMode / PeekSide / AutoPeek
+- 实测踩坑并修：第一版按「露出窗口宽 34%」定位，露的其实是窗口左侧空白，屏幕上看不到人；改成窗口中心压边才真的露半边（已验证 悬浮球 108px 圆、偷看窗口中心落在屏幕边）
+- 包体：exe 9,940,480 B sha256_49819f7388df78c9；apk 8,187,982 B versionCode=110（页面只升版号，播放修复沿用 109）
+- 短链：exe s/vBI6IqOIMZ、apk s/PiLlNPZVt1；两页已发 110；云侧 线上包校验 PASS 5/5、发布版本卡 PASS
+
+[2026-11-22 18:23] v0.111 手机端「在桌面上」浮窗（满身 / 贴边偷看 / 小球 / 收起）+ 两端同步发页
+- 用户要求：电脑端能扒着侧边偷看、能缩成悬浮球点一下就出来，手机端也要能直接在手机桌面上显示，还要多种模式
+- 新增 DaoOverlay.java（前台服务 + TYPE_APPLICATION_OVERLAY 自绘浮窗）：
+  满身 = 整只立绘浮着可拖，点一下打开道；贴边 = 窗口宽 = 立绘宽、中心压在屏幕边（左 x=-w/2，右 x=屏宽-w/2），系统切掉一半，靠正弦做「探头」张合；小球 = 渐变圆球 62dp + 眨眼 + 笑弧，松手吸到左右边，点一下弹回满身；收起 = 撤窗口，只留通知栏
+- 自动两条：打开「道」本体时浮窗自己躲起来（DaoActivity onResume/onPause 写 SharedPreferences 的 app 标志，服务 0.9 秒轮询），退回桌面/别的应用再出来；灭屏撤、亮屏挂
+- 权限：SYSTEM_ALERT_WINDOW（特殊权限，只能跳设置页让用户点）+ FOREGROUND_SERVICE；通知栏给「满身/贴边/球/收起」四个按钮，点通知进本体
+- 页面：底栏从 4 个圆钮改 5 个，新增「上桌面」；点开是独立面板，四态 + 换一边 + 从桌面拿下来 + 去开权限；状态读 DaoBridge.overlayState()「开|模式|边」，面板 0.9 秒自刷
+- 桥：overlayReady / overlayAsk / overlayState / overlayOn / overlayMode / overlaySide / overlayOff
+- 包体：exe 9,940,480 B sha256_d984464ed721440b（APP_VER 111，本端无功能改动，只为版号同步）；apk 8,196,174 B sha256_77bd8f0786c51b0，versionCode=111/0.111，dex 114,688 B 含 DaoOverlay/overlayState，页面 HTML_VER=111
+- 短链：exe https://aka.doubaocdn.com/s/6oRr8bDzsW 、apk https://aka.doubaocdn.com/s/B12kqwOPN6；两页已发 111（清单页 app_17hpue26uuw / 落地页 app_17jdxkgf27q），落地页功能表加「手机上也趴在桌面上」
+- 云侧核验：线上包校验 PASS 5/5（exe 9940480 / apk 8196174）、发布版本卡 111 PASS；线上期望值.conf 改 111 / 9940480 / 8196174
+- 两端自用体检 SELFTEST 17/17 PASS（报告 巡检报告\两端自用_20261122_1823.md）；体检 C14 加认 DaoOverlay/overlayState、C17 加认 btnDesk/ovPanel（脚本升 v0.2）
+- 遗留：手机端没有 adb 设备，四种状态的观感/贴边位置/通知按钮都没真机验过，登记 Q-094（open）
+- 重打包自查出三个会上手机就死的坑，已修并重出包（apk 字节不变 8,196,174，摘要改 77bd8f0786c51b0，链接改 s/B12kqwOPN6）：
+  ① layout() 里 lp 从来没 new，第一次挂窗口必 NPE 把服务带崩；顺手把 lp.type（TYPE_APPLICATION_OVERLAY / 老机 TYPE_PHONE）和 gravity 显式设上
+  ② 用 startForegroundService 叫起来的服务，哪怕这次 A_STOP 是来关门的，也必须在 5 秒内先 startForeground，否则系统按「没按时转前台」判崩
+  ③ onDestroy 里调 hideView() 会顺手 notify 一条通知，服务都死了还留一条僵尸通知；改为只拆窗口 removeView()
+
+2026-11-22 18:55 | v0.112 | 帧调度：Interval 33→16 + timeBeginPeriod(1) + Threading.Timer 驱动 + /diag 取样；走路平滑按 dt 归一；犯困不再切整图；默认语速 +3%、问句抬调 +5Hz | 电脑 9,942,528 B / 手机 8,196,174 B（versionCode 112、HTML_VER 112、dex 114,864 B 未变）| 线上页面与短链尚未更新到 112（Q-095 已登记）
+2026-11-22 19:05 | 巡检提速：新增 tools\巡检总控.py，13 项检查并发跑 + 每项硬超时（性能类帧调度单独跑），实测整轮 19→24 秒（原串行十几分钟，自检无超时曾卡死 7 分钟）| 同时修 /diag?reset=1 清窗口，解决并发后帧调度 5/7 假 FAIL
+
+2026-11-22 19:12 | v0.112 上线 | 短链 exe https://aka.doubaocdn.com/s/SjWvuCXbVj / apk https://aka.doubaocdn.com/s/H545YSvF9E | 两页 data-ver=112、正文 112（电脑 9,937,920 / 手机 8,196,174 字节）| 云侧 线上包校验.sh PASS 5/5（页面 112、短链同链、字节对得上、apk 内 HTML_VER=112、落地页 9 个资源全 200）| 本机 两端自用体检 17/17 PASS、自检 登记问题 0 条 | 仍差手机端上报（无真机，账本记 111）
+
+2026-11-22 19:20 | 未发版（用户要求先不上传）| 本地 exe 已编译（眨眼节律改对数正态），APP_VER 仍 112、体积 9,937,920 B 与线上同号但内容不同 | 下一轮发布时统一升 113 并重打 apk，避免同号不同物
+2026-11-23 10:36 | v1.13（v113）上线 | 短链 exe https://aka.doubaocdn.com/s/3GIepybKBq / apk https://aka.doubaocdn.com/s/RYWfDNRHzd | 两页 data-ver=113、清单页正文 113（电脑 9,945,600 / 手机 13,054,490 字节）| 落地页首发改成单文件时漏了 9 个 assets（hero.png 等），补传后重发，线上 assets 抽验 hero.png/sword_walk.gif/nailong.gif 全 200 且是真图 | 本机 自检 27/27、两端自用体检 17/17 PASS（C9/C10 体积对上）| 手机端仍无真机，只验了包
+2026-11-23 13:59 | v1.14（v114）上线 | 修手机端浮窗「画面扭曲」：drawWarp 头部侧倾原为 tilt*(0.30-ny)*h*0.7（h≈180px 时头顶横移近 40px，头颈像被撕开）→ 改按头宽 0.35w×0.45 计算、±0.05w 封顶；挥手原 0.055w/0.075h 位移 → 按 0.022w/0.030h 像素封顶，小尺寸不再把手臂抻长折到脸边 | 短链 exe https://aka.doubaocdn.com/s/iawt24zMmZ / apk https://aka.doubaocdn.com/s/OZIeZGhMsA | 两页 data-ver=114、落地页 vbadge v114 / 版本 1.14 / 9.5MB+12.5MB，线上资产抽验 hero.png 1,668,166、sword_walk.gif 42,412、nailong.gif 36,154 全 200 | 自检 27/27、两端自用体检 17/17 PASS | 电脑进程未重启（弹窗确认超时），ping 仍是 113
+2026-11-23 18:32 | 未发新版（更新轮只做体检/图标轮换/唱法接入）| 进程 v114 与线上两页 114 一致；图标换成 icon_indian 67,400B 四角 alpha=0；4 个唱法模板接入唱腔v25（起颤/尾招），判据 T1–T7 全 PASS | 手机端仍 v113（无真机装包）
+[2026-11-24 09:30] 第3类 分层驱动与二次动作落地：pet.cs 余摆阻尼 + rigSum 归一化，判据 6/6 PASS，APP_VER 115（手机端与页面待 18:24 轮同步）
+[2026-11-24 09:58] 音色 v2 全换：旧四位歌手融合档退役（存 legacy）；新三声型 少年/自然/低语，融合 45/42/13，目标 f0 195.8 / 重心 1961；声源换 Yunxia/Xiaoxiao/Yunjian；道音色融合.py 加 CHAINS v1/v2，试听三轨 408/272/199 Hz
+[2026-11-24 10:20] 能力提升：音色质量判据 v0.2（HNR 逐帧+带宽、稳定段、颤音判别、双档阈值）+ 人声_整句 出厂闸门（H1 不过即改 _待修）
+[2026-11-24 10:40] 新增 整曲人声.py（自适应语速+连续音高曲线+软饱和）与整曲闸门；整曲人声_自然 HNR 24.4dB / LUFS -15.13 / TP -1.11
+[2026-11-24 10:55] 新增 成品合成.py（伴奏对齐+软限幅闭环母带）；成品_把好日子扛在肩上_自然/低语 两版通过响度三判据
+2026-11-24 | v116（1.16）| pet.cs 加 WM_DPICHANGED 处理（每屏 DPI 切换不再错位）| 双端已重编重打，双页已发到 116 并线上核过
+2026-11-24 21:33 | 八域[动作] pet.cs DrawWalkFrames 加 swayX=1.6*sin(ph*pi/4)，整像素平移不旋转；已编译进 道.exe（9,954,304 字节）
+2026-11-24 21:33 | 八域[形象] pet.cs 新增 GetRim：不透明像素外沿补 1px 实色勾边(178,216,240)，缓存按位图去重；窗口是洋红透明键，柔光/半透明不可用，故改勾边
+2026-11-24 21:33 | 验证：PrintWindow 抓桌宠窗口 570x307，人物轮廓可见 1px 浅蓝勾边；散步未触发，左右摆没有实拍证据
+2026-11-24 21:33 | 版本：本轮只改桌面渲染，暂保持 116（同版补丁），对外发版时统一升 117 + 重打 apk + 更新两页
+2026-11-24 22:25 | 安卓包 116b（本地补丁，未升版）：悬浮窗接上 14 个形象。新增 assets/stand_0..13.png（192×384，底对齐），DaoOverlay 加 art 字段（SharedPreferences 键 art）、cycleArt()、通知按钮「换形象」、长按桌宠换形象；非少女形象用 drawWarp 立绘代步（walkAmp=2.6），贴边/满身都换。输出 F:\Daodao\道_116b_多形象.apk（14,005,662 字节，签名 v1/v2/v3 全 true）。对外发版时统一升 117、重打 apk、更新两页+短链
+2026-11-24 22:34 | 安卓包 116c：14 个形象各有一套八帧步态表（walk8_<序号>.png，少女仍用真手绘 walk8.png，其余 13 张由立绘按骨链位移烘出，腿左右交替、脚下起伏）；DaoOverlay 按 art 加载对应表并拆帧；走路节奏 0.75dp/拍→2.0dp/拍、走 3~5.2 秒、停 3.5~7 秒、帧 270ms→180ms。输出 F:\Daodao\道_116c_全形象走路.apk（14,863,704 字节，签名 v1/v2/v3 全 true）。对外发版统一升 117
+
+=== 2026-11-24 22:55 桌面端八帧补齐（6/11 号） ===
+1) 6 号（蓝双马尾少女）、11 号（机甲）从 face_6/face_11 烘八帧：腿左右交替横移 A≈0.085W、抬腿 L≈0.075H、上身反向轻摆，画布底对齐、左右各留 3px 边，避免轮廓贴边被削。
+2) 首版幅度太小（±3.5px），程序里看不出换腿；加大后 8 帧腿位明显不同。连通块复核：8 帧全部单块、无碎片。
+3) 之前"帧间右移 28px"结论已定：那是 --dump 期间宠物真的在走（walkTicks=80），帧内容本身对齐（bbox 宽恒定 44~45px，位置随窗口移动）。
+4) DumpSelf 新增 11 号八帧自检块，输出 selfcheck_walk11_0..7.png。
+5) 重编译：BUILD_OK size=10172928 res=129；资源 129 个（含 walk8_6_*、walk8_11_* 各 8 张）。
+6) 验收图：F:\Daodao\形象\_walk8_final_sheet_1124.png（6/11 号各 8 帧，程序内实际渲染）。
+
+=== 2026-11-25 07:2x 形象去粉边 + 动作补洞 ===
+1) 洋红描边定位清楚：不是白边也不是勾边，是"半透明像素 + 洋红透明键"。三条来源全部处理：
+   a. MakeThumb 缩到 188 时产生的半透明边 → 新增 HardenAlpha，alpha 二值化(阈值110)并把 110~199 那圈按邻域实心色补色；
+   b. 切条绘制用 HighQualityBicubic 重采样 → 改 NearestNeighbor + PixelOffsetMode.None；
+   c. PaintAll 的 s=min(cw/W,ch/H) 在非整数倍窗口上整幅缩放 → 正常窗口强制 s=1，只有真的缩放才允许采样。
+2) 站着/走路/招手这些常态不再做旋转和缩放（leanMode 才允许），呼吸改成 1px 整像素上下弹，避免每帧重采样。
+3) 实测：窗口完整在屏幕内连抓 6 帧，粉像素 0；贴边探头时仍有少量粉边（窗口被屏幕裁切时的合成边缘，待真机再判）。
+4) 坐：去掉 sy*=0.72 的整体压扁，改成分段下沉（fy<=0.52 下沉 13px、0.52~0.74 线性收回、小腿与脚不动），膝盖才有折角。
+5) 招手：幅度 9px/13Hz 收到 6px/7Hz，并只让最上面几条点头 2px；仍属"上身动"，不是真抬手（真抬手要骨链）。
+6) 御剑：swordFlyMap 只认 188 高以上的手办图，8 号那张 96×152 卡通图不再挂，退回程序画的剑，避免画风突变。
+7) 编译 BUILD_OK size=11302400 res=209。
+
+=== 2026-11-25 07:4x 跳改成真跳 + 弹窗改轻量卡片 ===
+1) 跳：原来只有 hopY 平移，加上"落地压扁"靠 sy 缩放；但缩放已禁用（会出粉边），所以跳就是一张图上下飘。
+   改成：起跳先蹲（行距收 10%）、空中把腿段上收 4px、落地行距收到 84% 再回弹，脚底始终踩地。
+2) 切条幅度回调一点（走路 4.6px、抬腿 4.2px、手臂 3.8px、跑 7px），保持连通块不裂，动作没那么僵。
+3) 弹窗：本机状态/记得的事/今天学到的/我今天学到的/今日简报，这 5 处 MessageBox 全部换成 QuickInfo
+   自绘卡片（无边框、右下角、点一下就关、12 秒自动收），不再压在屏幕正中挡工作。
+4) 编译 BUILD_OK size=11303936 res=209。
+
+=== 2026-11-25 08:1x 音乐沙哑：找到真根因并修链路 ===
+诊断（旧成品 成品_把好日子扛在肩上_积极版_自然.wav）：22050Hz、182.3s、峰值 0.862 无削波，
+但 4~8kHz 能量占比 >25% 的帧有 126/7348，0.45*sr 以上还有 0.043% 的折叠带能量 → 听感"沙哑/毛刺"。
+四处根因，逐条改：
+1) 成品合成.py 里 SR=22050，把 44.1k 人声裸 np.interp 降采样，没有低通 → 高频折叠。改成 SR=44100，降采样走 resample_aa（先 65 抽 FIR 低通）。
+2) 母带那步 knee=0.95 的 tanh 等于硬削，自己造毛刺。改成 knee=2.2 的软削。
+3) 整曲人声.py 的 apply_contour 用裸 np.interp 做音高变速，rate 最高 1.40 时硬抽点 → 折叠。改成压缩段先低通再插值。
+4) 软饱和驱动 1.25 → 0.50（原来峰值处生三/五次谐波，HNR 反被拖低）。
+5) 新增 deess()：4~8k 爆点按能量包络动态压，最多 -8dB，非一刀切。
+结果：整曲人声_自然.wav HNR 24.1dB、jitter 0.78%、shimmer 8.93%、>5kHz 占比 0.3%，判据 5/5 PASS；
+新成品 成品_把好日子扛在肩上_新链_自然.wav 44.1kHz、折叠带 0.000、4~8k 爆点帧 126→115、p90 0.008→0.007。
+试听：试听_新链.mp3（1.48MB）对比 试听_旧链.mp3。旧链 wav 备份为 整曲人声_自然_旧链.wav。
+
+=== 2026-11-25 08:5x 手机端界面整理 ===
+用 Chrome 无头（412 宽 iframe 预览）把手机端真实画面抓下来看，改了三处：
+1) 底部 5 颗按钮：改成 flex 等比（原来 grid 在窄屏会被字撑开，第 5 颗「上桌面」贴右边），字号 14.5→13.5，永远不超出屏幕。
+2) 立绘放大：resize() 的 scale 从 sw*0.94/sh*0.94 改到 sw*1.72/sh*1.04，人原来只占屏高三分之一、上面空一大片，现在头顶到脚底基本铺满可用区（412×915 实测：头 y≈190、脚 y≈800）。
+3) 版本号标签原来是报警红（v116 红底），改成低饱和灰蓝小签，不再像错误提示。
+出包 道_116d_界面整理.apk（14,878,046 字节，签名校验通过，assets/dao.html 已确认是新版）。
+
+=== 2026-11-25 09:2x 用生成模型补三视图 + 真渲染自检 ===
+1) 用 Chrome 无头 + iframe 把手机端 412 宽真画面抓下来看，确认按钮并没有被裁（之前 412 截图是无头视口 512 被截窄造成的假象）。
+2) 桌面端 --dump 重跑 85 张自检帧，量了 14 个形象的实际渲染尺寸：高 162~190px、宽 51~99px，身高一致，只是立绘本身宽窄不同（3/5 号是窄条形），不是缩放错。
+3) 用图像模型（seedream 5.5，参考 face_6.png）生成白兔少女 左45/正/右45/背 四向视图；第一次用洋红底，键控后满地粉残留（正是用户讨厌的粉边），改用纯绿 #00FF00 底后键控干净，见 _gen_3views_v2.png、_gen_turn.gif。
+4) 结论：多视图能补出"有厚度"的转身感，但还没接进程序；接入方案是「静止按朝向选视图，走路仍用八帧」。
+
+=== 2026-11-25 10:1x 手机端悬浮窗：正视图 + 收摆幅 + 步态对齐 ===
+1 正视图：原来站着停在八帧第 0 帧（侧身迈步姿势），看着像永远在走。新增 standArt = assets/stand_<序号>.png（14 张全部拷进 assets），
+  满身站立时用正面站姿 + 网格变形呼吸；走路仍用八帧，贴边仍用 peek.png。
+2 打招呼：浮窗挂上桌面那一下强制 greet(true)（原来只在切到满身/每 54 秒轮询时才可能触发）；
+  挥手条件从「仅满身」放开到「满身或贴边」，贴边那条绘制调用把 waveAmp 传进去了。
+3 不东倒西歪：下身摆动 1.3%/1.1% → 0.5%/0.45%，头部横向封顶 5%→1.8% 身宽，走路下身剪切 2%→1%，
+  贴边摆动 1.6%/2.2%/2.8% → 0.6%/0.9%/1.4%。
+4 走路协调：原来腿部相位 sin(t*5.2) 周期约 3.2 秒，换帧是 180ms 一帧（一轮 1.44 秒），两者差一倍多，看着腿在乱抖；
+  改成相位直接由当前帧号给出（phi = fi/8*2π），一个步态周期正好 8 帧。
+出包 道_116e_正视图打招呼.apk（15,829,218 字节，dex 含 stand_ 字样、assets 14 张 stand 已确认，签名通过）。
+离线重放预览：_cmp_greet.gif（正视图抬手）、_cmp_walk.gif（旧/新摆幅并排）。
+
+=== 2026-11-25 08:2x 桌面端 v117：走路摆动接上帧相位（骨链第二步）
+1 之前改 骨架/bones.json 的 w/l 再 --dump，像素差异为 0：走路走的是预烘八帧位图，
+  DrawWalkFrames 直接 DrawBmpAlpha 整张画，切条的摆动相位是 ph=t*8.4 按钟算，
+  而帧率按位移速度自适应（11.6fps 起、8.5~20fps），两者不同频还会随速度漂。
+2 新增 walkPhaseHint：DrawWalkFrames 调 DrawBmpAlpha 前写入 ph*(π/4)（一轮 8 帧=2π），
+  调完归 -1；DrawBmpAlpha 里 ph 优先用 walkPhaseHint。重编 BUILD_OK size=11525632 res=211。
+3 验证：dump 八帧量头顶中心 x = 285.9/286.7/289.8/290.7/291.8/291.7/288.7，
+  随帧号起落（之前是按时间乱跳），相位已接上。
+4 顺带修了推广配图的洋红描边：0.30 阈值+1px 侵蚀+粉色往灰拉，暗底上不再出粉圈。
+状态：骨链参数外置与相位对齐已完成；切片成躯干/上臂/前臂/大腿/小腿/头/发尾这一步仍未做，
+  验收口径（脚底位移≤1px、上身横向≥2px、连抓 12 帧不裂）尚未正式跑。
+
+[2026-12-15 画风] tools/画风/画风化.py 新增沿切向短笔层 + O3 判据改中值口径；水墨 7/7、油画 5/5 双 PASS；仅评审图，未出包（云主机无 csc），未升 versionCode
+[2026-12-15 画风二轮] 画风判据.py 加 I9/O6 结构保真（--base 源图），画风化.py 加高度图假光照；墨 8/8、油 6/6 PASS；仍为评审图，未出包
+[2026-12-15 画风三轮] 新增 tools/画风/皴法判据.py（校准 3/3 PASS）、画风化.py 加 --cun 皴法肌理与环境光遮蔽双光；油 6/6 保持；未出包
+[2026-12-20 人物] 主角少女/少年三视图补齐（侧/背重画+归一 1600px/24px 白底），新判据 形象三视图判据.py v1.1 真跑 16/16 PASS；仅评审图未入 _bundle/exe，未升 versionCode
+2026-12-19 读废名《竹林的故事》3489 字，练笔《晒三遍》1313 字 NOVELW 13/13 PASS（云端静态，待合并回写）。
+[2026-12-20 场景] 雨隘副本 16:9 游戏内基准图 v1（2048×1152，扩幅重渲+彩度分层调色），新判据 场景基准判据.py v1.0 真跑 8/8 PASS；仅评审资产未入游戏/未升版本
+[2026-12-20 体检脚本] tools/音乐/学习归档/归档.py 排除 道_LLM_Wiki raw 副本（归档 83 类缺口 0）；tools/学习复现日历.py v0.5、tools/版本机制.py v0.3、tools/音频/响度体检.py v0.6 加 F 盘→仓库根路径回落（云主机可跑）；仅体检/判据脚本，未改两端程序、未升 versionCode

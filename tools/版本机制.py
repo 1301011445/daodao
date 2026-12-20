@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-12-01 | 电脑真用字段是int时崩、版本使用项是list时崩，两处加类型判断
+# 程序版本：v0.3 | 2026-12-20 | 路径回落：F:\Daodao 不存在时按脚本位置回落到仓库根（云主机可跑）
 """道 · 版本 100 进制机制体检（只读，不自动改分）
 versionCode 十进制整数单调递增；versionName 用 100 进制（62 -> "0.62"，100 -> "1.00"）。
 用法：python 版本机制.py [--json]
 """
 import io, json, os, sys
 
-F = r'F:\Daodao'
+F = r'F:\Daodao' if os.path.isdir(r'F:\Daodao') else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEDGER = os.path.join(F, '自我状态', '版本账本.json')
 USE = os.path.join(F, '自我状态', '版本使用.json')
 TARGET = 100

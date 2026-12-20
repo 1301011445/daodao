@@ -1,0 +1,42 @@
+游戏界面判据 v1.0  门：U1就绪 U2顶栏不撞 U3底栏不撞 U4不出屏不压场 U5点得到 U6读得清 U7不截字 U8碎片位 U9键帽化
+文件 /home/user/Doubao/chats/38460479976583170/道副本游戏/万象世界_v33.html 2439033 B
+[desktop_1280x800] PASS  
+   U1 ok   ready=True errs=0 docW=1280/1280
+   U2 ok   hud∩zone=0px²
+   U3 ok   ok
+   U4 ok   out=[] hudArea=9.1%
+   U5 ok   ok
+   U6 ok   min=5.77 n=26
+   U7 ok   ok
+   U8 ok   pips=3 sync=True
+   U9 ok   kbd=15
+[tablet_768x1024] PASS  
+   U1 ok   ready=True errs=0 docW=768/768
+   U2 ok   hud∩zone=0px²
+   U3 ok   ok
+   U4 ok   out=[] hudArea=3.5%
+   U5 ok   ok
+   U6 ok   min=5.54 n=23
+   U7 ok   ok
+   U8 ok   pips=3 sync=True
+   U9 ok   kbd=15
+[mobile_390x844] PASS  
+   U1 ok   ready=True errs=0 docW=390/390
+   U2 ok   hud∩zone=0px²
+   U3 ok   ok
+   U4 ok   out=[] hudArea=8.4%
+   U5 ok   ok
+   U6 ok   min=6.84 n=16
+   U7 ok   ok
+   U8 ok   pips=3 sync=True
+[small_360x740] PASS  
+   U1 ok   ready=True errs=0 docW=360/360
+   U2 ok   hud∩zone=0px²
+   U3 ok   ok
+   U4 ok   out=[] hudArea=10.3%
+   U5 ok   ok
+   U6 ok   min=6.84 n=16
+   U7 ok   ok
+   U8 ok   pips=3 sync=True
+UI|viewports=4|pass=4|fail=0|fail_gates=[]|PASS
+exit=0

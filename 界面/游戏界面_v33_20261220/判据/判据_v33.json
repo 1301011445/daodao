@@ -1,0 +1,312 @@
+{
+ "tail": "UI|viewports=4|pass=4|fail=0|fail_gates=[]|PASS",
+ "viewports": [
+  {
+   "vp": "desktop_1280x800",
+   "w": 1280,
+   "h": 800,
+   "touch": false,
+   "errs": [],
+   "pips": 3,
+   "kbd": 15,
+   "checks": [
+    {
+     "gate": "U1",
+     "ok": true,
+     "note": "ready=True errs=0 docW=1280/1280"
+    },
+    {
+     "gate": "U2",
+     "ok": true,
+     "note": "hud∩zone=0px²"
+    },
+    {
+     "gate": "U3",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U4",
+     "ok": true,
+     "note": "out=[] hudArea=9.1%"
+    },
+    {
+     "gate": "U5",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U6",
+     "ok": true,
+     "note": "min=5.77 n=26"
+    },
+    {
+     "gate": "U7",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U8",
+     "ok": true,
+     "note": "pips=3 sync=True"
+    },
+    {
+     "gate": "U9",
+     "ok": true,
+     "note": "kbd=15"
+    }
+   ],
+   "contrast": {
+    "chip:mountChip": 9.57,
+    "chip:hpChip": 5.77,
+    "chip:monChip": 7.88,
+    "chip:sndChip": 10.09,
+    "chip:relicChip": 10.02,
+    "chip:roleChip": 8.75,
+    "chip:bgmChip": 9.46,
+    "zone:雨隘": 8.15,
+    "zone:山川": 10.12,
+    "zone:溪流": 8.91,
+    "zone:河流": 9.94,
+    "zone:大海": 11.25,
+    "zone:天空": 11.33,
+    "zone:乡道": 9.67,
+    "zone:城镇街道": 9.85,
+    "zone:学校": 9.3,
+    "zone:高楼大厦": 11.02,
+    "zone:异域": 10.12,
+    "zone:祠堂": 9.95,
+    "role:阿青": 8.87,
+    "role:阿墨": 9.23,
+    "role:守愚": 12.35,
+    "role:小满": 9.1,
+    "sk:1御": 12.84,
+    "sk:2星": 13.02,
+    "sk:3定": 13.16
+   },
+   "ok": true
+  },
+  {
+   "vp": "tablet_768x1024",
+   "w": 768,
+   "h": 1024,
+   "touch": false,
+   "errs": [],
+   "pips": 3,
+   "kbd": 15,
+   "checks": [
+    {
+     "gate": "U1",
+     "ok": true,
+     "note": "ready=True errs=0 docW=768/768"
+    },
+    {
+     "gate": "U2",
+     "ok": true,
+     "note": "hud∩zone=0px²"
+    },
+    {
+     "gate": "U3",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U4",
+     "ok": true,
+     "note": "out=[] hudArea=3.5%"
+    },
+    {
+     "gate": "U5",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U6",
+     "ok": true,
+     "note": "min=5.54 n=23"
+    },
+    {
+     "gate": "U7",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U8",
+     "ok": true,
+     "note": "pips=3 sync=True"
+    },
+    {
+     "gate": "U9",
+     "ok": true,
+     "note": "kbd=15"
+    }
+   ],
+   "contrast": {
+    "chip:mountChip": 8.67,
+    "chip:hpChip": 5.54,
+    "chip:monChip": 7.73,
+    "chip:sndChip": 10.11,
+    "chip:relicChip": 9.63,
+    "chip:bgmChip": 8.78,
+    "zone:雨隘": 8.53,
+    "zone:山川": 8.65,
+    "zone:溪流": 8.63,
+    "zone:河流": 8.08,
+    "zone:大海": 9.32,
+    "zone:天空": 11.31,
+    "zone:乡道": 9.32,
+    "zone:城镇街道": 9.33,
+    "zone:学校": 8.19,
+    "zone:高楼大厦": 7.47,
+    "role:阿青": 8.85,
+    "role:阿墨": 7.86,
+    "role:守愚": 12.19,
+    "role:小满": 8.99,
+    "sk:1御": 12.1,
+    "sk:2星": 12.38,
+    "sk:3定": 12.6
+   },
+   "ok": true
+  },
+  {
+   "vp": "mobile_390x844",
+   "w": 390,
+   "h": 844,
+   "touch": true,
+   "errs": [],
+   "pips": 3,
+   "kbd": 15,
+   "checks": [
+    {
+     "gate": "U1",
+     "ok": true,
+     "note": "ready=True errs=0 docW=390/390"
+    },
+    {
+     "gate": "U2",
+     "ok": true,
+     "note": "hud∩zone=0px²"
+    },
+    {
+     "gate": "U3",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U4",
+     "ok": true,
+     "note": "out=[] hudArea=8.4%"
+    },
+    {
+     "gate": "U5",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U6",
+     "ok": true,
+     "note": "min=6.84 n=16"
+    },
+    {
+     "gate": "U7",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U8",
+     "ok": true,
+     "note": "pips=3 sync=True"
+    }
+   ],
+   "contrast": {
+    "chip:mountChip": 11.58,
+    "chip:hpChip": 6.84,
+    "chip:monChip": 9.67,
+    "chip:sndChip": 10.01,
+    "chip:relicChip": 12.83,
+    "chip:bgmChip": 10.22,
+    "zone:雨隘": 8.61,
+    "zone:山川": 11.24,
+    "zone:溪流": 11.41,
+    "role:阿青": 9.0,
+    "role:阿墨": 10.36,
+    "role:守愚": 12.23,
+    "role:小满": 10.35,
+    "sk:1御": 12.95,
+    "sk:2星": 13.68,
+    "sk:3定": 13.52
+   },
+   "ok": true
+  },
+  {
+   "vp": "small_360x740",
+   "w": 360,
+   "h": 740,
+   "touch": true,
+   "errs": [],
+   "pips": 3,
+   "kbd": 15,
+   "checks": [
+    {
+     "gate": "U1",
+     "ok": true,
+     "note": "ready=True errs=0 docW=360/360"
+    },
+    {
+     "gate": "U2",
+     "ok": true,
+     "note": "hud∩zone=0px²"
+    },
+    {
+     "gate": "U3",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U4",
+     "ok": true,
+     "note": "out=[] hudArea=10.3%"
+    },
+    {
+     "gate": "U5",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U6",
+     "ok": true,
+     "note": "min=6.84 n=16"
+    },
+    {
+     "gate": "U7",
+     "ok": true,
+     "note": "ok"
+    },
+    {
+     "gate": "U8",
+     "ok": true,
+     "note": "pips=3 sync=True"
+    }
+   ],
+   "contrast": {
+    "chip:mountChip": 11.57,
+    "chip:hpChip": 6.84,
+    "chip:monChip": 9.67,
+    "chip:sndChip": 10.01,
+    "chip:relicChip": 12.83,
+    "chip:bgmChip": 10.09,
+    "zone:雨隘": 8.67,
+    "zone:山川": 11.31,
+    "zone:溪流": 11.5,
+    "role:阿青": 8.91,
+    "role:阿墨": 10.29,
+    "role:守愚": 12.19,
+    "role:小满": 10.24,
+    "sk:1御": 12.01,
+    "sk:2星": 13.21,
+    "sk:3定": 12.84
+   },
+   "ok": true
+  }
+ ]
+}

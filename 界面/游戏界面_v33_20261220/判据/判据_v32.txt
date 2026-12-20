@@ -1,0 +1,42 @@
+游戏界面判据 v1.0  门：U1就绪 U2顶栏不撞 U3底栏不撞 U4不出屏不压场 U5点得到 U6读得清 U7不截字 U8碎片位 U9键帽化
+文件 /home/user/Doubao/chats/38460479976583170/道副本游戏/万象世界_v32.html 2419100 B
+[desktop_1280x800] FAIL  fail=U3,U8,U9
+   U1 ok   ready=True errs=0 docW=1280/1280
+   U2 ok   hud∩zone=0px²
+   U3 FAIL  skill∩bubble=2518
+   U4 ok   out=[] hudArea=8.9%
+   U5 ok   ok
+   U6 ok   min=5.10 n=26
+   U7 ok   ok
+   U8 FAIL  pips=0 sync=False
+   U9 FAIL  kbd=0
+[tablet_768x1024] FAIL  fail=U2,U3,U8,U9
+   U1 ok   ready=True errs=0 docW=768/768
+   U2 FAIL  hud∩zone=11977px²
+   U3 FAIL  hud∩zone=11977;skill∩bubble=10601
+   U4 ok   out=[] hudArea=9.6%
+   U5 ok   ok
+   U6 ok   min=5.56 n=26
+   U7 ok   ok
+   U8 FAIL  pips=0 sync=False
+   U9 FAIL  kbd=0
+[mobile_390x844] FAIL  fail=U2,U3,U5,U8
+   U1 ok   ready=True errs=0 docW=390/390
+   U2 FAIL  hud∩zone=30676px²
+   U3 FAIL  hud∩zone=30676;role∩skill=1327;role∩atk=482;role∩bubble=3710;skill∩bubble=7020;atk∩bubble=2709
+   U4 ok   out=[] hudArea=19.6%
+   U5 FAIL  zone:雨隘 50x29;zone:山川 50x29;zone:溪流 50x29;zone:河流 50x29;zone:大海 50x29;zone:天空 50x29
+   U6 ok   min=6.23 n=26
+   U7 ok   ok
+   U8 FAIL  pips=0 sync=False
+[small_360x740] FAIL  fail=U2,U3,U5,U6,U8
+   U1 ok   ready=True errs=0 docW=360/360
+   U2 FAIL  hud∩zone=28906px²
+   U3 FAIL  hud∩zone=28906;role∩skill=1717;role∩atk=1202;role∩bubble=4575;skill∩bubble=6480;atk∩bubble=4211
+   U4 ok   out=[] hudArea=22.4%
+   U5 FAIL  zone:雨隘 50x29;zone:山川 50x29;zone:溪流 50x29;zone:河流 50x29;zone:大海 50x29;zone:天空 50x29
+   U6 FAIL  min=1.05 low=chip:monChip:1.1
+   U7 ok   ok
+   U8 FAIL  pips=0 sync=False
+UI|viewports=4|pass=0|fail=4|fail_gates=[U3,U8,U9,U2,U5,U6]|FAIL
+exit=1

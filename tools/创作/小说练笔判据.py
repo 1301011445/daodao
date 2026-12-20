@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""小说练笔判据 v1.3（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物；v1.3 学《祝福》：新增 W9 同一句原样复现 ≥3 段且首末相隔 ≥15 段）
+r"""小说练笔判据 v1.4（第26条落地；v1.2 学《社戏》：W5b 缺席阈值 3→5、新增 W8 结尾落到实物；v1.3 学《祝福》：新增 W9 同一句原样复现 ≥3 段且首末相隔 ≥15 段；v1.4 2026-12-20 学《祝福》技法三：新增 W10 首尾感官成环——首段与末段至少共享一类感官（声/光/气候/气味/触重）当外框）
 用法：
   python -X utf8 小说练笔判据.py --file F:\Daodao\小说\练笔\2026-12-07_铁掌.md --image 铁掌
 末行：NOVELW|checks=n|pass=n|fail=n|PASS|FAIL
@@ -163,6 +163,17 @@ def main():
         else:
             print("  W9 无 ≥4 字原样复现 3 段的句子")
         fails.append("W9 没有同一句原样复现≥3段且首末相隔≥15段")
+
+    # 10 首尾感官成环（学《祝福》：爆竹/火药香开篇 → 鞭炮/浓云/雪花收尾，用节庆声光做外框）
+    checks += 1
+    SENSE = {"声": "响声叫唱敲啪嘣沙噪闹铃喇叭", "光": "灯亮光影火烛焰", "气候": "风雨雪霜雾雷云月日头太阳冰冷暖", "气味": "香味烟酒药", "触重": "重轻硬软湿干"}
+    _cats = lambda row: {k for k, ws in SENSE.items() if any(w in row for w in ws)}
+    c_first = _cats(rows[0]) if rows else set(); c_last = _cats(rows[-1]) if rows else set()
+    shared = sorted(c_first & c_last)
+    print("  W10 首段感官=%s 末段感官=%s 成环=%s" % (sorted(c_first), sorted(c_last), shared))
+    if not shared:
+        fails.append("W10 首尾没有共享同一类感官（声/光/气候/气味/触重），缺外框")
+
 
     print("NOVELW|checks=%d|pass=%d|fail=%d|%s" %
           (checks, checks - len(fails), len(fails), "PASS" if not fails else "FAIL"))

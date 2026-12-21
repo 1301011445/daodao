@@ -4485,6 +4485,20 @@
       "重复登记次数": 0,
       "键": "merge:conflict_markers",
       "复现": "跑 python tools\\愉悦值检查.py 与 python tools\\纠错体检.py：修复前两者都抛 json.decoder.JSONDecodeError line 51；修复后均正常输出结论（愉悦值 JOY_STATE=WARN、纠错体检 汇总 0 项 FAIL）"
+    },
+    {
+      "id": "Q-310",
+      "标题": "本地 pet.cs 仍是第1类十二轮前基线：DaoBrushPool 未落、热路径 SolidBrush 74/Pen 49/GraphicsPath 8/Font 3 未池化",
+      "来源": "第1类十三轮学习 2026-12-21",
+      "严重度": "P1",
+      "状态": "open",
+      "发现时间": "2026-12-21 18:54",
+      "解决时间": "",
+      "解决说明": "几何对象复用判据.py 真跑 GEOREUSE checks=15 pass=6 fail=8 skip=1 FAIL：C9 十二轮前置 newSB=74 newPen=49 DaoBrushPool 0；C2/C5/C6 路径8/Font3/CM1/IA1 未复用；C10 当前 2544B/帧。卡点：十~十三轮补丁只在云端/文档，未落 F 盘 pet.cs。第一步：把十二轮补丁落 F:\\Daodao\\src\\桌面分身\\pet.cs → 复跑 笔刷缓存判据.py（期望 9/0/2）→ 再做十三轮 DaoGeoPool → build_exe → /diag alloc2 + 截帧 A/B",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "ui:geo_reuse_local_baseline"
     }
   ]
 }

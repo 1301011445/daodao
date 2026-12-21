@@ -68,6 +68,28 @@ rep("""    hero.rotation.y = look.yaw;                // 面朝前进方向（�
 # 5b) 出生种子避开「≈π」（3.1 几乎就是正对来路）
 rep("[ 'shi', 0.0, -27.2, 3.1 ]", "[ 'shi', 0.0, -27.2, 2.3 ]")
 
+# 5c) v4.0.1：2D 立绘朝向跟随控制方向并「停步保持最后朝向」；3D 主角停步不再回正
+rep("""    var facing = 'front', flipX = 1;
+    if (mode === 'walk'){
+      if (Math.abs(mvF) >= Math.abs(mvR)){ facing = (mvF > 0) ? 'back' : 'front'; }      // W 远离镜头→背面；S 朝镜头→正面
+      else { facing = 'side'; flipX = (mvR > 0) ? 1 : -1; }                              // D 向右走；A 向右走镜像
+    }""",
+"""    // v4.0.1 朝向只认控制方向：W 背 / S 面 / A 左 / D 右；减速无输入时沿用上一朝向；停步也保持最后朝向（不再弹回正面）
+    if (anim.face == null){ anim.face = 'front'; anim.faceFlip = 1; }
+    if (mode === 'walk' && (Math.abs(mvF) + Math.abs(mvR)) > 0){
+      if (Math.abs(mvF) >= Math.abs(mvR)){ anim.face = (mvF > 0) ? 'back' : 'front'; anim.faceFlip = 1; }   // W 远离镜头→背面；S 朝镜头→正面
+      else { anim.face = 'side'; anim.faceFlip = (mvR > 0) ? 1 : -1; }                                      // D 向右走；A 向左走镜像
+    }
+    var facing = anim.face, flipX = anim.faceFlip;""")
+rep("""    if (anim.moveYaw != null){
+      var hdy = anim.moveYaw - anim.heroYaw; while (hdy > Math.PI) hdy -= Math.PI*2; while (hdy < -Math.PI) hdy += Math.PI*2;
+      anim.heroYaw += hdy * Math.min(1, dt * 12);
+    } else { anim.heroYaw = look.yaw; }""",
+"""    if (anim.moveYaw != null){
+      var hdy = anim.moveYaw - anim.heroYaw; while (hdy > Math.PI) hdy -= Math.PI*2; while (hdy < -Math.PI) hdy += Math.PI*2;
+      anim.heroYaw += hdy * Math.min(1, dt * 12);
+    }   // v4.0.1：停步不再回正到镜头方向——保留最后一次走路方向（初始才用 look.yaw）""")
+
 # 6) 标题
 rep('<title>道 · 万象世界 v3.9（角色重构 · DaoFig 手办质感九角 ·', '<title>道 · 万象世界 v4.0（角色重构 v4 · 手办质感九角·朝向只认走路方向 ·')
 

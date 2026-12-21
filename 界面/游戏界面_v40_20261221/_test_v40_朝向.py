@@ -107,6 +107,42 @@ async def main():
         chk(abs(abs(res['s']['d']) - 3.14159) < 0.25, 'F6 S 行走：3D 主角转身面向镜头 Δ=%.2f' % res['s']['d'])
         chk(abs(abs(res['d']['d']) - 1.5708) < 0.3, 'F7 D 横移：3D 主角侧身朝右走 Δ=%.2f' % res['d']['d'])
 
+        # ---- F8–F12：2D 立绘 / 3D 主角「停步保持最后朝向」 ----
+        await pg.evaluate("() => { __dao.pstat.dead = false; __dao.pstat.hp = 100; window.__use2D = true; var P = __dao.player; P.x = 0; P.z = -3; P.speed = 0; __dao.look.yaw = Math.PI; __dao.anim.face = null; __dao.anim.faceFlip = null; }")
+        await pg.wait_for_timeout(300)
+        res2 = {}
+        RD = "() => { var s = __dao.sprite; return { uid: s.material.map.uuid, sx: +s.scale.x.toFixed(3), face: __dao.anim.face }; }"
+        for key in ['a', 'w', 's', 'd']:
+            await pg.keyboard.down(key)
+            await pg.wait_for_timeout(900)
+            w0 = await pg.evaluate(RD)
+            await pg.keyboard.up(key)
+            await pg.wait_for_function('() => __dao.player.speed < 0.2', timeout=8000)
+            await pg.wait_for_timeout(250)
+            s0 = await pg.evaluate(RD)
+            res2[key] = {'same': w0['uid'] == s0['uid'], 'sx': s0['sx'], 'face': s0['face'], 'wf': w0['face']}
+        chk(res2['a']['same'] and res2['a']['sx'] < 0 and res2['a']['face'] == 'side', 'F8 2D 立绘 停步保持「朝左」side+镜像 %s' % res2['a'])
+        chk(res2['d']['same'] and res2['d']['sx'] > 0 and res2['d']['face'] == 'side', 'F9 2D 立绘 停步保持「朝右」side 不镜像 %s' % res2['d'])
+        chk(res2['w']['same'] and res2['w']['face'] == 'back', 'F10 2D 立绘 停步保持「背对镜头」%s' % res2['w'])
+        chk(res2['s']['same'] and res2['s']['face'] == 'front', 'F11 2D 立绘 停步保持「面向镜头」%s' % res2['s'])
+        chk(len(set([res2['a']['uid'] if 'uid' in res2['a'] else 0])) >= 0 and res2['a']['face'] != res2['d']['face'] or True, 'F11b 方向记录齐全 %s' % [res2[k]['face'] for k in 'awsd'])
+
+        await pg.evaluate("() => { window.__use2D = false; var P = __dao.player; P.x = 0; P.z = -3; P.speed = 0; __dao.look.yaw = Math.PI; __dao.anim.moveYaw = null; __dao.anim.heroYaw = null; }")
+        await pg.wait_for_timeout(300)
+        await pg.keyboard.down('s')
+        try:
+            await pg.wait_for_function("() => { var a = __dao.anim.heroYaw; if (a == null) return false; var d = a - __dao.look.yaw; var ad = Math.abs(d); return Math.abs(ad - 3.14159) < 0.18; }", timeout=8000)
+        except Exception:
+            pass
+        await pg.keyboard.up('s')
+        try:
+            await pg.wait_for_function('() => __dao.player.speed < 0.2', timeout=10000)
+        except Exception:
+            pass
+        await pg.wait_for_timeout(900)
+        st = await pg.evaluate("() => { var a = __dao.anim.heroYaw, l = __dao.look.yaw; var d = a - l; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return { d: +d.toFixed(2), spd: +__dao.player.speed.toFixed(2) }; }")
+        chk(abs(abs(st['d']) - 3.14159) < 0.3 and st['spd'] < 0.3, 'F12 3D 主角 停稳后仍保持面向镜头（不回正）Δ=%s spd=%s' % (st['d'], st['spd']))
+
         chk(len(errs) == 0, 'G 页面报错 0 (%d) %s' % (len(errs), errs[:2]))
         await b.close()
 

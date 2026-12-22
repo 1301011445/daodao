@@ -157,7 +157,9 @@ def main():
         changed.append(d)
         added += len(items)
         logbp[d] = src
-    remaining = sorted([k for k, b in V.items() if k.isdigit() and not has_items(b)], key=int)
+    # dead = 已按 Q-071 口径豁免的历史版本，不算待补欠账
+    dead = sorted([k for k, b in V.items() if k.isdigit() and isinstance(b, dict) and b.get('dead') and not has_items(b)], key=int)
+    remaining = sorted([k for k, b in V.items() if k.isdigit() and not has_items(b) and not (isinstance(b, dict) and b.get('dead'))], key=int)
     if changed and not DRY:
         bp = USE + '.bak_' + datetime.date.today().strftime('%Y%m%d')
         if not os.path.exists(bp):
@@ -166,8 +168,9 @@ def main():
     for d in changed:
         print('  + %s ← %s' % (v100(d), logbp[d]))
     print('  未补录（保留欠账）：' + ('、'.join(v100(x) for x in remaining) if remaining else '无'))
-    print('BACKFILL|%s|changed=%d|added_items=%d|remaining=%d|%s' % (
-        'DRY' if DRY else 'WRITTEN', len(changed), added, len(remaining), 'PASS' if not remaining else 'FAIL'))
+    print('  历史豁免 dead（不计欠账）：' + ('、'.join(v100(x) for x in dead) if dead else '无'))
+    print('BACKFILL|%s|changed=%d|added_items=%d|remaining=%d|dead=%d|%s' % (
+        'DRY' if DRY else 'WRITTEN', len(changed), added, len(remaining), len(dead), 'PASS' if not remaining else 'FAIL'))
 
 
 if __name__ == '__main__':

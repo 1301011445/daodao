@@ -250,7 +250,7 @@ def main():
 
     if '--json' in sys.argv:
         print(json.dumps(dict(版本码=cur, 版本名=v100(cur), 目标码=TARGET, 目标名=v100(TARGET),
-                              差=TARGET - cur, 里程碑码=next_m, 里程碑名=next_name,
+                              差=max(0, TARGET - cur), 超=max(0, cur - TARGET), 里程碑码=next_m, 里程碑名=next_name,
                               五处=five, 名=names, 来源=fsrc,
                               门禁={g[0]: bool(g[1]) for g in gates}, 欠账=[v100(x) for x in debts],
                               账龄={k: [v100(x) for x in v] for k, v in age.items()}, 豁免=[v100(x) for x in dead],

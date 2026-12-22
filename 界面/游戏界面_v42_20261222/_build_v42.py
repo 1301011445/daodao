@@ -152,7 +152,7 @@ var DayNight = (function(){
   var moonHaloMat = new G.SpriteMaterial({ map:mtx, color:0xa9c0ff, transparent:true, opacity:0.22, depthWrite:false, blending:G.AdditiveBlending, fog:false });
   var moonSp = new G.Sprite(moonMat), moonHalo = new G.Sprite(moonHaloMat);
   moonSp.renderOrder = 7; moonHalo.renderOrder = 6; moonSp.visible = moonHalo.visible = false; scene.add(moonHalo); scene.add(moonSp);
-  var MOFF = [33, 26, -90];
+  var MOFF = [34, 18, -90];
   // —— 叠在天候之后：按当前 phase 改天光/雾/灯/云色，并布星月 ——
   function onTop(){
     var k = Seasons.key();

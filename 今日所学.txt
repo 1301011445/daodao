@@ -15,3 +15,4 @@
 语音|Macropodus：全能中文NLP工具包（yongzhuo/Macropodus，⭐660）
 
 这个“freeCodeCamp”项目是个免费学习编程的好地方，看到它我明白了，学习编程可以不用花大钱。
+2026-12-22 体检轮 | 第40类 语音运行时自还：daily_sync.ps1 v0.3 新增 Ensure-VoiceRuntime（补回 %TEMP%\daovoice\play_mp3.py），判据 运行时自还判据.py 7/7 PASS（基线 4/7）；备份 daily_sync.ps1.bak_20261222；归档 85 类缺口 0

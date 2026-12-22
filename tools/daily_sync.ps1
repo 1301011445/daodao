@@ -1,7 +1,8 @@
-﻿# 程序版本：v0.2 | 2026-12-18 | MD5 改 .NET 实现，修 Get-FileHash 不可用导致每轮误重打 APK
+﻿# 程序版本：v0.3 | 2026-12-22 | 第40类落地：新增 Ensure-VoiceRuntime 每轮从 src 补回 %TEMP%\daovoice\play_mp3.py（-VoiceOnly 干跑），修 Temp 清理后语音播放缺件
 # 道的每日同步：电脑端和手机端始终是同一版
 # 逻辑：源码比 exe 新就重编译；apk 里的页面和 dao.html 不一致就重打；
 #       随身版网页跟着 dao.html 走。手机在局域网里从 8848/apk 就能拿到最新包。
+param([switch]$VoiceOnly)
 $ErrorActionPreference = 'Continue'
 $root = 'F:\Daodao'
 $log  = Join-Path $root '同步日志.txt'
@@ -9,6 +10,30 @@ function Log([string]$m) {
     $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m
     Add-Content -LiteralPath $log -Value $line -Encoding utf8
 }
+
+# 第40类落地：声音运行时脚本（play_mp3.py）放 %TEMP%\daovoice，Storage Sense 清临时文件会把它带走。
+# 每轮同步开始时从源码目录补回缺失件，已存在且同大小就不动（幂等）。
+function Ensure-VoiceRuntime {
+    $srcVoice = Join-Path $root 'src\桌面分身'
+    $dstVoice = Join-Path $env:TEMP 'daovoice'
+    if (-not (Test-Path -LiteralPath $dstVoice)) { New-Item -ItemType Directory -Path $dstVoice -Force | Out-Null }
+    $restored = 0
+    $srcPlay = Join-Path $srcVoice 'play_mp3.py'
+    $dstPlay = Join-Path $dstVoice 'play_mp3.py'
+    if (Test-Path -LiteralPath $srcPlay) {
+        $need = $true
+        if (Test-Path -LiteralPath $dstPlay) {
+            $need = ((Get-Item -LiteralPath $dstPlay).Length -ne (Get-Item -LiteralPath $srcPlay).Length)
+        }
+        if ($need) {
+            Copy-Item -LiteralPath $srcPlay -Destination $dstPlay -Force
+            $restored = 1
+        }
+    }
+    Log ('语音运行时自还: restored=' + $restored)
+    return $restored
+}
+if ($VoiceOnly) { $null = Ensure-VoiceRuntime; exit 0 }
 
 $srcCs    = Join-Path $root 'src\桌面分身\pet.cs'
 $exe      = Join-Path $root '道.exe'
@@ -117,6 +142,8 @@ if ($needApk) {
 
 if ($changed.Count -eq 0) { Log '两端本来就是同一版，无需改动' }
 Log ('结果: ' + (($changed | ForEach-Object { $_ }) -join '、'))
+# 同步后先自还语音运行时，再做功能体检
+$null = Ensure-VoiceRuntime
 # 每天收尾做一次功能体检，缺件写进日志（不打断同步）
 $chk = Join-Path $root 'tools\check_features.ps1'
 if (Test-Path -LiteralPath $chk) {

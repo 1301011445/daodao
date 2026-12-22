@@ -1,0 +1,14 @@
+INFO | P12 每帧耗时（ms×1000，1500 帧平均）：池化 36 ／ 新建+Dispose 88 ／ 新建不Dispose(drop) 140 ／ keep 9068
+PASS | P1 本机 csc 编译 + 运行微基准（VER=4.0.30319.42000 N=1500 NK=300 HASALLOC=True）
+PASS | P2 GDI+ 123 对象（74 SolidBrush+49 Pen+8 GraphicsPath）GDI 句柄增量 = 0（|Δ|≤4）（Δ=0）
+PASS | P3 对照：创建 123 个 GDI HBRUSH → Δ=123（±12），DeleteObject 后回落（±16）（创建Δ=123 删除Δ=-113 okDel=123）
+PASS | P4 每进程 GDI 默认配额实测：泄漏到失败 CREATED∈[9000,10000]、HANDLES_NOW∈[9900,10050]、释放后≤64（created=9997 failAt=9997 handlesNow=10000 freedTo=13）
+PASS | P5 池化模式：POOL_ALLOC_PER_FRAME ≤ 8B、GC0=0、GDI Δ≤4（alloc/frame=0 gc0=0 gdiΔ=0 privΔ=65536 ms×1000=36）
+PASS | P6 新建+Dispose：ALLOC∈[7380,9840] B/帧、GC0≥1、GDI Δ≤4（alloc/frame=7872 gc0=5 gdiΔ=0 privΔ=1998848 ms×1000=88）
+PASS | P7 drop（new 不 Dispose）：ALLOC≈dispose、GDI Δ≤4、PRIV峰值≥3×dispose、终结器后回落≤0.5×峰值（alloc/frame=7872(dispose 7872) gdiΔ=0 peak=15441920 (dispose 1998848, ×7.7) afterFinalize=1466368 ms×1000=140）
+PASS | P8 keep 真泄漏：GDI Δ≤4、PRIV/帧≥20000B（无界）、Dispose 后回落≤0.3×峰值（objs=36900 alloc/frame=9068 gdiΔ=0 priv=16420864 priv/frame=54736 afterDispose=-565248）
+FAIL | P9 静态·本地 pet.cs：热路径 new SolidBrush=0 / new Pen=0 / using(弃)=0 / class DaoBrushPool 存在（newSB=74 newPen=49 usingDiscard=123 hasBrushPool=0（基线未落补丁→如实 FAIL））
+FAIL | P10 静态·本地 pet.cs：new GraphicsPath=0 / new Font=0 / new ColorMatrix=0 / new ImageAttributes=0 / class DaoGeoPool 存在（newGP=8 newFont=7 newCM=1 newIA=1 hasGeoPool=0（基线未落补丁→如实 FAIL））
+PASS | P11 平凡解排除：空源 / 纯注释伪造源 / 空壳类源 必须判 FAIL（空源:FAIL；纯注释伪造源:FAIL；空壳类源:FAIL）
+文件 F:\Daodao\src\桌面分身\pet.cs
+POOLLIFE|checks=11|pass=9|fail=2|skip=0|FAIL|newSB=74|newPen=49|usingDiscard=123|newGP=8|newFont=7|newCM=1|newIA=1|hasBrushPool=0|hasGeoPool=0|gdipD=0|gdiCtrl=123|gdiTop=9997|poolAlloc=0|dispAlloc=7872|dropAlloc=7872|dropPeak/disp=7.7|keepPerFrame=54736

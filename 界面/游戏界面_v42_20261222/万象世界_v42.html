@@ -4678,9 +4678,11 @@
         ducks.push({ g:dg, w:wake, cx:q[0] - 1, cz:-24 + q[2], rx:q[3], rz:q[3] * 0.55, a:q[1], sp:0.16 + q[0] * 0.03 });
       });
       // 远山
-      for (i = 0; i < 7; i++){
-        var ang = -0.9 + i * 0.3, R2 = rnd(42, 58), mh = rnd(10, 20);
-        put(root, new G.ConeGeometry(rnd(7, 12), mh, 7), mat(0x4c6053), Math.sin(ang) * R2, mh / 2 - 0.2, -22 - Math.cos(ang) * R2);
+      var mAngs = [-1.08, -0.74, -0.36, 0.02, 0.40, 0.78];
+      for (i = 0; i < mAngs.length; i++){
+        var ang = mAngs[i], R2 = rnd(46, 64), mh = rnd(9, 24), mr = rnd(8, 15);
+        put(root, new G.ConeGeometry(mr, mh, 7), mat(i % 2 ? 0x4c6053 : 0x3e5347), Math.sin(ang) * R2 + rnd(-3, 3), mh / 2 - 0.2, -22 - Math.cos(ang) * R2);
+        if (mh > 19) put(root, new G.ConeGeometry(mr * 0.33, mh * 0.26, 7), mat(0xf3f7fb), Math.sin(ang) * R2, mh - mh * 0.13, -22 - Math.cos(ang) * R2);
       }
       api.upd = function(dt, t){
         w.userData.wave(t, 0.07, 0.8);
@@ -6891,7 +6893,7 @@ var DayNight = (function(){
   var moonHaloMat = new G.SpriteMaterial({ map:mtx, color:0xa9c0ff, transparent:true, opacity:0.22, depthWrite:false, blending:G.AdditiveBlending, fog:false });
   var moonSp = new G.Sprite(moonMat), moonHalo = new G.Sprite(moonHaloMat);
   moonSp.renderOrder = 7; moonHalo.renderOrder = 6; moonSp.visible = moonHalo.visible = false; scene.add(moonHalo); scene.add(moonSp);
-  var MOFF = [27, 38, -92];
+  var MOFF = [33, 26, -90];
   // —— 叠在天候之后：按当前 phase 改天光/雾/灯/云色，并布星月 ——
   function onTop(){
     var k = Seasons.key();
@@ -6922,7 +6924,7 @@ var DayNight = (function(){
       moon.intensity = nb.moonI * (p === 'day' ? 2.15 : (p === 'dawn' ? 1.25 : 1.05));
       moon.position.copy(nb.moonPos).add(new G.Vector3(p === 'day' ? -3 : -5, p === 'day' ? 7 : 1.2, -2.4));
       rim.color.copy(nb.rim); rim.intensity = nb.rimI * (p === 'day' ? 1.05 : 1.22);
-      try { Weather.sunOverride(p === 'day' ? { off:[26, 26, -90], core:0xfff6e0, halo:0xffe2b0, op:0.85, haloOp:0.3, s:20 } : (p === 'dawn' ? { off:[-30, 5.5, -88], core:0xffd9a0, halo:0xff9a5a, op:0.95, haloOp:0.42, s:22 } : { off:[-31, 4.2, -88], core:0xffb870, halo:0xff6a3a, op:1.0, haloOp:0.5, s:26 })); } catch(e){}
+      try { Weather.sunOverride(p === 'day' ? { off:[26, 26, -90], core:0xfff6e0, halo:0xffe2b0, op:0.85, haloOp:0.3, s:20 } : (p === 'dawn' ? { off:[-29, 2.6, -88], core:0xffd9a0, halo:0xff9a5a, op:0.95, haloOp:0.45, s:20 } : { off:[-30, 1.8, -88], core:0xffb870, halo:0xff6a3a, op:1.0, haloOp:0.52, s:24 })); } catch(e){}
       if (p !== 'day'){ try { Weather.cloudMat.color.lerp(new G.Color(p === 'dawn' ? 0xffc49a : 0xffa47a), 0.42); } catch(e){} }
       return;
     }
@@ -6931,9 +6933,9 @@ var DayNight = (function(){
     var csk = readSky() || { top:nb.skyTop, bot:nb.skyBot };
     if (csk && csk.top && csk.bot){
       var t3, b3;
-      if (p === 'dawn'){ t3 = tr(csk.top, 0.02, 1.0, 0.94, 0xffb98a, 0.22); b3 = tr(csk.bot, 0, 1.08, 1.0, 0xffc890, 0.52); }
-      else if (p === 'dusk'){ t3 = tr(csk.top, -0.04, 1.05, 0.72, 0x7a4a86, 0.44); b3 = tr(csk.bot, 0, 1.15, 1.0, 0xff9a5a, 0.60); }
-      else { t3 = tr(csk.top, 0.0, 0.85, 0.34, 0x0a1434, 0.66); b3 = tr(csk.bot, 0.0, 0.9, 0.34, 0x18264c, 0.68); }
+      if (p === 'dawn'){ t3 = new G.Color(0x5f78c0).lerp(csk.top, over ? 0.55 : 0.16); b3 = new G.Color(0xffb47a).lerp(csk.bot, over ? 0.55 : 0.14); }
+      else if (p === 'dusk'){ t3 = new G.Color(0x403a78).lerp(csk.top, over ? 0.55 : 0.16); b3 = new G.Color(0xff9a52).lerp(csk.bot, over ? 0.55 : 0.14); }
+      else { t3 = new G.Color(0x091026).lerp(csk.top, over ? 0.14 : 0.055); b3 = new G.Color(0x18264a).lerp(csk.bot, over ? 0.14 : 0.055); }
       scene.background = skyTexture(k + ':dn:' + p + ':' + se + ':' + wx, b3, t3);
     }
     if (scene.fog){
@@ -6942,23 +6944,23 @@ var DayNight = (function(){
       else { scene.fog.color.lerp(new G.Color(0xf0a278), 0.44); scene.fog.density *= 1.15; }
     }
     if (p === 'night'){
-      ambientLight.color.lerp(new G.Color(0x8fa6d8), 0.55); ambientLight.intensity *= 0.46;
-      moon.color.setHex(0x9fb8ff); moon.intensity = nb.moonI * 0.48;
+      ambientLight.color.lerp(new G.Color(0x8fa6d8), 0.55); ambientLight.intensity *= 0.30;
+      moon.color.setHex(0x9fb8ff); moon.intensity = nb.moonI * 0.34;
       moon.position.copy(nb.moonPos).add(new G.Vector3(2.5, 8, -4));
-      rim.color.lerp(new G.Color(0x7f9cff), 0.7); rim.intensity *= 0.92;
+      rim.color.lerp(new G.Color(0x7f9cff), 0.7); rim.intensity *= 0.80;
       try { Weather.sunOverride(null); } catch(e){}
     } else if (p === 'dawn'){
       ambientLight.color.lerp(new G.Color(0xffd6b4), 0.46); ambientLight.intensity *= 0.86;
       moon.color.lerp(new G.Color(0xffb070), 0.8); moon.intensity = nb.moonI * 0.86;
       moon.position.copy(nb.moonPos).add(new G.Vector3(-5, 0.9, -2.2));
       rim.color.lerp(new G.Color(0xffa060), 0.6); rim.intensity *= 1.28;
-      try { Weather.sunOverride({ off:[-30, 5.5, -88], core:0xffd9a0, halo:0xff9a5a, op:0.95, haloOp:0.42, s:22 }); } catch(e){}
+      try { Weather.sunOverride({ off:[-29, 2.6, -88], core:0xffd9a0, halo:0xff9a5a, op:0.95, haloOp:0.45, s:20 }); } catch(e){}
     } else {
       ambientLight.color.lerp(new G.Color(0xffc2a0), 0.52); ambientLight.intensity *= 0.74;
       moon.color.lerp(new G.Color(0xff9a5c), 0.85); moon.intensity = nb.moonI * 0.72;
       moon.position.copy(nb.moonPos).add(new G.Vector3(-5.5, 0.4, -2.5));
       rim.color.lerp(new G.Color(0xff7a3a), 0.7); rim.intensity *= 1.45;
-      try { Weather.sunOverride({ off:[-31, 4.2, -88], core:0xffb870, halo:0xff6a3a, op:1.0, haloOp:0.5, s:26 }); } catch(e){}
+      try { Weather.sunOverride({ off:[-30, 1.8, -88], core:0xffb870, halo:0xff6a3a, op:1.0, haloOp:0.52, s:24 }); } catch(e){}
     }
     if (p === 'dawn' || p === 'dusk'){ try { Weather.cloudMat.color.lerp(new G.Color(p === 'dawn' ? 0xffc49a : 0xffa47a), 0.42); } catch(e){} }
     if (p === 'night'){

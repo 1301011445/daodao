@@ -283,19 +283,64 @@ def run_bench():
 
 
 def strip_cs(src):
-    """去块注释/行注释/字符串/字符字面量，防注释里写 new SolidBrush( 骗计数"""
-    s = re.sub(r"/\*.*?\*/", " ", src, flags=re.S)
-    s = re.sub(r"//[^\n]*", " ", s)
-    s = re.sub(r'@"(?:[^"]|"")*"', '""', s)
-    s = re.sub(r'"(?:\\.|[^"\\])*"', '""', s)
-    s = re.sub(r"'(?:\\.|[^'\\])'", "''", s)
-    return s
+    """单遍扫描去注释/字符串/字符字面量（保留换行），防注释里写 new SolidBrush( 骗计数，
+       也防 "http://..." 里的 // 被当成注释吃掉半份源码"""
+    out = []
+    i, n = 0, len(src)
+    while i < n:
+        c = src[i]
+        nxt = src[i + 1] if i + 1 < n else ""
+        if c == "/" and nxt == "/":
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+        elif c == "/" and nxt == "*":
+            j = src.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif c == "@" and nxt == '"':
+            i += 2
+            while i < n:
+                if src[i] == '"':
+                    if i + 1 < n and src[i + 1] == '"':
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            out.append('""')
+        elif c == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\":
+                    i += 2
+                    continue
+                if src[i] == '"' or src[i] == "\n":
+                    i += 1
+                    break
+                i += 1
+            out.append('""')
+        elif c == "'":
+            i += 1
+            while i < n:
+                if src[i] == "\\":
+                    i += 2
+                    continue
+                if src[i] == "'" or src[i] == "\n":
+                    i += 1
+                    break
+                i += 1
+            out.append("''")
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def judge_static(src):
     """对一份 pet.cs 源码做静态计数，返回 (metrics, gates9, gates10)"""
     clean = strip_cs(src)
     m = {}
+    m["cleanLen"] = len(clean)
     m["newSB"] = len(re.findall(r"new\s+SolidBrush\s*\(", clean))
     m["newPen"] = len(re.findall(r"new\s+Pen\s*\(", clean))
     m["usingDiscard"] = len(re.findall(r"using\s*\(\s*(?:SolidBrush|Pen)\s+\w+\s*=\s*new\s+", clean))
@@ -306,8 +351,11 @@ def judge_static(src):
     m["hasBrushPool"] = 1 if re.search(r"class\s+DaoBrushPool\b", clean) else 0
     m["hasGeoPool"] = 1 if re.search(r"class\s+DaoGeoPool\b", clean) else 0
     m["hasHotAny"] = 1 if any(re.search(r"\b" + fn + r"\s*\(", clean) for fn in HOT_FUNCS) else 0
-    g9 = (m["newSB"] == 0 and m["newPen"] == 0 and m["usingDiscard"] == 0 and m["hasBrushPool"] == 1)
-    g10 = (m["newGP"] == 0 and m["newFont"] == 0 and m["newCM"] == 0 and m["newIA"] == 0 and m["hasGeoPool"] == 1)
+    # 真实性闸：去掉注释/字符串后源码仍须像 pet.cs（含热路径方法名 + 足够体积），
+    # 否则「空壳类源 / 删光的退化源」会平凡满足「没有 new」→ 平凡解排除
+    m["isRealPet"] = 1 if (m["hasHotAny"] == 1 and m["cleanLen"] >= 20000) else 0
+    g9 = (m["isRealPet"] == 1 and m["newSB"] == 0 and m["newPen"] == 0 and m["usingDiscard"] == 0 and m["hasBrushPool"] == 1)
+    g10 = (m["isRealPet"] == 1 and m["newGP"] == 0 and m["newFont"] == 0 and m["newCM"] == 0 and m["newIA"] == 0 and m["hasGeoPool"] == 1)
     return m, g9, g10
 
 

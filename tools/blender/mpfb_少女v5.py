@@ -1,7 +1,7 @@
 # MPFB 专业资产版「青衫少女」v5：亚洲少女人体 + 专业皮肤/眼睛/眉睫/头发/交领长袍/白鞋 + 材质换色(淡青长发·浅青长裙·白腰带)
 import bpy, os, sys, math, addon_utils
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Quaternion
 bpy.ops.wm.read_factory_settings(use_empty=True)
 addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
@@ -14,10 +14,10 @@ os.makedirs(TEX, exist_ok=True)
 scene = bpy.context.scene
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 QUICK = "--quick" in argv
-HAIR = "faydaen_hair_1"
+HAIR = "elvs_daisy_hair"
 for i, a in enumerate(argv):
     if a == "--hair" and i + 1 < len(argv): HAIR = argv[i + 1]
-TAG = "q" if QUICK else HAIR
+TAG = ("q_" + HAIR) if QUICK else HAIR
 
 def A(*parts): return os.path.join(UD, *parts)
 
@@ -102,10 +102,10 @@ if ob_cloth is not None:
     recolor_material(ob_cloth.data.materials[0], recolor_cloth(src, "kimono_dao.png"))
 
 # 5b. 头发：任意发色 → 淡青渐变（暗部深青、亮部浅青）
-def recolor_hair(path, outname, dark=(0.08, 0.30, 0.38), light=(0.70, 0.93, 0.96)):
+def recolor_hair(path, outname, dark=(0.20, 0.52, 0.64), light=(0.72, 0.92, 0.96)):
     im, w, h, px = img_np(path); rgb = px[..., :3]
     L = np.clip(0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2], 0, 1)
-    L = np.clip((L - 0.08) / 0.72, 0, 1) ** 0.85
+    L = np.clip((L - 0.03) / 0.50, 0, 1) ** 0.6
     d = np.array(dark); l = np.array(light)
     px[..., :3] = d + (l - d) * L[..., None]
     return save_np(px, w, h, outname)
@@ -132,6 +132,29 @@ for o in bpy.data.objects:
     if o.type == 'MESH':
         print("OBJ", o.name, len(o.data.vertices), [m.name if m else None for m in o.data.materials])
 
+# ---------- 5.5 放松站姿：双臂从 A-pose 自然垂下 ----------
+def rot_world(pb, axis, angle):
+    rest = pb.bone.matrix_local.to_3x3().to_quaternion()
+    q = Quaternion((0.0, 1.0, 0.0), angle)
+    pb.rotation_mode = 'QUATERNION'
+    pb.rotation_quaternion = rest.inverted() @ q @ rest
+
+def rot_world_axes(pb, ops):
+    rest = pb.bone.matrix_local.to_3x3().to_quaternion()
+    q = Quaternion((1.0, 0.0, 0.0), 0.0)
+    for axis, ang in ops:
+        q = Quaternion(axis, ang) @ q
+    pb.rotation_mode = 'QUATERNION'
+    pb.rotation_quaternion = rest.inverted() @ q @ rest
+
+try:
+    for side, sgn in ((".L", 1.0), (".R", -1.0)):
+        # 先绕 Y 下放，再绕 Z 后收（A-pose 的手原本偏前，不后收会像端着手走路）
+        rot_world_axes(rig.pose.bones["upperarm01" + side], [((0.0, 1.0, 0.0), sgn * 0.64), ((1.0, 0.0, 0.0), 0.30)])
+        rot_world_axes(rig.pose.bones["lowerarm01" + side], [((0.0, 1.0, 0.0), sgn * 0.06)])
+    print("POSE ok")
+except Exception as e:
+    print("POSE_ERR", repr(e))
 # ---------- 6. 场景与渲染 ----------
 world = bpy.data.worlds.new("W"); scene.world = world; world.use_nodes = True
 bg = world.node_tree.nodes.get("Background"); bg.inputs[0].default_value = (0.70, 0.74, 0.79, 1); bg.inputs[1].default_value = 0.35
@@ -161,9 +184,33 @@ scene.render.resolution_x = 640; scene.render.resolution_y = 960
 try: scene.view_settings.look = 'AgX - Medium High Contrast'
 except Exception as e: print("LOOK_SKIP", e)
 
-look_from((0, -4.2, 1.0)); scene.render.filepath = os.path.join(OUT, f"{TAG}_front.png"); bpy.ops.render.render(write_still=True)
-cam_data.lens = 110; look_from((0.42, -1.9, 1.58), target=(0, 0, 1.535))
-scene.render.resolution_x = 720; scene.render.resolution_y = 720
-scene.render.filepath = os.path.join(OUT, f"{TAG}_face.png"); bpy.ops.render.render(write_still=True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "青衫少女_v5.blend"))
+if QUICK:
+    look_from((0, -4.2, 1.0)); scene.render.filepath = os.path.join(OUT, f"{TAG}_front.png"); bpy.ops.render.render(write_still=True)
+    look_from((4.2, 0, 1.0)); scene.render.filepath = os.path.join(OUT, f'{TAG}_side.png'); bpy.ops.render.render(write_still=True)
+    cam_data.lens = 110; look_from((0.42, -1.9, 1.58), target=(0, 0, 1.535))
+    scene.render.resolution_x = 720; scene.render.resolution_y = 720
+    scene.render.filepath = os.path.join(OUT, f"{TAG}_face.png"); bpy.ops.render.render(write_still=True)
+else:
+    scene.cycles.samples = 24
+    for tag, loc in (("front", (0, -4.2, 1.0)), ("34", (2.7, -3.2, 1.2)), ("side", (4.2, 0, 1.0)), ("back", (0, 4.2, 1.0))):
+        look_from(loc); scene.render.resolution_x = 640; scene.render.resolution_y = 960
+        scene.render.filepath = os.path.join(OUT, f"v5_{tag}.png"); bpy.ops.render.render(write_still=True)
+    cam_data.lens = 115; look_from((0.42, -1.9, 1.58), target=(0, 0, 1.535))
+    scene.render.resolution_x = 720; scene.render.resolution_y = 720
+    scene.render.filepath = os.path.join(OUT, "v5_face.png"); bpy.ops.render.render(write_still=True)
+    # 导出游戏用 GLB（仅角色 + 骨架）
+    try:
+        bpy.ops.object.select_all(action='DESELECT')
+        rig.select_set(True)
+        for ch in rig.children:
+            ch.select_set(True)
+        bpy.context.view_layer.objects.active = rig
+        glb = os.path.join(OUT, "青衫少女_mpfb.glb")
+        bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True)
+        print("GLB", os.path.exists(glb), round(os.path.getsize(glb) / 1024) if os.path.exists(glb) else 0, "KB")
+    except Exception as e:
+        print("GLB_ERR", repr(e))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "青衫少女_v5.blend"))
 print("DONE_MPFB_V5")
+
+

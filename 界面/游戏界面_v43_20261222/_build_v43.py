@@ -253,7 +253,7 @@ LIVE_JS = r'''
         if (mock.temp != null) temp = mock.temp;
         if (mock.wind != null) wind = mock.wind;
         if (mock.weather != null) code = null;
-        if (mock.enabled != null) enabled = !!mock.enabled;
+        enabled = (mock.enabled != null) ? !!mock.enabled : true;   // 模拟场景默认开启同步
         online = false; src = 'mock';
       }
       sunriseStr = hhmm(sunrise); sunsetStr = hhmm(sunset);

@@ -13,10 +13,10 @@ def M(name, rgb, rough=0.6, metal=0.0):
     b.inputs["Base Color"].default_value = (*rgb, 1)
     b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
     return m
-MAT_STONE = M("石台基", (0.56, 0.57, 0.54), 0.85)
+MAT_STONE = M("石台基", (0.42, 0.43, 0.41), 0.85)
 MAT_RED = M("朱漆", (0.34, 0.05, 0.04), 0.38)
 MAT_TEAL = M("青绿彩画", (0.05, 0.27, 0.28), 0.45)
-MAT_TILE = M("黛瓦", (0.09, 0.13, 0.17), 0.42)
+MAT_TILE = M("黛瓦", (0.05, 0.08, 0.12), 0.48)
 MAT_RIDGE = M("屋脊", (0.07, 0.10, 0.13), 0.40)
 MAT_GOLD = M("宝顶金", (0.78, 0.55, 0.18), 0.28, 0.85)
 MAT_GROUND = M("地面", (0.47, 0.55, 0.44), 0.9)
@@ -39,7 +39,7 @@ def sph(name, loc, r, mat, scale=(1, 1, 1)):
 
 # ---------- 台基与台阶 ----------
 box("台基", (0, 0, 0.14), (4.9, 4.9, 0.28), MAT_STONE)
-box("台基压边", (0, 0, 0.29), (5.04, 5.04, 0.06), M("压边石", (0.68, 0.68, 0.64), 0.8))
+box("台基压边", (0, 0, 0.29), (5.04, 5.04, 0.06), M("压边石", (0.54, 0.54, 0.51), 0.8))
 for k in range(3):
     box(f"台阶{k}", (0, -2.45 - 0.17 - 0.33 * k, 0.235 - 0.087 * k), (1.9, 0.36, 0.09 * (3 - k) + 0.0), MAT_STONE)
 
@@ -170,6 +170,17 @@ for sx in (1, -1):
         pts += [(corner_pt(sx, sy, 1.0, extra_out=1.10, extra_z=0.10), 0.05), (corner_pt(sx, sy, 1.0, extra_out=1.17, extra_z=0.24), 0.024)]
         branches.append((pts, None))
 tube_join("垂脊", branches, MAT_RIDGE)
+
+# ---------- 筒瓦垄（沿屋坡等距放样的细管，共 4 面 × 9 垄） ----------
+rib_branches = []
+for side in range(4):
+    for k in range(2, N - 1, 2):
+        pts = []
+        for t in (0.035, 0.12, 0.24, 0.38, 0.52, 0.66, 0.80, 0.92, 0.985):
+            p = ring_pt(side, k, t)
+            pts.append(((p.x, p.y, p.z + 0.018), 0.036))
+        rib_branches.append((pts, None))
+tube_join("筒瓦垄", rib_branches, MAT_TILE, seg=7, sub=3)
 
 # ---------- 宝顶（须弥座 + 葫芦珠 + 尖刹） ----------
 ZT = Z_EAVE + H + 0.02

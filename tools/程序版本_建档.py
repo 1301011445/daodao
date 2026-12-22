@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
+# 程序版本：v0.2 | 2026-12-22 | 加防覆盖闸：记录已存在时拒绝重跑（除非 --force，且先备份）；2026-12-22 曾把 49 条记录覆盖成 24 条 v0.1 基线
 """给常驻程序建立版本头 + 版本记录（一次性建档，之后由 程序版本检查.py 管）"""
-import io, os, json, datetime
+import io, os, json, datetime, sys, shutil
 
 ROOT = r'F:\Daodao\tools'
 OUT_MD = os.path.join(ROOT, '程序版本记录.md')
@@ -58,6 +59,18 @@ def insert_header(path, ver, note):
     io.open(path, 'w', encoding='utf-8').write('\n'.join(lines))
     return True, '\n'.join(lines)
 
+
+if os.path.exists(OUT_JSON) and '--force' not in sys.argv:
+    try:
+        n = len(json.load(io.open(OUT_JSON, encoding='utf-8-sig')).get('程序', []))
+    except Exception:
+        n = 0
+    print('[拒绝] 程序版本记录.json 已存在（%d 条）。建档是一次性脚本，重跑会把已有版本记录清成 v0.1 基线；日常改动用 程序版本检查.py --bump。确需重建请加 --force（会先备份）。' % n)
+    sys.exit(1)
+if os.path.exists(OUT_JSON) and '--force' in sys.argv:
+    bp = OUT_JSON + '.bak_' + datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+    shutil.copy2(OUT_JSON, bp)
+    print('[备份]', bp)
 
 rec = {'说明': '常驻程序的版本档案：每改一次必须升版并填改动；一次性 _xxx 临时件不入档', '程序': []}
 md = ['# 道 · 程序版本记录', '',

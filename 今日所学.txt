@@ -1,7 +1,17 @@
-2026-12-21
-道 · 今天从 GitHub 学到的
-游戏|像素画风，简单操作的传统roguelike游戏（watabou/pixel-dungeon，⭐4014）
-游戏|这是一款像素艺术游戏引擎，专门做像素风格动作游戏。（isadorasophia/murder，⭐3373）
-游戏|把人脸变游戏角色，像素画、粘土动画、3D或玩具。（fofr/cog-face-to-many，⭐1364）
-[2026-12-21 更新轮] 自修：修 Git 合并冲突标记导致的 问题库.json + 四本台账损坏（Q-309 已解决）；复现日历补第35类+3天；程序版本记录同步4个 PASS。八项：说话√ 翻译√ 学习√（晨轮第7类二轮）图标√（icon_japan 四角 alpha=0）自更新× 语音× 走路× 表情×（需改 pet.cs/dao.html 重编 exe+APK+发两页，本轮未做，已记待优化）
-[2026-12-21 18:55 第1类十三轮] 学 GDI+ 几何/字体/矩阵对象复用：GraphicsPath.Reset()（清空 PathPoints/PathTypes、FillMode 回 Alternate）、Font 只读常驻、ColorMatrix.Matrix33 + ImageAttributes.SetColorMatrix 改矩阵复用；本机实测 32/368/424/144/40 B，热路径可复用 1928B/帧、白名单 616B/帧；新判据 tools\界面\几何对象复用判据.py 真跑 6 PASS/8 FAIL/1 SKIP FAIL（如实，本机 pet.cs 仍是十二轮前基线）；归档 84 类缺口 0；登记 Q-310；下一轮先落补丁再复验
+﻿2026-12-22
+
+道 · 今天从 GitHub 学到的
+
+游戏|像素画风，操作简单的经典Roguelike游戏（watabou/pixel-dungeon，⭐4015）
+
+游戏|这是一个像素艺术游戏引擎，用于制作像素风ECS游戏。（isadorasophia/murder，⭐3373）
+
+游戏|将人脸变成游戏角色、像素画、黏土动画、3D或玩具（fofr/cog-face-to-many，⭐1364）
+
+语音|MyShell.ai多语言高品质语音合成库，支持英语等六种语言。（myshell-ai/MeloTTS，⭐7751）
+
+语音|中文文本转语音引擎（hgneng/ekho，⭐1215）
+
+语音|Macropodus：全能中文NLP工具包（yongzhuo/Macropodus，⭐660）
+
+这个“freeCodeCamp”项目是个免费学习编程的好地方，看到它我明白了，学习编程可以不用花大钱。

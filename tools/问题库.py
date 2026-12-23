@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.5 | 2026-12-16 | close() 加复现≥8字门禁
+# 程序版本：v0.6 | 2026-12-23 | similar() 去数字后短串(<4字)不再做子串包含判定，防 Q-xxx 标题误认
 """问题库的统一入口（2026-11-18 建）
 
 所有脚本登记问题都走这里，好处只有一个：**同一个问题反复出现能被认出来**，
@@ -95,6 +95,10 @@ def similar(a, b):
         return False
     if a == b:
         return True
+    # 2026-12-23（第41类）：去数字后只剩「q」「v」这类 1–3 字短串时，禁止做子串包含判定，
+    # 否则标题为「Q-179」的旧条目会把任何以「Q-xxx」开头的新问题认成同一个（实测错记 Q-184）。
+    if len(a) < 4 or len(b) < 4:
+        return False
     if a in b or b in a:
         return True
     if difflib.SequenceMatcher(None, a, b).ratio() >= 0.72:

@@ -12,3 +12,6 @@
 歌词|第十五轮：《沧海一声笑》遥迢辙 /《甜蜜蜜》一七辙 /《涛声依旧》乜斜辙学习|第42类 语音档案参数边界：判据 语音档案判据.py 真跑 VOICEPROFILE|checks=8|pass=8|fail=0|PASS（音色池3声型、rate/pitch 在域、无自定义SSML、回退链、/tts 首字 76ms）
 能力|学习 90 / 语音 60 / 渲染 96 / 检查 90 / 纠错 85 / 动作 75 / 创作 85 / 形象 70 / 解决 72 / 版本 55
 歌词|第十六轮：《上海滩》由求辙 /《城里的月光》江阳辙 /《送别》言前辙
+
+学习|第43类 原子写与并发丢失更新：判据 tools\学习\原子写判据.py 真跑 ATOMICWRITE|checks=8|pass=8|fail=0|PASS（基线 3/8 FAIL：无 fsync/固定 .tmp/无 .bak/无锁，8进程×8次 register 0/64 落盘；改后 A8 64/64 丢0，无锁反例 8×25 期望200实得56 丢144、加锁 200 丢0）
+工具|问题库.py v0.6→v0.8：save() 唯一 tmp(pid)+flush+os.fsync+旧版 .bak+os.replace；新增 _StateLock（msvcrt.locking/fcntl.flock，%TEMP% 锁文件，可重入）；register/close 整段持锁；登记 Q-315（学习复现日历贪婪正则致 41/42 未计入）

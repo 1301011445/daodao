@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.6 | 2026-12-23 | similar() 去数字后短串(<4字)不再做子串包含判定，防 Q-xxx 标题误认
+# 程序版本：v0.8 | 2026-12-23 | 第43类原子写：唯一tmp+fsync+留.bak；register/close 读-改-写全程跨进程锁
 """问题库的统一入口（2026-11-18 建）
 
 所有脚本登记问题都走这里，好处只有一个：**同一个问题反复出现能被认出来**，
@@ -19,7 +19,7 @@
 - 还在开的同一个问题又登记 → 不新建，只记 `重复登记次数` +1。
 - 命令行：python 问题库.py  → 打印当前存量
 """
-import json, os, re, sys, datetime, difflib
+import json, os, re, sys, datetime, difflib, shutil, tempfile, time, hashlib, threading
 
 # 2026-11-29：电脑上仍是 F:\Daodao；云主机镜像里没有 F 盘，按脚本位置回落到仓库根，
 # 这样同一个入口在两端都能跑（此前云主机一调 register 就报 No such file）
@@ -41,10 +41,81 @@ def load():
     return d
 
 
+def _lock_path():
+    """锁文件放系统临时目录，按 ISSUES 绝对路径哈希命名：同一份库的所有进程抢同一把锁。"""
+    h = hashlib.md5(os.path.abspath(ISSUES).lower().encode('utf-8')).hexdigest()[:12]
+    return os.path.join(tempfile.gettempdir(), 'daowen_issues_%s.lock' % h)
+
+
+class _StateLock:
+    """跨进程独占锁（可重入）：msvcrt.locking / fcntl.flock 在锁文件首字节上轮询。
+    2026-12-23（第43类）：只锁 save() 末尾的 replace 不够 —— 两个进程各自先 load()
+    再各自 save()，后写者仍会把先写者的改动整份盖掉（lost update）。锁必须包住
+    「读 → 改 → 写」整段，所以加在 register()/close() 外层。"""
+    _local = threading.local()
+
+    def __enter__(self):
+        depth = getattr(_StateLock._local, 'depth', 0)
+        self._fh = None
+        if depth == 0:
+            fh = open(_lock_path(), 'a+b')
+            deadline = time.time() + 30.0
+            while True:
+                try:
+                    if os.name == 'nt':
+                        import msvcrt
+                        fh.seek(0)
+                        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.time() > deadline:
+                        fh.close()
+                        raise TimeoutError('问题库写锁等待超时 30s：%s' % _lock_path())
+                    time.sleep(0.02)
+            self._fh = fh
+            _StateLock._local.depth = 1
+        else:
+            _StateLock._local.depth = depth + 1
+        return self
+
+    def __exit__(self, *exc):
+        depth = getattr(_StateLock._local, 'depth', 1)
+        if depth <= 1:
+            _StateLock._local.depth = 0
+            fh = self._fh
+            if fh is not None:
+                try:
+                    if os.name == 'nt':
+                        import msvcrt
+                        fh.seek(0)
+                        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                finally:
+                    fh.close()
+        else:
+            _StateLock._local.depth = depth - 1
+        return False
+
+
 def save(d):
-    tmp = ISSUES + '.tmp'
+    """原子写：唯一临时文件（带 pid）→ flush + fsync 落盘 → 旧版留 .bak → os.replace。
+    2026-12-23（第43类）：固定 .tmp 名在多进程下会互抢（WinError 32），且没 fsync
+    时断电可能留下半截内容；换成每天 8 进程压测实测丢失 63/64 后按此改。"""
+    tmp = '%s.tmp.%d' % (ISSUES, os.getpid())
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    if os.path.exists(ISSUES):
+        try:
+            shutil.copy2(ISSUES, ISSUES + '.bak')
+        except OSError:
+            pass
     os.replace(tmp, ISSUES)
 
 
@@ -128,6 +199,12 @@ def similar(a, b):
 
 
 def register(title, 来源='', 严重度='P2', 说明='', key=''):
+    """登记一个问题；重复的走复发/重复登记，不新建。整段持跨进程锁，防并发丢更新。"""
+    with _StateLock():
+        return _register(title, 来源=来源, 严重度=严重度, 说明=说明, key=key)
+
+
+def _register(title, 来源='', 严重度='P2', 说明='', key=''):
     """登记一个问题；重复的走复发/重复登记，不新建。"""
     d = load()
     its = d['问题']
@@ -179,6 +256,12 @@ def register(title, 来源='', 严重度='P2', 说明='', key=''):
 
 
 def close(pid, note='', 复现='', force=False):
+    """关一个问题：整段持跨进程锁（读→改→写），防并发丢更新。"""
+    with _StateLock():
+        return _close(pid, note=note, 复现=复现, force=force)
+
+
+def _close(pid, note='', 复现='', force=False):
     # 2026-12-16：复现空着不许关（纠错体检实测 137 条已解决里只有 19 条带复现，14% ≪ 80%）。
     if not force and len((复现 or '').strip()) < 8:
         print('[拒绝关闭] %s 缺复现用例（≥8 字或一条可跑命令）；确无法复现请 force=True' % pid)

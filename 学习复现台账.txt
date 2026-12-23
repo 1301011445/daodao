@@ -3,3 +3,7 @@
 2026-12-20|第35类|F:\Daodao\tools\音频\口型判据检查.py|云主机+1天复现：heard.wav 6.02s TIMELINE frames=144 first_open=42ms hold=2-8 sil_jitter=0 → 4/5 PASS(P5 FAIL 峰4 vs 音节14)；sing.wav 21.38s hold=2-4 → 3/5(P4 FAIL -0.05档, P5 UNKN)
 2026-12-20|第1类|F:\Daodao\tools\界面\笔刷缓存判据.py|云主机首跑：十一轮 pet.cs BRUSHPOOL checks=11 pass=3 fail=6 skip=2 FAIL(newSB=74 newPen=49 discard=123)；十二轮补丁 checks=11 pass=9 fail=0 skip=2 SKIP(newSB=0 newPen=0 discard=0 poolSB=74 poolPen=49 slots 74/74 49/49 elim=99.67%)；口径无漂移
 2026-12-21|第35类|F:\Daodao\tools\语音\口型同步判据.py|本地+3天复现：口型四判据真跑 同步 6/6 PASS(fps30 frame33.33ms push33ms watchdog180ms)、平滑 8/8 PASS(a90=128ms r90=215ms)、包络 6/6 PASS、帧率 5/5 PASS → 38/38 与 12-18 结论一致
+2026-12-23|第37类|F:\Daodao\tools\音频\段间电平阶梯.py|补做（+21天，到期 12-20，Q-315 解析漏计后补）：--selftest A 平线 S4差 0.00 → S4=False；B 前低6dB S4差 6.31 → S4=True → selftest PASS
+2026-12-23|第38类|F:\Daodao\tools\语音\语音体检.py|补做（+21天，到期 12-22）：首跑 VSPEECH|n=6|pass=5|fail=1|FAIL（V1 首字节 211ms >150）；复跑 V1 3ms PASS 但 V4 缓存复用 0.76 >0.70 FAIL（首跑已缓存致口径失真）
+2026-12-23|第39类|F:\Daodao\tools\界面\帧调度判据.py|补做（+21天，到期 12-22）：FRAME_SCHED|n=7|pass=7|fail=0|PASS（avg 15.6ms p95 22.0ms max 22.1ms paint p95 1.9ms interval 16.0 ver 252）
+2026-12-23|第40类|F:\Daodao\tools\语音\运行时自还判据.py|+1天复现：VOICERUNTIME|checks=7|pass=7|fail=0|PASS|restored=1|idem=0

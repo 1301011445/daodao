@@ -1,9 +1,15 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.2 | 2026-12-21 | 同步文件改动日期（排除 道_LLM_Wiki raw 副本）
+# 程序版本：v0.3 | 2026-12-23 | 第43类原子写推广：归档清单.json/学习总纲.md 改写走 tools\原子写.py（唯一tmp+fsync+.bak+os.replace）
 """学习归档：把散在各文件夹的「第 N 类」学习文档、脚本、判据收成一份索引，
 并自检缺口（来源少于 2 条、没有脚本、没写"没做的"）。每天定时跑一次。
 """
 import json, os, re, sys, time
+
+# 2026-12-23 第43类推广：写 归档清单.json / 学习总纲.md 走 tools\原子写.py（唯一tmp+fsync+.bak+os.replace）
+_TOOLS = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
+import 原子写
 
 def _find_root(start):
     """从脚本所在目录往上找项目根：认「道.exe」或任意 乐谱学习_第N类*.md。
@@ -71,10 +77,9 @@ def main():
             problems.append('第%d类 没有判据表（学完不能只剩感想）' % it['id'])
         if not it['scripts']:
             problems.append('第%d类 所在目录没有脚本（只抄笔记不算学过）' % it['id'])
-    json.dump(dict(generated=time.strftime('%Y-%m-%d %H:%M:%S'), count=len(items),
-                   items=items, problems=problems),
-              open(os.path.join(OUT, '归档清单.json'), 'w', encoding='utf-8'),
-              ensure_ascii=False, indent=1)
+    原子写.write_json(os.path.join(OUT, '归档清单.json'),
+                   dict(generated=time.strftime('%Y-%m-%d %H:%M:%S'), count=len(items),
+                        items=items, problems=problems), indent=1)
 
     md = ['# 乐谱学习总纲（自动生成，勿手改）', '',
           '> 生成时间：%s　共生 %d 类' % (time.strftime('%Y-%m-%d %H:%M'), len(items)), '',
@@ -90,7 +95,7 @@ def main():
     for it in items:
         md.append('**第 %d 类**' % it['id'])
         md += ['- ' + u for u in it['urls']]
-    open(os.path.join(OUT, '学习总纲.md'), 'w', encoding='utf-8').write('\n'.join(md) + '\n')
+    原子写.write_text(os.path.join(OUT, '学习总纲.md'), '\n'.join(md) + '\n')
 
     print('归档 %d 类，缺口 %d 处' % (len(items), len(problems)))
     for it in items:

@@ -15,3 +15,6 @@
 
 学习|第43类 原子写与并发丢失更新：判据 tools\学习\原子写判据.py 真跑 ATOMICWRITE|checks=8|pass=8|fail=0|PASS（基线 3/8 FAIL：无 fsync/固定 .tmp/无 .bak/无锁，8进程×8次 register 0/64 落盘；改后 A8 64/64 丢0，无锁反例 8×25 期望200实得56 丢144、加锁 200 丢0）
 工具|问题库.py v0.6→v0.8：save() 唯一 tmp(pid)+flush+os.fsync+旧版 .bak+os.replace；新增 _StateLock（msvcrt.locking/fcntl.flock，%TEMP% 锁文件，可重入）；register/close 整段持锁；登记 Q-315（学习复现日历贪婪正则致 41/42 未计入）
+优化|Q-315 修复：学习复现日历.py v0.6→v0.7 改逐行解析认出35类（原16类）+R4锚点改任一轮学习日；补第37-40类复现记录（37 PASS、38 FAIL→Q-316、39 7/7 PASS、40 7/7 PASS）→ 复跑 R1-R4 0 FAIL
+工具|原子写推广：新建 tools\原子写.py v1.0（write_text/write_json/state_lock）；归档.py v0.2→v0.3、程序版本检查.py save/bump 改走它；原子写判据 v1.0→v1.1 A1-A12 真跑 ATOMICWRITE|checks=12|pass=12|fail=0|PASS
+问题|关闭 Q-315；新登记 Q-316（语音体检 V4 缓存复用比值口径失真 + V1 首字节 211ms 偶发超阈）

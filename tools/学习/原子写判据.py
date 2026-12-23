@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-23 | 第43类 原子写与并发丢失更新 判据（静态 4 条 + 实测 4 条）
+# 程序版本：v1.1 | 2026-12-23 | 第43类 原子写与并发丢失更新 判据（静态 6 条 + 实测 6 条；v1.1 增 A9-A12 推广校验）
 """原子写判据（第43类：原子写与并发丢失更新）
 
 学的是：磁盘直写不是原子的（断电会写一半），tmp+fsync+os.replace 才不怕半截文件；
 但 os.replace 只保证「读者看到完整旧版或完整新版」，不保证「读-改-写」整段事务原子，
 两个进程各读旧版再各自替换 → 后写者把先写者悄悄盖掉（lost update），必须整段持锁。
 
-判据（A1–A8，全部能用脚本复跑）：
+判据（A1–A12，全部能用脚本复跑）：
   A1 save() 原子替换：os.replace 存在，且在其之前有 os.fsync（顺序要对）
   A2 临时文件名唯一：含 getpid / uuid / tempfile 之一（固定 .tmp 并发会互抢）
   A3 写前留上一版：replace 之前把旧文件 copy 成 .bak
@@ -15,14 +15,22 @@
   A6 原子写·断电安全：replace 前中断 ×10 → 旧版完整 10/10；正常完成 ×10 → 新版完整 10/10
   A7 反例对照·无锁并发：8 进程×25 次读改写（tmp+replace 无锁）→ 丢更新 >0（证明 replace≠事务）
   A8 问题库.py 真并发：8 进程×8 次 register() → 临时副本里 64 条新建全在，丢 0 条
+  A9 归档.py 走共享原子写 tools\\原子写.py：write_json + write_text，无裸 json.dump
+  A10 程序版本检查.py：save() 走 write_json、bump 写源码走 write_text
+  A11 原子写.py 实测：write_json 两连写 → 新版生效 + .bak 是上一版 + 无 .tmp 残留
+  A12 原子写.state_lock 真并发：8 进程×25 次「锁内读改写」→ 200/200 丢 0
 
 用法：python -X utf8 F:\\Daodao\\tools\\学习\\原子写判据.py
-输出：ATOMICWRITE|checks=8|pass=N|fail=M|PASS/FAIL|...
+输出：ATOMICWRITE|checks=12|pass=N|fail=M|PASS/FAIL|...
 """
-import json, os, re, sys, time, shutil, tempfile, subprocess
+import json, os, re, sys, time, shutil, tempfile, subprocess, importlib.util
 
 ROOT = r'F:\Daodao' if os.path.isdir(r'F:\Daodao') else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LIB = os.environ.get('DAO_ISSUE_LIB') or os.path.join(ROOT, 'tools', '问题库.py')
+TOOLS = os.path.join(ROOT, 'tools')
+LIB = os.environ.get('DAO_ISSUE_LIB') or os.path.join(TOOLS, '问题库.py')
+ATOMIC_LIB = os.path.join(TOOLS, '原子写.py')
+ARCHIVE_LIB = os.path.join(TOOLS, '音乐', '学习归档', '归档.py')
+VERCHK_LIB = os.path.join(TOOLS, '程序版本检查.py')
 PY = sys.executable
 N_PROC = 8
 N_LOOP = 25
@@ -86,6 +94,31 @@ def static_checks():
     add('A4', '读-改-写事务持锁（跨进程锁 + register/close 整段 with）',
         has_lock and wrap_reg and wrap_cls,
         '锁原语=%s register=%s close=%s' % (has_lock, wrap_reg, wrap_cls))
+
+    # A9 归档.py 改走共享原子写（v1.1 推广）
+    try:
+        arc = strip_noise(open(ARCHIVE_LIB, encoding='utf-8').read())
+    except OSError as e:
+        arc = ''
+        print('读不到 %s：%s' % (ARCHIVE_LIB, e))
+    ok9 = ('import 原子写' in arc and '原子写.write_json(' in arc and '原子写.write_text(' in arc
+           and 'json.dump(' not in arc)
+    add('A9', '归档.py 走共享原子写（write_json+write_text，无裸 json.dump）', ok9,
+        'import=%s wj=%s wt=%s 裸dump=%s' % ('import 原子写' in arc, '原子写.write_json(' in arc,
+                                           '原子写.write_text(' in arc, 'json.dump(' in arc))
+
+    # A10 程序版本检查.py：save() 走 write_json，bump() 写源码走 write_text
+    try:
+        vc_raw = open(VERCHK_LIB, encoding='utf-8').read()
+    except OSError as e:
+        vc_raw = ''
+        print('读不到 %s：%s' % (VERCHK_LIB, e))
+    vc_save = strip_noise(func_src(vc_raw, 'save'))
+    vc_bump = strip_noise(func_src(vc_raw, 'bump'))
+    ok10 = ('原子写.write_json(' in vc_save and '原子写.write_text(' in vc_bump
+            and 'import 原子写' in strip_noise(vc_raw))
+    add('A10', '程序版本检查.py：save()→write_json、bump() 写源码→write_text', ok10,
+        'save_wj=%s bump_wt=%s' % ('原子写.write_json(' in vc_save, '原子写.write_text(' in vc_bump))
 
 
 # ---------------- 实测：崩溃模拟 ----------------
@@ -205,6 +238,21 @@ for i in range(m):
         sys.stderr.write("reg err: %s\n" % e)
 '''
 
+WORKER_ATOMIC_RMW = r'''
+import importlib.util, json, sys
+tools, p, idx, m = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+spec = importlib.util.spec_from_file_location("aw", tools + "\\原子写.py")
+aw = importlib.util.module_from_spec(spec); spec.loader.exec_module(aw)
+for i in range(m):
+    with aw.state_lock(p):
+        try:
+            d = json.load(open(p, encoding="utf-8"))
+        except Exception:
+            d = {"n": 0}
+        d["n"] = int(d.get("n", 0)) + 1
+        aw.write_json(p, d, indent=1)
+'''
+
 # 64 个互不相同的 4 字标题（《千字文》每 4 字切一段）：norm 去数字后仍两两不同，
 # 不会因为「标题去数字后一样」被 similar() 当成同一个问题合并掉。
 _QZW = ("天地玄黄宇宙洪荒日月盈昃辰宿列张寒来暑往秋收冬藏闰余成岁律吕调阳云腾致雨露结为霜"
@@ -263,6 +311,44 @@ def concurrency_tests(tmpdir):
         n == expect3, 'expect=%d got=%d lost=%s' % (expect3, n, (expect3 - n) if n >= 0 else '?'))
 
 
+def helper_tests(tmpdir):
+    """A11/A12：共享模块 tools\\原子写.py 的实测（不是看源码，是真写/真并发）。"""
+    spec = importlib.util.spec_from_file_location('aw_lib', ATOMIC_LIB)
+    aw = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aw)
+
+    # A11 write_json 两连写：新版生效 + .bak 是上一版 + 没有 .tmp 残留
+    d1 = os.path.join(tmpdir, 'helper')
+    os.makedirs(d1, exist_ok=True)
+    p = os.path.join(d1, 'h.json')
+    aw.write_json(p, {'v': 1})
+    aw.write_json(p, {'v': 2})
+    try:
+        cur = json.load(open(p, encoding='utf-8')).get('v')
+        bak = json.load(open(p + '.bak', encoding='utf-8')).get('v')
+    except Exception as e:
+        cur, bak = None, None
+        print('  读回失败：%s' % e)
+    left = [f for f in os.listdir(d1) if '.tmp.' in f]
+    add('A11', '原子写.write_json：新版生效 + .bak 留上一版 + 无 .tmp 残留',
+        cur == 2 and bak == 1 and not left, 'cur=%s bak=%s tmp_left=%d' % (cur, bak, len(left)))
+
+    # A12 state_lock 真并发：8 进程×25 次「锁内 load→+1→write_json」→ 200/200
+    w = os.path.join(tmpdir, 'w_aw.py')
+    open(w, 'w', encoding='utf-8').write(WORKER_ATOMIC_RMW)
+    p2 = os.path.join(tmpdir, 'counter_aw.json')
+    aw.write_json(p2, {'n': 0}, backup=False)
+    _run_parallel(w, [[TOOLS, p2, str(k), str(N_LOOP)] for k in range(N_PROC)])
+    try:
+        got = json.load(open(p2, encoding='utf-8'))['n']
+    except Exception as e:
+        got = -1
+        print('  读回失败：%s' % e)
+    expect = N_PROC * N_LOOP
+    add('A12', '原子写.state_lock 真并发：8 进程×25 次读改写 丢 0',
+        got == expect, 'expect=%d got=%d lost=%s' % (expect, got, (expect - got) if got >= 0 else '?'))
+
+
 def main():
     print('== 第43类 原子写与并发丢失更新 判据 ==')
     print('库文件：%s' % LIB)
@@ -271,6 +357,7 @@ def main():
     try:
         crash_tests(tmpdir)
         concurrency_tests(tmpdir)
+        helper_tests(tmpdir)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
     p = sum(1 for _, _, ok, _ in _results if ok)

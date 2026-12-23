@@ -17,13 +17,24 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 JSONP = os.path.join(ROOT, '程序版本记录.json')
 HDR = re.compile(r'^# 程序版本：v(\d+)\.(\d+) \| (\d{4}-\d{2}-\d{2}) \| (.*)$')
 
+# 2026-12-23 第43类推广：记录 JSON 与升版后的源码都走 tools\原子写.py（唯一tmp+fsync+.bak+os.replace）
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+try:
+    import 原子写
+except Exception:            # 极端情况（单独拷走脚本）回落直写
+    原子写 = None
+
 
 def load():
     return json.load(io.open(JSONP, encoding='utf-8'))
 
 
 def save(d):
-    io.open(JSONP, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=1))
+    if 原子写 is not None:
+        原子写.write_json(JSONP, d, indent=1)
+    else:
+        io.open(JSONP, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=1))
 
 
 def read_text(p):
@@ -52,7 +63,11 @@ def bump(name, note):
             lines[idx] = newline
         else:
             lines.insert(0, newline)
-        io.open(path, 'w', encoding='utf-8' if path.lower().endswith('.py') else 'utf-8-sig').write('\n'.join(lines))
+        _enc = 'utf-8' if path.lower().endswith('.py') else 'utf-8-sig'
+        if 原子写 is not None:
+            原子写.write_text(path, '\n'.join(lines), encoding=_enc, backup=False)
+        else:
+            io.open(path, 'w', encoding=_enc).write('\n'.join(lines))
         item.update({'版本': newver, '日期': datetime.date.today().isoformat(), '改动': note})
         save(d)
         print('BUMP %s：%s -> %s | %s' % (name, old, newver, note))

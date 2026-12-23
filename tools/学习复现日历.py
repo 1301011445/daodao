@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.6 | 2026-12-21 | 同步版本头 v0.5（路径回落+R3 前缀映射）到程序版本记录
+# 程序版本：v0.7 | 2026-12-23 | 修Q-315：parse_ledger改按行解析认出35类(原16类)+R4锚点改为任一轮学习日；补第37-40类复现记录 R1-R4 0 FAIL
 """学习复现日历：按 1/3/7/21 天把学过的类别排进复现日，并核对有没有真复现过
 
 数据来源：
@@ -20,15 +20,31 @@ RECORD = os.path.join(_ROOT, "学习复现台账.txt")
 TODAY = datetime.date.today()
 OFFSETS = [1, 3, 7, 21]
 
-def parse_ledger():
+def parse_ledger_dates():
+    r"""按行解析：行首是日期（[2026-..]、2026-.. 或【2026-..】），取该行第一个「第N类」。
+    返回 {类别: 该类的全部学习/复现轮日期集合}。
+    2026-12-23 修 Q-315：原正则 `[^\n]*第(\d+)类` 是贪婪匹配，台账行尾「下一轮 第1类十五轮」
+    会把第41/42/43类全记成第1类（只认出 16 类）；`[^\]]*` 还允许跨行读到别的行的类号。
+    改为逐行解析后认出 35 类（1-11 / 14-19 / 22-26 / 31-43）。
+    """
     text = open(LEDGER, encoding="utf-8").read()
-    first = {}
-    for m in re.finditer(r"\[(\d{4}-\d{2}-\d{2})[^\]]*\][^\n]*第(\d+)类", text):
-        d = datetime.date.fromisoformat(m.group(1))
-        n = int(m.group(2))
-        if n not in first or d < first[n]:
-            first[n] = d
-    return first
+    all_dates = {}
+    for ln in text.split("\n"):
+        md = re.match(r"\s*[\[【]?(20\d\d-\d\d-\d\d)", ln)
+        if not md:
+            continue
+        m = re.search(r"第(\d+)类", ln)
+        if not m:
+            continue
+        d = datetime.date.fromisoformat(md.group(1))
+        n = int(m.group(1))
+        all_dates.setdefault(n, set()).add(d)
+    return all_dates
+
+def parse_ledger():
+    """每类首次学习日期 = 该类全部日期里最早的一天。"""
+    all_dates = parse_ledger_dates()
+    return {n: min(ds) for n, ds in all_dates.items() if ds}
 
 def parse_record():
     rows = []
@@ -48,6 +64,7 @@ def parse_record():
 
 def main():
     first = parse_ledger()
+    all_dates = parse_ledger_dates()
     recs = parse_record()
     print("已学类别 %d 个：%s" % (len(first), ",".join(str(k) for k in sorted(first))))
     fails = 0
@@ -111,15 +128,22 @@ def main():
     # R4
     # 2026-11-28 修口径：原来写的是「间隔必须正好落在 1/3/7/21」，于是补做（晚 1 天）
     # 被判成越界（17 条里有 8 条假 FAIL）。真实规矩是「不许提前、最多晚 3 天补做」。
+    # 2026-12-23 修口径（随 Q-315）：锚点从「该类首次学习日」改为「该类任一轮学习日」。
+    # 第1类学过十四轮、第35类八轮，复现记录（如 12-20 第1类）锚的是最近一轮而不是首轮 11-22；
+    # 只认首轮会把真实复现判成越界（+28 天）。
     early = []
     for r in recs:
-        d0 = first.get(r[1])
-        if not d0:
+        ds = all_dates.get(r[1])
+        if not ds:
             continue
-        days = (r[0] - d0).days
-        ok = days >= 1 and any(off <= days <= off + 3 for off in OFFSETS)
+        ok = False
+        for d0 in ds:
+            days = (r[0] - d0).days
+            if days >= 1 and any(off <= days <= off + 3 for off in OFFSETS):
+                ok = True
+                break
         if not ok:
-            early.append((r, days))
+            early.append((r, None))
     print(("PASS" if not early else "FAIL") + " | R4 复现落在 1/3/7/21 天 | 越界 %d" % len(early))
     if early:
         fails += 1

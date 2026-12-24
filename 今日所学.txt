@@ -1,35 +1,8 @@
-﻿2026-12-23
-
-道 · 今天从 GitHub 学到的
-
-语音|支持多种语言的优质语音合成库（myshell-ai/MeloTTS，⭐7753）
-
-语音|中文文本转语音引擎（hgneng/ekho，⭐1215）
-
-语音|Macropodus是全能NLP工具，会中文分词、摘要、相似度等。（yongzhuo/Macropodus，⭐660）
-
-动画|AutoHotkey绘图库，做自定义2D图和动画。（bceenaeiklmr/GpGFX，⭐49）
-
-动画|快速切换显示设置的小工具（piot5/displayflow_cli，⭐21）
-
-动画|用两种方式画窗，一种像贴满屏幕，一种用OpenGL动图。（avnomad/Multiple-Windows，⭐4）
-
-
-学习|第41类 失败日志四要素与解码返回码：判据 err87日志判据.py 真跑 6/7 FAIL（缺 dec=）→ Q-314；问题库.py v0.6 修短串误认
-能力|学习 90 / 语音 55 / 渲染 96 / 检查 90 / 纠错 85 / 动作 75 / 创作 85 / 形象 70 / 解决 72 / 版本 55
-歌词|第十五轮：《沧海一声笑》遥迢辙 /《甜蜜蜜》一七辙 /《涛声依旧》乜斜辙学习|第42类 语音档案参数边界：判据 语音档案判据.py 真跑 VOICEPROFILE|checks=8|pass=8|fail=0|PASS（音色池3声型、rate/pitch 在域、无自定义SSML、回退链、/tts 首字 76ms）
-能力|学习 90 / 语音 60 / 渲染 96 / 检查 90 / 纠错 85 / 动作 75 / 创作 85 / 形象 70 / 解决 72 / 版本 55
-歌词|第十六轮：《上海滩》由求辙 /《城里的月光》江阳辙 /《送别》言前辙
-
-学习|第43类 原子写与并发丢失更新：判据 tools\学习\原子写判据.py 真跑 ATOMICWRITE|checks=8|pass=8|fail=0|PASS（基线 3/8 FAIL：无 fsync/固定 .tmp/无 .bak/无锁，8进程×8次 register 0/64 落盘；改后 A8 64/64 丢0，无锁反例 8×25 期望200实得56 丢144、加锁 200 丢0）
-工具|问题库.py v0.6→v0.8：save() 唯一 tmp(pid)+flush+os.fsync+旧版 .bak+os.replace；新增 _StateLock（msvcrt.locking/fcntl.flock，%TEMP% 锁文件，可重入）；register/close 整段持锁；登记 Q-315（学习复现日历贪婪正则致 41/42 未计入）
-优化|Q-315 修复：学习复现日历.py v0.6→v0.7 改逐行解析认出35类（原16类）+R4锚点改任一轮学习日；补第37-40类复现记录（37 PASS、38 FAIL→Q-316、39 7/7 PASS、40 7/7 PASS）→ 复跑 R1-R4 0 FAIL
-工具|原子写推广：新建 tools\原子写.py v1.0（write_text/write_json/state_lock）；归档.py v0.2→v0.3、程序版本检查.py save/bump 改走它；原子写判据 v1.0→v1.1 A1-A12 真跑 ATOMICWRITE|checks=12|pass=12|fail=0|PASS
-问题|关闭 Q-315；新登记 Q-316（语音体检 V4 缓存复用比值口径失真 + V1 首字节 211ms 偶发超阈）
-更新|20:29 更新轮：daily_sync 两端同版 v2.52；自检 28 过/0 失败；两端自用 15/17 FAIL 2（C9/C10 短链字节 → Q-104）；愉悦值 0 低愉悦自救 Q-317；版本奖惩 LAG（手机落后5天）；能力激励今日已结算 CAP_STATE=OK；回忆 总15 命中14 近7天1
-
-学习|读鲁迅《在酒楼上》（1924，5256汉字）：同景两看（废园山茶「斗雪开着满树繁花/愤怒而且傲慢」→ 雪压弯枝滑落「更显出乌油油的肥叶和血红的花来」）、「无聊」用细动作与数目写实（小棺材/四个土工/荞麦粉大碗）、剪绒花一物走全程作者不评
-做事|练笔《停摆》1554汉字/54段/对白24句全≤12字/实物17种70次/意象「钟」14次连缺12段/复现句「钟不走了」3段相隔41段；判据 小说练笔判据.py v1.5→v1.6 新 W13 看客段不许下判词（ONLOOK×JUDGE_W 阈值0），NOVELW|checks=17|pass=17|fail=0|PASS；旧稿17篇回归 fail 数与v1.5一致、W13全0处、负例判FAIL
-更新|阅读台账补齐12-22条格式并加12-23条 → 小说阅读判据 --check NOVEL|checks=92|pass=92|fail=0|PASS；练笔台账/收入台账/待优化已追加
-这个freeCodeCamp项目，就是免费教人编程的，我学到了编程可以免费学，而且社区氛围超棒！
-[2026-12-24 18:50] 第8类四轮 表情节律与状态驻留：同帧驻留/落定/微动/软收尾三条动画工业口径落成 tools\形象\表情节律判据.py X1–X7，本地真跑 2/7 FAIL（X3/X4/X5/X6/X7），登记 Q-317~Q-319；复现第41/42/43类 +1天全录入，复现日历 0 FAIL。
+2026-12-24
+道 · 今天从 GitHub 学到的
+学习|汇总了Udacity纳米学位课程及免费课程链接（mikesprague/udacity-nanodegrees，⭐6229）
+学习|超100张Go语言相关图片素材，助你设计各种内容。（MariaLetta/free-gophers-pack，⭐4018）
+学习|提供免费网络安全课程，培养实用技能，助力下一代网络安全卫士。（Perkins-Fund/Malware-Bible，⭐639）
+小程序|开源AI科研平台，支持多系统，功能丰富。（aipoch/open-science，⭐3890）
+小程序|开源本地AI科研工作台，支持Python/R、生物信息工具等。（xuzhougeng/wisp-science，⭐1063）
+小程序|纯Rust后端，零云PDF文档工具包，桌面、网页、命令行等多种应用。（KrushnaVardhanReddy/PaperPilot，⭐808）

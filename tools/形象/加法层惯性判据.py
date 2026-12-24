@@ -1,4 +1,4 @@
-# 程序版本：v1.0 | 2026-12-04 | 第8类三轮·加法层惯性化判据（手臂层二阶弹簧 + 误差重置）
+# 程序版本：v1.1 | 2026-12-24 | 第8类三轮·加法层惯性化判据（手臂层二阶弹簧 + 误差重置）
 # 用法：E:\Python313\python.exe -X utf8 F:\Daodao\tools\形象\加法层惯性判据.py
 # 依据（3 源）：
 #   Epic Games 官方文档 · Spring Controller（Spring Stiffness / Spring Damping / Error Reset Thresh）
@@ -65,18 +65,35 @@ def main():
     fails = []
 
     # C1 手臂层必须走弹簧，不许直接拿目标值画
+    # v1.1（2026-12-24 云端复现）：参数可能已抽成命名常量（ArmOmega/ArmZeta），
+    # 原正则只认数字字面量 → 把"有弹簧"误判成 ω=0 FAIL。改成字面量或常量都能解析。
     m = re.search(
-        r"SpringStep\(ref armAmpCur, ref armAmpVel, armAmp, dArm, ([0-9.]+)f, ([0-9.]+)f\)",
+        r"SpringStep\(ref armAmpCur, ref armAmpVel, armAmp, dArm, ([A-Za-z_][A-Za-z0-9_]*|[0-9.]+f?), ([A-Za-z_][A-Za-z0-9_]*|[0-9.]+f?)\)",
         src,
     )
+
+    def _num(tok):
+        if re.match(r"^[0-9.]+f$", tok):
+            return float(tok[:-1])
+        if re.match(r"^[0-9.]+$", tok):
+            return float(tok)
+        mm = re.search(r"const\s+float\s+" + re.escape(tok) + r"\s*=\s*([0-9.]+)f", src)
+        return float(mm.group(1)) if mm else None
+
+    c1_ok = False
     if not m:
         fails.append("C1 未找到手臂层弹簧 SpringStep(ref armAmpCur,...)")
         omega, zeta = 0.0, 0.0
     else:
-        omega, zeta = float(m.group(1)), float(m.group(2))
-        if "armAmp = armAmpCur" not in src:
+        omega = _num(m.group(1)) or 0.0
+        zeta = _num(m.group(2)) or 0.0
+        if omega <= 0 or zeta <= 0:
+            fails.append("C1 弹簧常量解析失败（ω=%s ζ=%s）" % (m.group(1), m.group(2)))
+        elif "armAmp = armAmpCur" not in src:
             fails.append("C1 弹簧算完没回写 armAmp（等于没生效）")
-    print("PASS C1 手臂层走二阶弹簧" if not fails else "FAIL C1 手臂层未惯性化")
+        else:
+            c1_ok = True
+    print("PASS C1 手臂层走二阶弹簧 ω=%.1f ζ=%.2f（来源 %s/%s）" % (omega, zeta, m.group(1), m.group(2)) if c1_ok else "FAIL C1 手臂层未惯性化")
 
     # C2 阻尼比落在欠阻尼但不过摆的区间（0.55~0.75）
     if 0.55 <= zeta <= 0.75:

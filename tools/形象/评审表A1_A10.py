@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-06 | A1–A10 形象评审表（Q-080 缺的那张表 + 能跑的脚）
+# 程序版本：v1.1 | 2026-12-24 | 改了什么：ROOT 改非 Windows 回落到仓库根、raw 反斜杠路径统一走 P()；bundle/表情缺失时回落镜像素材（立绘_优化/表情_主角），云端可复跑
 """形象评审表 A1–A10：每条都给数字，能脚本判，不凭眼看。
 
 口径与阈值
@@ -20,9 +20,15 @@ import glob, io, json, os, re, subprocess, sys, time
 import numpy as np
 from PIL import Image
 
-ROOT = r"F:\Daodao"
-BUN = os.path.join(ROOT, r"src\桌面分身\_bundle")
-OUT = os.path.join(ROOT, r"自我状态\形象评审A1_A10.json")
+ROOT = r"F:\Daodao" if (os.name == "nt" and os.path.isdir(r"F:\Daodao")) else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def P(*parts):
+    return os.path.join(ROOT, *[x.replace("\\", os.sep) for x in parts])
+
+
+BUN = P(r"src\桌面分身\_bundle")
+OUT = P(r"自我状态\形象评审A1_A10.json")
 PY = r"E:\Python313\python.exe"
 
 BOY, GIRL = "face_7.png", "face_6.png"
@@ -166,8 +172,10 @@ def main():
     res = []
     arts = sorted(glob.glob(os.path.join(BUN, "face_*.png")))
     arts = [p for p in arts if ".bak" not in os.path.basename(p)]
-    canon = [p for p in (os.path.join(ROOT, r"形象\v69\少年_立绘_v69.png"),
-                         os.path.join(ROOT, r"形象\v69\少女_立绘_v69.png")) if os.path.exists(p)]
+    if not arts:   # 云端无桌面端 bundle：回落现行运行时立绘
+        arts = sorted(glob.glob(P(r"形象\立绘_优化_20261220\after\stand_*.png")))
+    canon = [p for p in (P(r"形象\v69\少年_立绘_v69.png"),
+                         P(r"形象\v69\少女_立绘_v69.png")) if os.path.exists(p)]
 
     # ---------- A1 头身比 ----------
     a1 = []
@@ -219,8 +227,8 @@ def main():
 
     # ---------- A3 贴图表情残留 ----------
     hits = []
-    for p in (os.path.join(ROOT, r"src\桌面分身\pet.cs"),
-              os.path.join(ROOT, r"src\_apk\assets\dao.html")):
+    for p in (P(r"src\桌面分身\pet.cs"),
+              P(r"src\_apk\assets\dao.html")):
         if not os.path.exists(p):
             continue
         for i, line in enumerate(io.open(p, encoding="utf-8", errors="replace").read().splitlines(), 1):
@@ -233,11 +241,11 @@ def main():
 
     # ---------- A4 服装设定（量的是定妆立绘 v69，不是随手一张八帧脸图） ----------
     spec = [
-        (os.path.join(ROOT, r"形象\v69\少年_立绘_v69.png"), "少年",
+        (P(r"形象\v69\少年_立绘_v69.png"), "少年",
          [("上装 白", 0.30, 0.52, "white", 0.50),
           ("下装 浅灰", 0.52, 0.88, "gray", 0.50),
           ("鞋 黑", 0.88, 1.00, "black", 0.50)]),
-        (os.path.join(ROOT, r"形象\v69\少女_立绘_v69.png"), "少女",
+        (P(r"形象\v69\少女_立绘_v69.png"), "少女",
          [("长裙 浅青", 0.42, 0.90, "cyan", 0.40),
           ("腰带 白", 0.30, 0.42, "white", 0.20),
           ("鞋 白", 0.90, 1.00, "white", 0.30)]),
@@ -290,7 +298,7 @@ def main():
     # 三帧以上必然超 3px，等于拿动画起伏当"没对齐"判死。现在按 bob 上限取 8px 当容差，
     # 真正要拦的两件事没松：脚被切（min<4）和帧间跳变（>8px）。
     rend = {}
-    for p in sorted(glob.glob(os.path.join(ROOT, "selfcheck_walk*.png"))):
+    for p in sorted(glob.glob(P("selfcheck_walk*.png"))):
         if (time.time() - os.path.getmtime(p)) / 86400.0 > 7:   # 只认 7 天内的渲染，旧图不算现行状态
             continue
         mm = re.match(r"selfcheck_walk(\d+)", os.path.basename(p))
@@ -350,7 +358,7 @@ def main():
 
     # ---------- A8 表情靠五官形变 ----------
     base = os.path.join(BUN, "face_8.png")
-    exps = sorted(glob.glob(os.path.join(ROOT, r"形象\_expr_new1204", "expr_8_*.png")))
+    exps = sorted(glob.glob(P(r"形象\_expr_new1204", "expr_8_*.png")))
     exps = [p for p in exps if not re.search(r"(_b|_bk|_k|_keyed)\.png$", os.path.basename(p))]
     a8 = []
     if len(exps) >= 2:
@@ -384,14 +392,14 @@ def main():
     # ---------- A9 exe 内实际渲染（硬门） ----------
     out = ""
     try:
-        pr = subprocess.run([PY, "-X", "utf8", os.path.join(ROOT, r"tools\形象\表情对齐判据.py")],
+        pr = subprocess.run([PY, "-X", "utf8", P(r"tools\形象\表情对齐判据.py")],
                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         out = (pr.stdout or "") + (pr.stderr or "")
     except Exception as e:
         out = "ERR " + repr(e)
     m = re.search(r"EXPRALIGN\|sp=(\d+)\|pass=(\d+)\|fail=(\d+)\|skip=\d+\|(\w+)", out)
     newest = None
-    for p in glob.glob(os.path.join(ROOT, "selfcheck_mouth_*.png")) + glob.glob(os.path.join(ROOT, "selfcheck_walk*.png")):
+    for p in glob.glob(P("selfcheck_mouth_*.png")) + glob.glob(P("selfcheck_walk*.png")):
         t = os.path.getmtime(p)
         newest = t if newest is None else max(newest, t)
     age = (time.time() - newest) / 86400.0 if newest else 999
@@ -401,9 +409,9 @@ def main():
                     ("sp=%s pass=%s fail=%s %s" % m.groups()) if m else "没跑到", age)))
 
     # ---------- A10 版本留痕 ----------
-    baks = glob.glob(os.path.join(BUN, "*.bak*")) + glob.glob(os.path.join(ROOT, r"形象\**\*.bak*"), recursive=True)
+    baks = glob.glob(os.path.join(BUN, "*.bak*")) + glob.glob(P(r"形象\**\*.bak*"), recursive=True)
     reasons = []
-    for f in (os.path.join(ROOT, "发版记录.txt"), os.path.join(ROOT, "更新日志.txt")):
+    for f in (P("发版记录.txt"), P("更新日志.txt")):
         if not os.path.exists(f):
             continue
         for line in io.open(f, encoding="utf-8", errors="replace").read().splitlines():

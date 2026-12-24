@@ -29,8 +29,18 @@ from PIL import Image
 from playwright.async_api import async_playwright
 
 CHROME = '/usr/local/bin/chromium'
+if os.name == 'nt':
+    # 2026-12-24 本地 DAO 修复：原写死 Linux chromium 路径，Windows 上直接 launch 失败；按本机实测优先级回落
+    for _c in (os.path.join(os.environ.get('LOCALAPPDATA', ''), r'Google\Chrome\Application\chrome.exe'),
+               r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+               r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'):
+        if os.path.exists(_c):
+            CHROME = _c
+            break
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--ignore-gpu-blocklist']
 DEFAULT_DIR = '/home/user/Doubao/chats/38460479976583170/道副本游戏'
+if os.name == 'nt':
+    DEFAULT_DIR = r'F:\Daodao\游戏\灵兽重构_v50_20261222'
 DEFAULT_FILE = '万象世界_v38.html'
 
 VIEWPORTS = [

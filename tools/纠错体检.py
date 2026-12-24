@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.3 | 2026-12-02 | 新增 C4 平均解决时长≤7天判据
+# 程序版本：v0.4 | 2026-12-24 | ROOT 加仓库根回落（云主机镜像可跑，此前写死 F:\Daodao 直接 FileNotFound）
 """纠错体检：已解决项里带「复现用例」的比例，和同标题复发次数
 
 判据（第三件事第 5 项）：
@@ -12,7 +12,7 @@
 """
 import json, os, re, sys
 
-ROOT = r"F:\Daodao"
+ROOT = r"F:\Daodao" if os.path.isdir(r"F:\Daodao") else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ISSUES = os.path.join(ROOT, "自我状态", "问题库.json")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import 问题库

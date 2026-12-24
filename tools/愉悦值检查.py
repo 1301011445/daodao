@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.3 | 2026-12-01 | 2026-12-01 严重度字段被误填成 list 时整脚本崩，改成就地归一并保留原文
+# 程序版本：v0.4 | 2026-12-24 | 2026-12-01 严重度字段被误填成 list 时整脚本崩，改成就地归一并保留原文
 """愉悦值与问题库的自动检查 / 结算（道 自省用）
 
 做三件事：
@@ -18,7 +18,7 @@
 """
 import json, os, sys, re, datetime
 
-ROOT = r'F:\Daodao'
+ROOT = r'F:\Daodao' if (os.name == 'nt' and os.path.isdir(r'F:\Daodao')) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(ROOT, '自我状态')
 JOY = os.path.join(DIR, '愉悦值.json')
 ISSUES = os.path.join(DIR, '问题库.json')

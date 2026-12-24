@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.5 | 2026-12-16 | close() 加复现≥8字门禁
+# 程序版本：v0.6 | 2026-12-24 | close() 加复现≥8字门禁
 """问题库的统一入口（2026-11-18 建）
 
 所有脚本登记问题都走这里，好处只有一个：**同一个问题反复出现能被认出来**，
@@ -23,7 +23,7 @@ import json, os, re, sys, datetime, difflib
 
 # 2026-11-29：电脑上仍是 F:\Daodao；云主机镜像里没有 F 盘，按脚本位置回落到仓库根，
 # 这样同一个入口在两端都能跑（此前云主机一调 register 就报 No such file）
-ROOT = r'F:\Daodao' if os.path.isdir(r'F:\Daodao') else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = r'F:\Daodao' if (os.name == 'nt' and os.path.isdir(r'F:\Daodao')) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ISSUES = os.path.join(ROOT, '自我状态', '问题库.json')
 DESC = '没解决的问题先登记在这里，之后分步解决；解决完把状态改成 solved 并填 解决时间，愉悦值检查会自动加分。'
 

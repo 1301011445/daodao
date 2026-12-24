@@ -2,3 +2,6 @@
 2026-12-20|第1类|F:\Daodao\tools\界面\每帧分配判据.py|云主机+21天复现：镜像原版 pet.cs FRAMEALLOC checks=15 pass=3 fail=3 skip=9 FAIL(idleSave=9 inv=0/6)；十一轮补丁版 checks=15 pass=6 fail=0 skip=9 SKIP(idleSave=0 inv=6/6 invRes=2.84e-14)；口径未漂移
 2026-12-20|第35类|F:\Daodao\tools\音频\口型判据检查.py|云主机+1天复现：heard.wav 6.02s TIMELINE frames=144 first_open=42ms hold=2-8 sil_jitter=0 → 4/5 PASS(P5 FAIL 峰4 vs 音节14)；sing.wav 21.38s hold=2-4 → 3/5(P4 FAIL -0.05档, P5 UNKN)
 2026-12-20|第1类|F:\Daodao\tools\界面\笔刷缓存判据.py|云主机首跑：十一轮 pet.cs BRUSHPOOL checks=11 pass=3 fail=6 skip=2 FAIL(newSB=74 newPen=49 discard=123)；十二轮补丁 checks=11 pass=9 fail=0 skip=2 SKIP(newSB=0 newPen=0 discard=0 poolSB=74 poolPen=49 slots 74/74 49/49 elim=99.67%)；口径无漂移
+
+2026-12-24|第8类|F:\Daodao\tools\形象\加法层惯性判据.py|云端+21天复现：v1.0（数字字面量正则）误报 C1 ω=0 FAIL；升 v1.1 解析 ArmOmega=16/ArmZeta=0.78 → C1 PASS，C2 ζ=0.78∉[0.55,0.75] FAIL、C3 过冲 1.3%<3% FAIL、C4 0.233s PASS、C5/C6 PASS → ADDINERTIA fail=2 FAIL（口径漂移，登记 Q-312）
+2026-12-24|第35类|F:\Daodao\tools\语音\口型同步判据.py|云端+3天复现：MOUTH_SYNC n=6 pass=5 fail=1 FAIL（S2 真播放器 FAIL：云主机无音频设备 rc=2 环境限制）；S1/S3/S4/S5/S6 PASS，fps=30 frame=33.33ms push=33ms watchdog=180ms 口径未漂移

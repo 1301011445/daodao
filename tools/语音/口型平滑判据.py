@@ -25,7 +25,8 @@ import sys
 
 import numpy as np
 
-ROOT = r"F:\Daodao"
+ROOT = (r"F:\Daodao" if os.name == "nt" else
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, ROOT)
 from play_audio import build_envelope  # noqa: E402
 

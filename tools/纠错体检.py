@@ -12,7 +12,7 @@
 """
 import json, os, re, sys
 
-ROOT = r"F:\Daodao" if os.path.isdir(r"F:\Daodao") else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = r"F:\Daodao" if (os.name == "nt" and os.path.isdir(r"F:\Daodao")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ISSUES = os.path.join(ROOT, "自我状态", "问题库.json")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import 问题库

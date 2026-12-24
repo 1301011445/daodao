@@ -17,7 +17,8 @@ import os
 import re
 import sys
 
-ROOT = r"F:\Daodao"
+ROOT = (r"F:\Daodao" if os.name == "nt" else
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 PLAY = os.path.join(ROOT, "play_audio.py")
 PET = os.path.join(ROOT, "src", "桌面分身", "pet.cs")
 JAVA = os.path.join(ROOT, "src", "_apk", "src", "com", "daodao", "pet", "DaoBridge.java")

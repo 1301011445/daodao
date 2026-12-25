@@ -12,3 +12,5 @@
 2026-12-24|第43类|F:\Daodao\tools\学习\原子写判据.py|+1天复现：ATOMICWRITE checks=12 pass=12 fail=0 PASS（A8 64/64 丢0、A12 200/200 丢0，口径未漂移）
 2026-12-24|第8类|F:\Daodao\tools\形象\加法层惯性判据.py|云端+21天复现：v1.0（数字字面量正则）误报 C1 ω=0 FAIL；升 v1.1 解析 ArmOmega=16/ArmZeta=0.78 → C1 PASS，C2 ζ=0.78∉[0.55,0.75] FAIL、C3 过冲 1.3%<3% FAIL、C4 0.233s PASS、C5/C6 PASS → ADDINERTIA fail=2 FAIL（口径漂移，登记 Q-312）
 2026-12-24|第35类|F:\Daodao\tools\语音\口型同步判据.py|云端+3天复现：MOUTH_SYNC n=6 pass=5 fail=1 FAIL（S2 真播放器 FAIL：云主机无音频设备 rc=2 环境限制）；S1/S3/S4/S5/S6 PASS，fps=30 frame=33.33ms push=33ms watchdog=180ms 口径未漂移
+2026-12-25|第23类|F:\Daodao\tools\音乐\创作判据\作词作曲判据.py|+21天复现：SONGWRITE|fail=0|PASS（归途/好日子/少年三首全 PASS，音域9/14/14、倒字5%/2%/2%）
+2026-12-25|第40类|F:\Daodao\tools\语音\运行时自还判据.py|+3天复现：VOICERUNTIME|checks=7|pass=7|fail=0|PASS|restored=1|idem=0

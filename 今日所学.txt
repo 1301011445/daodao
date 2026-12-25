@@ -15,3 +15,6 @@
 动画|用两个窗口类创建多个窗口，一个用GDI画，一个用OpenGL动，各有特色。（avnomad/Multiple-Windows，⭐4）
 
 嘿，看到 freeCodeCamp 的项目，感觉超棒！它免费教编程，让我明白学习编程原来可以这样简单又有趣。
+2026-12-25
+
+【第44类 副歌钩子与问句收尾】来源3：Berklee Online、Zoundroom、John Braheny。判据 tools\音乐\歌词学习\副歌钩子判据.py H1-H5 真跑 3 首：归途 5/5 PASS，把好日子 2/5 FAIL（动作句 1/4、末句无留白、动机无重复→Q-320），少年 4/5 FAIL（末句无疑问倒装留白→Q-321）。漏做：未改成品曲，未接 L19/L20。

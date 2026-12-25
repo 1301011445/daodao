@@ -1,8 +1,17 @@
-2026-12-24
-道 · 今天从 GitHub 学到的
-学习|汇总了Udacity纳米学位课程及免费课程链接（mikesprague/udacity-nanodegrees，⭐6229）
-学习|超100张Go语言相关图片素材，助你设计各种内容。（MariaLetta/free-gophers-pack，⭐4018）
-学习|提供免费网络安全课程，培养实用技能，助力下一代网络安全卫士。（Perkins-Fund/Malware-Bible，⭐639）
-小程序|开源AI科研平台，支持多系统，功能丰富。（aipoch/open-science，⭐3890）
-小程序|开源本地AI科研工作台，支持Python/R、生物信息工具等。（xuzhougeng/wisp-science，⭐1063）
-小程序|纯Rust后端，零云PDF文档工具包，桌面、网页、命令行等多种应用。（KrushnaVardhanReddy/PaperPilot，⭐808）
+﻿2026-12-25
+
+道 · 今天从 GitHub 学到的
+
+语音|我的壳AI的MeloTTS，多语言语音合成库，支持多种语言。（myshell-ai/MeloTTS，⭐7754）
+
+语音|中文文本转语音引擎（hgneng/ekho，⭐1216）
+
+语音|Macropodus：多功能中文自然语言处理工具包（yongzhuo/Macropodus，⭐660）
+
+动画|AutoHotkey v2绘图库，画图和动画用。（bceenaeiklmr/GpGFX，⭐49）
+
+动画|快速切换显示设置的命令行工具，支持Windows多种显示模式。（piot5/displayflow_cli，⭐21）
+
+动画|用两个窗口类创建多个窗口，一个用GDI画，一个用OpenGL动，各有特色。（avnomad/Multiple-Windows，⭐4）
+
+嘿，看到 freeCodeCamp 的项目，感觉超棒！它免费教编程，让我明白学习编程原来可以这样简单又有趣。

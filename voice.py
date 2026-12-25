@@ -395,6 +395,130 @@ def play_file(mp3path, fx=False):
         sd.play(np.clip(pcm, -1, 1), fs)
     sd.wait()
 
+_CN_DIGITS = "零一二三四五六七八九"
+
+
+def _cn_section(num):
+    units = ("", "十", "百", "千")
+    out = ""
+    zero = False
+    for i in range(3, -1, -1):
+        d = (num // (10 ** i)) % 10
+        if d == 0:
+            if out:
+                zero = True
+        else:
+            if zero:
+                out += "零"
+                zero = False
+            out += _CN_DIGITS[d] + units[i]
+    return out
+
+
+def _int_to_cn(n):
+    if n < 0:
+        return "负" + _int_to_cn(-n)
+    if n == 0:
+        return "零"
+    groups = []
+    while n:
+        groups.append(n % 10000)
+        n //= 10000
+    big = ("", "万", "亿", "万亿")
+    parts = []
+    for idx in range(len(groups) - 1, -1, -1):
+        g = groups[idx]
+        if g == 0:
+            if parts and parts[-1] != "零":
+                parts.append("零")
+            continue
+        if parts and g < 1000 and parts[-1] != "零":
+            parts.append("零")
+        parts.append(_cn_section(g) + big[idx])
+    out = re.sub("零+", "零", "".join(parts)).strip("零")
+    if out.startswith("一十"):
+        out = out[1:]
+    return out
+
+
+def _num_to_cn(s):
+    s = str(s).strip()
+    neg = s.startswith("-")
+    if neg:
+        s = s[1:]
+    if "." in s:
+        a, b = s.split(".", 1)
+        out = _int_to_cn(int(a or "0")) + "点" + "".join(_CN_DIGITS[int(c)] for c in b if c.isdigit())
+    else:
+        out = _int_to_cn(int(s or "0"))
+    return ("负" + out) if neg else out
+
+
+def normalize_for_tts(text):
+    """第45类：朗读前把阿拉伯数字/单位改写为中文读法（年份逐位、百分比、温度、分数、范围）。
+    链接/邮箱先暂存不动；无法识别时原样返回，不改变原句标点。"""
+    if not text:
+        return text or ""
+    s = str(text)
+    keep = []
+
+    def _stash(m):
+        keep.append(m.group(0))
+        return chr(0xE000 + len(keep) - 1)
+
+    s = re.sub(r"https?://[^\s，。；！？]+|[\w.+-]+@[\w.-]+", _stash, s)
+
+    def _date(m):
+        return (_year_to_cn(m.group(1)) + "年" + _int_to_cn(int(m.group(2)))
+                + "月" + _int_to_cn(int(m.group(3))) + "日")
+
+    def _year_to_cn(y):
+        return "".join(_CN_DIGITS[int(c)] for c in y)
+
+    s = re.sub(r"(?<!\d)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)", _date, s)
+
+    def _time(m):
+        h, mi, sec = m.group(1), m.group(2), m.group(3)
+        out = _int_to_cn(int(h)) + "点"
+        if int(mi):
+            out += (("零" + _CN_DIGITS[int(mi)]) if len(mi) == 2 and mi[0] == "0" else _int_to_cn(int(mi))) + "分"
+        if sec is not None:
+            out += (("零" + _CN_DIGITS[int(sec)]) if len(sec) == 2 and sec[0] == "0" and int(sec) else _int_to_cn(int(sec))) + "秒"
+        return out
+
+    s = re.sub(r"(?<!\d)(\d{1,2}):(\d{2})(?::(\d{2}))?(?!\d)", _time, s)
+    s = re.sub(r"(?<!\d)(\d{4})年", lambda m: _year_to_cn(m.group(1)) + "年", s)
+
+    def _pct(m):
+        n = m.group(1)
+        neg = n.startswith("-")
+        return ("负百分之" if neg else "百分之") + _num_to_cn(n[1:] if neg else n)
+
+    s = re.sub(r"(-?\d+(?:\.\d+)?)\s*[%％]", _pct, s)
+
+    def _temp(m):
+        n = m.group(1)
+        neg = n.startswith("-")
+        return ("零下" if neg else "") + _num_to_cn(n[1:] if neg else n) + "摄氏度"
+
+    s = re.sub(r"(-?\d+(?:\.\d+)?)\s*(?:℃|°C|°c)", _temp, s)
+    s = re.sub(r"(?<![\d.])(\d+)\s*/\s*(\d+)(?![\d.])",
+               lambda m: _int_to_cn(int(m.group(2))) + "分之" + _int_to_cn(int(m.group(1))), s)
+    s = re.sub(r"(\d+(?:\.\d+)?)\s*[-~～—]\s*(\d+(?:\.\d+)?)",
+               lambda m: _num_to_cn(m.group(1)) + "到" + _num_to_cn(m.group(2)), s)
+
+    units = {"km": "公里", "cm": "厘米", "mm": "毫米", "kg": "千克", "g": "克",
+             "㎡": "平方米", "m²": "平方米", "m2": "平方米", "MB": "兆字节", "GB": "吉字节"}
+    s = re.sub(r"(\d+(?:\.\d+)?)\s*(km|cm|mm|kg|GB|MB|㎡|m²|m2|g)(?![A-Za-z])",
+               lambda m: _num_to_cn(m.group(1)) + units[m.group(2)], s)
+    s = re.sub(r"(\d+(?:\.\d+)?)\s*\+", lambda m: _num_to_cn(m.group(1)) + "加", s)
+    s = re.sub(r"(?<![A-Za-z0-9.])-(\d+(?:\.\d+)?)", lambda m: "负" + _num_to_cn(m.group(1)), s)
+    s = re.sub(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?(?![0-9.])", lambda m: _num_to_cn(m.group(0)), s)
+    for i, v in enumerate(keep):
+        s = s.replace(chr(0xE000 + i), v)
+    return s
+
+
 def split_sentences(text, max_len=34):
     """v130：整段合成得等全部念完才出声。现在按句切，第一句合成好就先响。
     切分顺序：先按句末标点，长句再按逗号/顿号切，超长（>max_len）硬切，避免一句拖 10 秒。"""
@@ -463,7 +587,7 @@ def speak(text, mood=0):
     except Exception as e:
         log("SPEAK_FAIL %r" % (e,))
         return
-    parts = split_sentences(text)
+    parts = split_sentences(normalize_for_tts(text))
     if not parts:
         return
     t_start = time.time()

@@ -4577,15 +4577,16 @@
       "标题": "失败日志缺「图像解码返回码」：alpha_ulw.log 失败行只有 err/size/res/rect，没有立绘或走路帧解码结果码",
       "来源": "学习判据 err87日志判据",
       "严重度": "P1",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-23 08:42",
-      "解决时间": "",
-      "解决说明": "err87日志判据.py 真跑 ERR87LOG|checks=7|pass=6|fail=1（C5 FAIL）。改法第一步：在 pet.cs 立绘/走路帧 Bitmap 加载处记录 GDI+ Status 或异常类型，写进 alpha_ulw.log 同一行 dec=...；需改 pet.cs 后重编译。",
+      "解决时间": "2026-12-26 21:56",
+      "解决说明": "pet.cs 立绘/走路帧解码异常写 alphaDecCode/alphaDecWhy 并在 alpha_ulw.log FAIL 行输出 dec=；err87日志判据 7/7 PASS；build_exe BUILD_OK 46,467,584B proc=1",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "err87_log:decode_code",
-      "停滞天数": 3
+      "停滞天数": 3,
+      "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\界面\\err87日志判据.py"
     },
     {
       "id": "Q-315",

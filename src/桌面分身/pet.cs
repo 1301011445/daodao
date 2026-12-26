@@ -1145,8 +1145,9 @@ public class DesktopPet : Form
                 }
             }
             faces[idx] = bmp;
+            if (bmp == null && alphaDecCode == 0) { alphaDecCode = -2; alphaDecWhy = "face_" + faceFileIdx[idx] + ":missing"; }
         }
-        catch { }
+        catch (Exception ex) { NoteDecodeFail("face_" + faceFileIdx[idx], ex); }
         return faces[idx];
     }
 
@@ -1442,8 +1443,8 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
                         }
                     }
                 }
-                catch { wb = null; }
-                if (wb == null) { wok = false; break; }
+                catch (Exception ex) { NoteDecodeFail("walk8_" + sp + "_" + (wi + 1), ex); wb = null; }
+                if (wb == null) { if (alphaDecCode == 0) { alphaDecCode = -2; alphaDecWhy = "walk8_" + sp + "_" + (wi + 1) + ":missing"; } wok = false; break; }
                 wf[wi] = wb;
             }
             if (wok)
@@ -9466,6 +9467,17 @@ public static string TtsWavFast(string text, string voice)
     // 一本记"连着败几次"（到 12 就降级，不许再静默）。上一版只有一本，记满 3 次就彻底闭嘴。
     int alphaFailStreak = 0;
     bool alphaDegraded = false;
+    // Q-314：记录最近一次立绘/走路帧解码失败码（GDI+ ExternalException.ErrorCode 或异常 HResult），
+    // 供 alpha_ulw.log 失败行写 dec=，避免只看到 err=87 却不知图本身是否解坏。
+    int alphaDecCode = 0;
+    string alphaDecWhy = "ok";
+    void NoteDecodeFail(string where, Exception ex)
+    {
+        int dc = ex.HResult;
+        try { if (ex is System.Runtime.InteropServices.ExternalException) dc = ((System.Runtime.InteropServices.ExternalException)ex).ErrorCode; } catch { }
+        alphaDecCode = dc;
+        alphaDecWhy = where + ":" + ex.GetType().Name;
+    }
 
     // 降级：逐像素上屏这条路走不通时，退回透明键模式。宁可边缘带毛边，
     // 也不能让用户看到"道"整块透明却毫无提示。
@@ -9575,6 +9587,7 @@ public static string TtsWavFast(string text, string voice)
                             System.IO.File.AppendAllText(@"F:/Daodao/alpha_ulw.log",
                                 DateTime.Now.ToString("HH:mm:ss") + " FAIL err=" + errU + " size=" + w + "x" + h
                                 + " FAIL res=" + alphaResPath + " FAIL rect=" + Location.X + "," + Location.Y + "," + w + "," + h
+                                + " dec=" + alphaDecCode + "(" + alphaDecWhy + ")"
                                 + " mode=" + petMode + " name=" + CurName()
                                 + " dib=" + alphaDib.ToInt64() + " bits=" + alphaDibBits.ToInt64()
                                 + " streak=" + alphaFailStreak + "\r\n");

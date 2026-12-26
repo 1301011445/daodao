@@ -183,3 +183,6 @@
 [P2][2026-12-26 20:21 第46类] 可读性判据未接 daily_sync.ps1（本轮不改流程），后续接入让体检自动跑；R4 为 CSS 静态合成，后续可补真机截图核对渐变背景。
 
 [已办][Q-323][2026-12-26 20:25] 第46类可读性四处已修：src\_apk\assets\dao.html（备份 _bak\dao.html.bak_20261226_readability）；复跑 READABILITY 6/6 PASS，Q-323 关闭；仅源 HTML，APK/exe 未重编、线上仍 252。
+
+[Q-324][P2][2026-12-26 20:35 第47类·键盘可达与动态偏好] 新判据 tools\界面\无障碍状态判据.py 真跑 A11YSTATE|checks=4|pass=1|fail=3|FAIL，dao.html（HTML_VER=252）三处待修：①K2 键盘操作：btnAct/btnDesk/btnNote/btnSong/btnSwap/btnTalk/noteClose 7 个 button 只绑 pointerdown/pointerup，键盘 Enter/Space 触发 click 不响应（补 click 或 keydown/keyup 调同一处理函数；btnTalk 长按补 keydown 开始/keyup 结束）；pcBtn 为 div 无 tabindex/role/keydown（改 button 或补 role=button+tabindex=0+Enter/Space）；iconBtn() 动态 div*3 同样缺键盘属性；②K3 可访问名称：笔记列表模板 ok(✓)/rm(×) 两个图标按钮补 aria-label（如「完成待办」「删除待办」）；③K4 减少动态偏好：有 transition=3 与 @keyframes daoBreath 但无 @media (prefers-reduced-motion: reduce) 媒体块，补 *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}。下一轮若允许改产品：先备份 dao.html→修三处→复跑期望 A11YSTATE|checks=4|pass=4|fail=0|PASS；再重编 APK/exe 查 finished 才算线上生效。若仍只学与判据：按排班转第8类六轮或第1类十五轮。
+[P2][2026-12-26 20:35 第47类] 无障碍状态判据未接 daily_sync.ps1；K2 是静态事件绑定口径（不含内联 onclick/委托事件/真机 Tab 走查），pet.cs WinForms 键盘可达未纳入，后续需要时补第48类桌面端焦点判据。

@@ -4718,6 +4718,20 @@
       "重复登记次数": 0,
       "键": "",
       "复现": "cd F:\\Daodao; E:\\Python313\\python.exe -X utf8 tools\\界面\\文字可读性判据.py（改前 3/6 FAIL → 改后 6/6 PASS，exit 0）"
+    },
+    {
+      "id": "Q-324",
+      "标题": "键盘操作与减少动态偏好三项缺口（K2/K3/K4）",
+      "来源": "第47类·键盘可达与动态偏好",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-26 20:35",
+      "解决时间": "",
+      "解决说明": "第47类判据 A11YSTATE 1/4 PASS：K2 17 个 id 绑定控件 ok=9 bad=8（7 个 button 仅绑 pointerdown/pointerup：btnAct/btnDesk/btnNote/btnSong/btnSwap/btnTalk/noteClose；pcBtn 为 div 无 tabindex/role/keydown）+ iconBtn*3 动态 div 无键盘属性；K3 21 个 button 中笔记列表模板 ok(✓)/rm(×) 两个图标按钮无 aria-label；K4 有 transition=3 与 @keyframes 但无 prefers-reduced-motion: reduce 媒体块。修法见 乐谱学习_第47类_键盘可达与动态偏好.md 与 待优化.txt。本轮只学习与判据，未改 dao.html/exe/apk/线上。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "a11y_keyboard_motion"
     }
   ]
 }

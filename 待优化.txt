@@ -192,3 +192,5 @@
 
 
 [已办][Q-314][2026-12-26 21:56 优化轮] pet.cs v-P1 失败日志补解码返回码：新增 alphaDecCode/alphaDecWhy 与 NoteDecodeFail（记录 GDI+ ExternalException.ErrorCode 或异常 HResult，缺文件记 -2），FaceAt/WalkFramesOf 解码处调用；alpha_ulw.log 的 UpdateLayeredWindow 失败行输出 dec=码(位置:异常类型)；备份 _bak\pet.cs.bak_20261226_Q314；复跑 tools\界面\err87日志判据.py ERR87LOG|checks=7|pass=7|fail=0|PASS；build_exe.ps1 BUILD_OK size=46467584 proc=1 并重启本地 exe；问题库 Q-314 关闭（复现命令为 err87日志判据.py）。线上/APK 未动。
+
+[Q-325][P2][2026-12-26 白边专项 v71] sp12 白衫少年 19 张素材已修并过判据（EDGEVIEW71|sp12=19/19|PASS；EDGEFIX71|19/19 PASS），但未重编 exe/APK、线上未动。其余 bundle 立绘 face_1/face_1_side/face_1_back/face_3/face_5/face_8/face_10/face_11/face_13 仅肉眼查到轮廓碎边/毛边未修；APK stand_13/expr_13_*/walk8_13_*/walk8_8_*/stand_8 的 spike 嫌疑（最高 face_13 0.109）经暗底拼图看主要是长发/裙摆/披风尖，未必是白底残片。旧白边判据保留作描边回归，仍报 walk8_11 FAIL（旧口径未改）。下一轮：先按 形象\白边修复_20261226\view\自动审查_暗底嫌疑_20261226.png 逐张确认哪些是白底残片、哪些是天然发尖；确认后用 白边修补_v71.py 同法对高分辨率源/现图（润白底→MediaKit）补母版并加回归；若用户确认看到白边的端（桌面/手机）且允许重编，再重编 exe/APK 并查 finished，未确认前不改线上。

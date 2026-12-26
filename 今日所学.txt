@@ -8,4 +8,6 @@
 动画|用两种技术画两个窗口的WinAPI演示（avnomad/Multiple-Windows，⭐4）
 
 
-[2026-12-26 20:35] 【第46类 界面文字可读性】来源4：W3C WCAG 2.2 1.4.3/1.4.4、Material Design 3 Type scale tokens、Microsoft Learn Font fallback。判据 tools\界面\文字可读性判据.py R1–R6 真跑 READABILITY|checks=6|pass=3|fail=3|FAIL：R1 中文栈 PASS、R2 字号 #whoTag .tw 10.5px<11px FAIL、R3 行高 1.45–1.60 PASS、R4 对比度 #saySend 4.17 / #hint 2.81 FAIL、R5 viewport user-scalable=no+maximum-scale=1 FAIL、R6 pet.cs 7 处字体≥9pt PASS；--selftest good 6/6 bad 0/6 PASS。未改 dao.html/pet.cs/exe/apk。下一轮：允许改产品则修 dao.html 四步复跑至 6/6；否则第8类六轮/第1类十五轮。
+[2026-12-26 20:21] 【第46类 界面文字可读性】来源4：W3C WCAG 2.2 1.4.3/1.4.4、Material Design 3 Type scale tokens、Microsoft Learn Font fallback。判据 tools\界面\文字可读性判据.py R1–R6 真跑 READABILITY|checks=6|pass=3|fail=3|FAIL：R1 中文栈 PASS、R2 字号 #whoTag .tw 10.5px<11px FAIL、R3 行高 1.45–1.60 PASS、R4 对比度 #saySend 4.17 / #hint 2.81 FAIL、R5 viewport user-scalable=no+maximum-scale=1 FAIL、R6 pet.cs 7 处字体≥9pt PASS；--selftest good 6/6 bad 0/6 PASS。未改 dao.html/pet.cs/exe/apk。下一轮：允许改产品则修 dao.html 四步复跑至 6/6；否则第8类六轮/第1类十五轮。
+
+[2026-12-26 20:25] 应用第46类判据修 Q-323：dao.html viewport/两处对比度/辅助字号四处改完，文字可读性判据 6/6 PASS（未重编 APK/exe，线上仍 252）。

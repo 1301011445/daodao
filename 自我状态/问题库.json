@@ -4703,6 +4703,20 @@
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "voice_count_coverage"
+    },
+    {
+      "id": "Q-323",
+      "标题": "手机端 dao.html 文字可读性 3 项不达标（字号 10.5px / 对比度 4.17+2.81 / 禁缩放）",
+      "来源": "第46类·界面文字可读性",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-26 20:20",
+      "解决时间": "",
+      "解决说明": "第46类判据 READABILITY 3/6 FAIL：R2 #whoTag .tw font-size=10.5px<11px（dao.html L154），R4 #saySend 白字/#5b6cff=4.17:1<4.5（L52）、#hint rgba(190,205,235,.42)=2.81:1<4.5（L128），R5 viewport user-scalable=no+maximum-scale=1 禁双指缩放（L5）。修法见 乐谱学习_第46类_界面文字可读性.md 与 待优化.txt：改 11.5px+opacity≥.75、#saySend 底色 #4658e0 或 #3f52d9、#hint alpha≥.80 或 #becdeb、viewport 移除 user-scalable=no 且 maximum-scale≥2。本轮只学与判据未改 dao.html/exe/apk。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": ""
     }
   ]
 }

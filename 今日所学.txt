@@ -1,17 +1,14 @@
-2026-12-26
+2026-12-30
 道 · 今天从 GitHub 学到的
-绘图|自动生成鱼画图的程序（LingDong-/fishdraw，⭐2573）
-绘图|用代码画 Claude：83 种风格，水墨到玻璃马赛克，不依赖图片模型，CPU 就能画。（cloveric/claude-drawing-skill，⭐771）
-绘图|mrdoob/harmony 是个程序绘图工具。（mrdoob/harmony，⭐245）
-动画|AutoHotkey v2画图动画库。（bceenaeiklmr/GpGFX，⭐49）
-动画|快速切换显示设置的小工具（piot5/displayflow_cli，⭐21）
-动画|用两种技术画两个窗口的WinAPI演示（avnomad/Multiple-Windows，⭐4）
+动画|AutoHotkey绘图库，轻松做2D图形和动画。（bceenaeiklmr/GpGFX，⭐49）
+动画|快速切换显示设置的命令行工具，支持Windows多种显示模式。（piot5/displayflow_cli，⭐21）
+动画|用两种窗口类创建多个窗口，一个用GDI画图，一个用OpenGL动画。（avnomad/Multiple-Windows，⭐4）
+效率|这是Windows应用包管理器WinGet的命令行工具。（microsoft/winget-cli，⭐26782）
+效率|GitHub上最强大的Windows 11/10 PowerShell模块（farag2/Sophia-Script-for-Windows，⭐10083）
+效率|这个项目是让终端显示文件和文件夹图标的小工具（devblackops/Terminal-Icons，⭐2963）
 
-
-[2026-12-26 20:21] 【第46类 界面文字可读性】来源4：W3C WCAG 2.2 1.4.3/1.4.4、Material Design 3 Type scale tokens、Microsoft Learn Font fallback。判据 tools\界面\文字可读性判据.py R1–R6 真跑 READABILITY|checks=6|pass=3|fail=3|FAIL：R1 中文栈 PASS、R2 字号 #whoTag .tw 10.5px<11px FAIL、R3 行高 1.45–1.60 PASS、R4 对比度 #saySend 4.17 / #hint 2.81 FAIL、R5 viewport user-scalable=no+maximum-scale=1 FAIL、R6 pet.cs 7 处字体≥9pt PASS；--selftest good 6/6 bad 0/6 PASS。未改 dao.html/pet.cs/exe/apk。下一轮：允许改产品则修 dao.html 四步复跑至 6/6；否则第8类六轮/第1类十五轮。
-
-[2026-12-26 20:25] 应用第46类判据修 Q-323：dao.html viewport/两处对比度/辅助字号四处改完，文字可读性判据 6/6 PASS（未重编 APK/exe，线上仍 252）。
-
-[2026-12-26 20:35] 第47类：学 WCAG 2.2 键盘可达/焦点可见/减少动态偏好，新建 tools\界面\无障碍状态判据.py（K1–K4），dao.html 真跑 1/4 PASS（K1 过；K2 7 个 pointerdown-only 按钮+pcBtn+iconBtn*3 无键盘；K3 笔记 ✓/× 无名；K4 无 prefers-reduced-motion），登记 Q-324。
-
-[2026-12-26 白边专项 v71] 旧 白边判据.py v0.4 漏检原因：只量深色主体轮廓与内侧色的跳变中位数 M，白衬衫/白亮参照被 lum<165 排除、白底块非跳变、宽 alpha 图直接跳过。新审查 tools\形象\白边审查_v71.py 用 spike（开运算削尖/轮廓长）+ bw（近透明亮白占比）+ semi（半透明白晕），sp12 回归 19/19 PASS；修复脚本 白边修补_v71.py 用 MediaKit 透明母版套旧尺寸/底，修好 sp12 全系 19 张（备份 _bak\白边v71_20261226）。
+==== 2026-12-30 补做轮 ====
+无障碍|button 只绑 pointerdown 时键盘 Enter/Space 不触发 click，要改 click 或补 keydown/keyup；div 当按钮要 role=button + tabindex=0 + keydown 才被读屏与 Tab 认
+减少动态|@media (prefers-reduced-motion: reduce) 统一把 animation/transition 压到 .01ms、只播 1 次，保留终态不丢状态
+图标按钮|只含 ✓ × 符号的 button 必须有 aria-label，否则读屏只念符号
+构建|磁盘满时自更新拷贝会把 exe 截断成「MZ 头还在的半个文件」，要先看 F 盘 free 再重编恢复

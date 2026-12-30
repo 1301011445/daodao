@@ -237,6 +237,10 @@ button, .btn { touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0
   .pchip { padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, .07);
     border: 1px solid rgba(255, 255, 255, .12); color: #e6eef5; font-size: 13px; line-height: 1.1; }
   .pchip.on { background: rgba(96, 200, 255, .26); border-color: rgba(96, 200, 255, .62); color: #fff; }
+  /* 2026-12-30 第47类应用：尊重系统「减少动态效果」（WCAG 2.3.3 / prefers-reduced-motion） */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -250,7 +254,7 @@ button, .btn { touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0
     <div id="whoTag"><span class="dotc"></span><span id="whoName">银发剑客</span><span class="tw">· 手办风</span></div>
     <div id="joyTag">愉悦 --</div>
       <div id="musicPanel"></div>
-    <div id="pcBtn">电脑</div>
+    <div id="pcBtn" role="button" tabindex="0">电脑</div>
     <div id="pcPanel">
       <button id="pcSync">同步记忆</button>
       <button id="pcUpd">查新版本</button>
@@ -1540,7 +1544,7 @@ ctx.restore();
   var ACT_NAMES = ['ride'];
   var ACT_WORDS = { ride: '上来，带你跑一程。' };
   var actRot = 0;
-  document.getElementById('btnAct').addEventListener('pointerdown', function () {
+  document.getElementById('btnAct').addEventListener('click', function () {
     // 2026-11-28：动作只有一个时不必弹面板，直接做；将来多起来了就点开选，不再按一下轮一个
     function _doAct(m) {
       actRot = ACT_NAMES.indexOf(m);
@@ -1556,7 +1560,7 @@ ctx.restore();
       ACT_NAMES[actRot], _doAct);
   });
 
-  document.getElementById('btnSwap').addEventListener('pointerdown', function (e) {
+  document.getElementById('btnSwap').addEventListener('click', function (e) {
     if (e) e.preventDefault();
     // 2026-11-28 用户：一个键带多个功能时要能选，不要"按一个换一下"。
     // 点一下弹出全部形象，点哪个就是哪个；当前那个高亮，不用瞎试。
@@ -1744,7 +1748,7 @@ var exprImgs = [];
     }
   })();
 
-  document.getElementById('btnSong').addEventListener('pointerdown', function (e) {
+  document.getElementById('btnSong').addEventListener('click', function (e) {
     e.preventDefault();
     if (window.daoMusicPanel) window.daoMusicPanel();
     else if (window.daoPlayNext) window.daoPlayNext();
@@ -2309,8 +2313,8 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
       out += '<div class="row"><div class="tm">' + noteEsc(lb[1]) +
              '</div><div class="tx">' + noteEsc(o.text) +
              (late ? '<small>已过点，还没划掉</small>' : '') +
-             '</div><div class="op"><button class="ok" data-op="done" data-id="' + noteEsc(o.id) + '">✓</button>' +
-             '<button class="rm" data-op="del" data-id="' + noteEsc(o.id) + '">×</button></div></div>';
+             '</div><div class="op"><button class="ok" aria-label="完成待办" data-op="done" data-id="' + noteEsc(o.id) + '">✓</button>' +
+             '<button class="rm" aria-label="删除待办" data-op="del" data-id="' + noteEsc(o.id) + '">×</button></div></div>';
     }
     var doneRows = '';
     for (var j = 0; j < arr.length; j++) if (String(arr[j].done) === '1') { doneRows += arr[j].text + '；'; }
@@ -2351,9 +2355,9 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
 
   (function () {
     var b = document.getElementById('btnNote');
-    if (b) b.addEventListener('pointerdown', function (e) { if (e) e.preventDefault(); noteOpen(); });
+    if (b) b.addEventListener('click', function (e) { if (e) e.preventDefault(); noteOpen(); });
     var c = document.getElementById('noteClose');
-    if (c) c.addEventListener('pointerdown', function (e) { if (e) e.preventDefault(); noteClose(); });
+    if (c) c.addEventListener('click', function (e) { if (e) e.preventDefault(); noteClose(); });
     var bg = document.getElementById('notePanel');
     if (bg) bg.addEventListener('pointerdown', function (e) { if (e.target === bg) noteClose(); });
     var ls = document.getElementById('noteList');
@@ -2525,6 +2529,9 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
   talkBtn.addEventListener('pointerdown', function (e) { startHold(e); });
   talkBtn.addEventListener('pointerup', function (e) { e.preventDefault(); endHold(false); });
   talkBtn.addEventListener('pointercancel', function () { endHold(true); });
+  // 2026-12-30 第47类应用：键盘 Enter/Space 按住说话，松开结束（WCAG 2.1.1）
+  talkBtn.addEventListener('keydown', function (e) { if (e && (e.key === 'Enter' || e.key === ' ')) { if (!e.repeat) startHold(e); } });
+  talkBtn.addEventListener('keyup', function (e) { if (e && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); endHold(false); } });
   // 手指滑出按钮再松：按钮上收不到 up，用 document 兜住
   document.addEventListener('pointerup', function (e) {
     if (!holdT0) return;
@@ -2864,6 +2871,10 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
         'display:flex;align-items:center;justify-content:center;touch-action:manipulation;', '');
       b.innerHTML = icon;
       if (label) { b.setAttribute('aria-label', label); b.title = label; }
+      b.setAttribute('role', 'button'); b.setAttribute('tabindex', '0');
+      b.addEventListener('keydown', function (ev) {
+        if (ev && (ev.key === 'Enter' || ev.key === ' ')) { if (ev.preventDefault) ev.preventDefault(); b.click(); }
+      });
       return b;
     }
     var pp = iconBtn(SVG_PAUSE, '暂停');
@@ -3119,6 +3130,14 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) {
     pcBtnEl.addEventListener(k, function () { if (tmr) { clearTimeout(tmr); tmr = null; } });
   });
+  // 2026-12-30 第47类应用：键盘 Enter/Space 也能打开电脑 IP 设置（WCAG 2.1.1）
+  pcBtnEl.addEventListener('keydown', function (e) {
+    if (e && (e.key === 'Enter' || e.key === ' ')) {
+      if (e.preventDefault) e.preventDefault();
+      var ipk = window.prompt('电脑端 IP（同一 WiFi）', pcIp);
+      if (ipk) { pcIp = ipk.trim(); localStorage.setItem('dao_pc_ip', pcIp); tip('已记下 ' + pcIp); }
+    }
+  });
   // ---------- 手机桌面上（浮窗）----------
   // 2026-11-22：电脑端那四种样子搬到手机上。点「上桌面」开面板，
   // 选 满身 / 贴边偷看 / 小圆球 / 收起；真挂窗口的是原生 DaoOverlay 前台服务。
@@ -3194,7 +3213,7 @@ setTimeout(function () { try { if (window.DaoNative && DaoNative.warmUp) DaoNati
   }
   if (ovPanel) {
     document.getElementById('ovClose').addEventListener('click', ovClose);
-    document.getElementById('btnDesk').addEventListener('pointerdown', function (e) {
+    document.getElementById('btnDesk').addEventListener('click', function (e) {
       if (e && e.preventDefault) e.preventDefault();
       if (ovPanel.classList.contains('show')) ovClose(); else ovOpen();
     });

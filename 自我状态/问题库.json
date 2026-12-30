@@ -4728,14 +4728,57 @@
       "标题": "键盘操作与减少动态偏好三项缺口（K2/K3/K4）",
       "来源": "第47类·键盘可达与动态偏好",
       "严重度": "P2",
-      "状态": "open",
+      "状态": "solved",
       "发现时间": "2026-12-26 20:35",
-      "解决时间": "",
-      "解决说明": "第47类判据 A11YSTATE 1/4 PASS：K2 17 个 id 绑定控件 ok=9 bad=8（7 个 button 仅绑 pointerdown/pointerup：btnAct/btnDesk/btnNote/btnSong/btnSwap/btnTalk/noteClose；pcBtn 为 div 无 tabindex/role/keydown）+ iconBtn*3 动态 div 无键盘属性；K3 21 个 button 中笔记列表模板 ok(✓)/rm(×) 两个图标按钮无 aria-label；K4 有 transition=3 与 @keyframes 但无 prefers-reduced-motion: reduce 媒体块。修法见 乐谱学习_第47类_键盘可达与动态偏好.md 与 待优化.txt。本轮只学习与判据，未改 dao.html/exe/apk/线上。",
+      "解决时间": "2026-12-30 21:27",
+      "解决说明": "dao.html 13 处键盘可达/可访问名/减少动态修复（备份 _bak\\dao.html.bak_20261230_a11y，补丁 _tmp\\patch_a11y_20261230.py）；复跑 A11YSTATE 4/4 PASS、READABILITY 6/6 PASS；APK/随身版已重打含此修复，版本号仍 252、线上网页未发",
       "scored": false,
       "复发次数": 0,
       "重复登记次数": 0,
-      "键": "a11y_keyboard_motion"
+      "键": "a11y_keyboard_motion",
+      "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\界面\\无障碍状态判据.py"
+    },
+    {
+      "id": "Q-328",
+      "标题": "道进程无故自行退出：21:18 体检时 proc=1，之后 proc=0、/ping 连接被拒，自愈未拉起",
+      "来源": "2026-12-30 补做轮",
+      "严重度": "P1",
+      "状态": "open",
+      "发现时间": "2026-12-30 21:27",
+      "解决时间": "",
+      "解决说明": "21:18 check_and_feed 时进程存活，约数分钟后 proc=0；重新 Start-Process 后 75 秒观察与语音体检全程存活。原因未查明，需查退出日志/单实例互斥/自更新逻辑",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": ""
+    },
+    {
+      "id": "Q-329",
+      "标题": "语音体检 V1 首字节延迟（预热后）283ms FAIL",
+      "来源": "2026-12-30 补做轮",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-30 21:27",
+      "解决时间": "",
+      "解决说明": "道存活时复跑 VSPEECH|n=6|pass=5|fail=1|FAIL，V1 283ms 超阈值；V1b 冷启 331ms PASS、V2 RTF 0.065 PASS、V3 11 档 PASS、V4 0.05 PASS、V5 PASS",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": ""
+    },
+    {
+      "id": "Q-330",
+      "标题": "程序版本检查 FAIL：n=50 缺头或错版=2 未升版=3 待优化轮换=24",
+      "来源": "2026-12-30 补做轮",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-30 21:27",
+      "解决时间": "",
+      "解决说明": "PROGVER 单项 exit 1；check_and_feed 21:12/21:18 结论同为 ⚠ FAIL",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": ""
     }
   ]
 }

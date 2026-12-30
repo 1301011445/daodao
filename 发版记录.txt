@@ -502,3 +502,5 @@ v0.72 2026-11-20 19:22
 [2026-12-26 20:35] 第47类学习：无障碍状态判据 1/4 PASS（K2/K3/K4 FAIL，登记 Q-324）；未改产品、未升版、未改线上。
 
 [2026-12-30 21:50] 补做轮（本地 DAO，非线上发版）：Q-324 修复 dao.html 13 处 → 无障碍判据 4/4 PASS、可读性 6/6 PASS；道.exe 重编 BUILD_OK size=46369792 res=296（含 v71 sp12 素材）；daily_sync 重打 APK（签名校验通过）+ 随身版网页更新，版本号仍 252/2.52；学习复现台账补 10 行 0 FAIL；文档 能力检查\2026-12-30.md。线上网页（云主机）未发、手机真机 247 未装。
+
+[2026-12-30 21:52 发版] v253（2.53）：三处源码升版 pet.cs APP_VER 253 / dao.html HTML_VER 253 / AndroidManifest versionCode 253 versionName 2.53（备份 _bak\*.bak_20261230_v253）；daily_sync 重编 exe 46,369,792 B、重打 APK 62,213,436 B（签名校验通过，包内 dao.html HTML_VER=253）；随身版 253。新短链 exe https://aka.doubaocdn.com/s/DnvFWorXYw（Range 总字节 46369792）、apk https://aka.doubaocdn.com/s/0YslSuYmuX（62213436）。三页同发 253：清单页 app_17hpue26uuw、下载引导页 app_17hnj8acgs2、落地页 app_17jdxkgf27q（均 finished），线上抽查 data-ver=253、data-exe/data-apk 新链、data-bytes 46369792/62213436；本地 vermanifest 老副本同步 253。发版自检 RELEASE_SELFCHECK|checks=6|hard_fail=0|PASS（仅 手机真用 247 记 Q-007）。本次内容：Q-324 无障碍修复 + v71 sp12 白边素材 + 2.53 更新说明。

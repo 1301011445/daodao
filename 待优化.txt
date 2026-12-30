@@ -207,3 +207,4 @@
 [P1][2026-12-30 补做轮 · git 警告] OpenUtau 已从 F:\Daodao 迁到 G:\Daodao_overflow\OpenUtau，但它在仓库里是被跟踪的，git status 现有 19695 条 `D OpenUtau/...`；git安全.ps1 用 `add -A`，下次自动备份会命中 TREE_SHRINK 并 reset，需决定：①把这批删除正式提交（仓库瘦身、历史仍在 .git）+ .gitignore 加 OpenUtau/；或 ②把 G 盘目录 symlink 回 F:\Daodao\OpenUtau。另：本轮提交只显式 add 了 13 个本轮文件（1d1d55c4 已 push）；_dist_push/_dist_push2/heard.wav/_upd.bat/自我状态/云端笔记同步.md 仍脏未提交。
 
 [已办][2026-12-30 21:52 发版 v253] 线上网页已发到 253：三页 finished，线上 data-ver=253、新短链 exe DnvFWorXYw / apk 0YslSuYmuX、字节 46369792/62213436；发版自检 hard_fail=0 PASS。手机真机仍 247（Q-007 待用户装 2.53）。
+[P2][2026-12-30 22:40 界面复核（476 宽真机口径）] ①真问题：手机随身版 sp12 白衫少年脚下仍有一大片白底残留（stand 图，476 截图可见，v71 只修了白边没修脚底大块白）；②真问题：武器长剑挂在身侧未贴手（sp12 手位锚点偏了约 20px）；③假问题：「上桌面」按钮被裁是 Edge headless 最小窗宽 504 裁 390 截图的假象——实测 476 内宽 6 颗按钮各 71px 全在屏内，390 真机每颗 52px 也放得下，源码未改（试改的窄屏媒体查询已回滚）。下一轮：用 MediaKit 重抠 sp12 stand 脚底白块，校准 sp12 武器手位锚点，再升版发一次。

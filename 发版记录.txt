@@ -510,3 +510,5 @@ v0.72 2026-11-20 19:22
 
 [2026-12-31 09:58 学习轮] 第48类（桌面端 WinForms 焦点判据）：新增 tools\界面\焦点判据.py v1.0 F1–F6，真跑 FOCUSCHK|checks=6|pass=2|fail=4|FAIL，登记 Q-332/Q-333（未改 pet.cs/exe/apk/线上）；修 tools\学习复现日历.py v0.9（原 v0.8）把「下一轮 第48类」当已学的误报；补第24类+21天复现（歌词判据 8/8 PASS）；归档 96 类缺口 0。未升 APP_VER。
 [2026-12-31 11:27 续修轮] 桌面端焦点/形象收尾：pet.cs 模态框 Esc/CancelButton/ActiveControl、NoActivateForm（QuickInfo/bubble 不抢焦点）、DrawFace 去腮红；焦点判据.py v1.1 真跑 FOCUSCHK 6/6 PASS；重编 道.exe BUILD_OK size=46393856 proc=1 res=296，/ping OK，check_features 27/27；形象评审 A3 残留 PASS 全清；关闭 Q-332/Q-333/Q-334。未升 APP_VER，未重打 APK/未发线上。
+
+[2026-12-31 11:35 优化轮] sp12 走路帧重烘：_bundle\walk8_12_1..8.png 换 走路帧_合成.py 输出（144x466，步幅8.0px），旧帧备份 _bak\walk8_12_old_20261231；重编 道.exe BUILD_OK size=46354944 proc=1 res=296；形象评审 A8 14/14 PASS、焦点判据 6/6 PASS、/ping OK、check_features 27/27；关闭 Q-335。未升 APP_VER、未重打 APK/未发线上。

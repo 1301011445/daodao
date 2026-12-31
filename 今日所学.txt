@@ -13,3 +13,6 @@
 [2026-12-31 19:25] 第50类：WinForms 输入对话框 IME 与高 DPI 判据（7 来源 Microsoft Learn；输入法判据.py IMECHK 5/6 FAIL，I1–I5 输入框/提交安全 PASS，I6 缺 PerMonitorV2 登记 Q-341；归档 98 类缺口 0）[2026-12-31 19:35] 第51类：WinForms 跨线程更新 UI 与窗体关闭竞态判据（6 来源 Microsoft Learn；跨线程判据.py THREADCHK 2/6 FAIL，T1 无同步 Invoke PASS/T2 后台直写 UI 20 行/T3 unguarded 2/T4 cbGuard 0/37/T5 localCatch 0/37/T6 关闭路径 PASS；登记 Q-342/Q-343；归档 99 类缺口 0；--selftest PASS；未改 pet.cs/exe/apk/线上）
 
 [2026-12-31 20:05] 动作能力专项复核（用户「动作也是」）：口型链路8判据全PASS；手机走路动作判据 v1.1 修硬编码版本→WALKCHK 7/7 PASS ver=260（Q-344关闭）；手机端走路滑步判据 v1.1 扩14套→WALKSLIP 4/5 FAIL，8/10/11号WALK_STRIDE与素材不一致（Q-345新登记）；动作域走路 ACT 6/14 FAIL、骑乘相位 R5 FAIL（Q-282既有）；未改 exe/apk/线上。
+
+[2026-12-31 20:52] 第52类：WinForms 定时器与 IDisposable 释放判据（7 来源 Microsoft Learn；定时器释放判据.py v1.0 TIMERCHK 1/6 FAIL，D1 pump 关闭释放+双守卫 PASS，D2 在用 4 字段关闭未停未释 / D3 死字段 3 / D4 tclose 停而未释 / D5 循环局部 5 / D6 16 个 Tick 未整体 try/catch；登记 Q-347/Q-348/Q-349；归档 100 类缺口 0；--selftest PASS；未改 pet.cs/exe/apk/线上）
+[2026-12-31 20:52] 每日三件事·小说：读《迟桂花》（郁达夫 1932，17130 汉字）入 创作学习\小说阅读台账.md，阅读判据 116/116 PASS；练笔《晚桂》1485 汉字/57 段过 小说练笔判据 v1.7（新增 W14 核心意象段不得出现心理直说词）18/18 PASS；旧稿回归 W14 命中 3 篇各 1 处（顶针/两角钱/窗还亮着，均「舍不得」）如实记录

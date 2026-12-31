@@ -4958,6 +4958,20 @@
       "重复登记次数": 0,
       "键": "speech_v4_cache_flaky",
       "复现": "python -X utf8 F:\\Daodao\tools\\语音\\语音体检.py 连跑两次 => VSPEECH|n=6|pass=6|fail=0|PASS；V1 warm 34/42ms、V2 RTF 0.004/0.005、V4 0.15/0.15"
+    },
+    {
+      "id": "Q-341",
+      "标题": "输入对话框与 IME 候选窗未声明 PerMonitorV2，高 DPI 混合屏会被位图拉伸",
+      "来源": "2026-12-31 第50类学习·输入法判据 I6",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-31 19:22",
+      "解决时间": "",
+      "解决说明": "输入法判据.py 真跑 IMECHK 5/6 FAIL：pet.manifest 只有 dpiAware=true（系统 DPI 感知），无 dpiAwareness=PerMonitorV2，src\\桌面分身 下无 app.config。Microsoft Win32 高 DPI 文档：System 模式在 DPI 变化时整窗位图拉伸变糊；IME 要求文档要求 IME UI 与应用同一 DPI 感知级别。第一步：加 app.config 的 DpiAwareness=PerMonitorV2 与 Windows 10 supportedOS 清单项，重编后在 100%+150% 混合缩放复测输入框和候选窗；未验证前不改线上。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": ""
     }
   ]
 }

@@ -98,3 +98,5 @@
 
 [2026-12-31 09:56] 第48类（桌面端 WinForms 焦点判据）| 已学 | 判据 tools\界面\焦点判据.py F1–F6 真跑 2/6 FAIL（F1/F6 PASS，F2 模态窗体 Esc 可关 1/3、F3 ActiveControl 0/2、F4 Focus() 违规 1、F5 TopMost+Show 违规 2）| 登记 Q-332/Q-333 | 文档 乐谱学习_第48类_桌面端WinForms焦点判据.md | 未改 pet.cs/exe/apk/线上 | 下一轮 先修 Q-332/Q-333（pet.cs 模态对话框 Esc/CancelButton/ActiveControl + NoActivateForm）重编 exe 复跑期望 6/6；再排第49类（WinForms 输入法与焦点可见性）或第8类六轮
 [2026-12-31 19:20] 第49类（判据变异自检与属性测试）| 已学并落地 | 判据 tools\学习\判据变异自检.py M1–M6 6/6 PASS | 应用 音色数判据.py v0.4 覆盖三首（Q-322 关闭）、语音体检.py v0.2 修 V4 缓存偶发 FAIL（Q-340 关闭）| 文档 乐谱学习_第49类_判据变异自检与属性测试.md | 下一轮 扩到歌词判据/结构判据 或 第50类
+
+[2026-12-31 19:25] 第50类（WinForms 输入对话框 IME 与高 DPI 判据）| 已学 | 判据 tools\界面\输入法判据.py I1–I6 真跑 5/6 FAIL（I1–I5 PASS，I6 只有 dpiAware=true 缺 PerMonitorV2）| 登记 Q-341 P2 | 文档 乐谱学习_第50类_WinForms输入法IME与高DPI判据.md | 未改 pet.cs/manifest/app.config/exe/apk/线上 | 下一轮 第51类（WinForms 跨线程更新 UI：InvokeRequired/BeginInvoke 与关闭竞态），或先修 Q-341 后重编复测

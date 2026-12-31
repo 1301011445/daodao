@@ -1,14 +1,8 @@
-2026-12-30
+2026-12-31
 道 · 今天从 GitHub 学到的
-动画|AutoHotkey绘图库，轻松做2D图形和动画。（bceenaeiklmr/GpGFX，⭐49）
-动画|快速切换显示设置的命令行工具，支持Windows多种显示模式。（piot5/displayflow_cli，⭐21）
-动画|用两种窗口类创建多个窗口，一个用GDI画图，一个用OpenGL动画。（avnomad/Multiple-Windows，⭐4）
-效率|这是Windows应用包管理器WinGet的命令行工具。（microsoft/winget-cli，⭐26782）
-效率|GitHub上最强大的Windows 11/10 PowerShell模块（farag2/Sophia-Script-for-Windows，⭐10083）
-效率|这个项目是让终端显示文件和文件夹图标的小工具（devblackops/Terminal-Icons，⭐2963）
-
-==== 2026-12-30 补做轮 ====
-无障碍|button 只绑 pointerdown 时键盘 Enter/Space 不触发 click，要改 click 或补 keydown/keyup；div 当按钮要 role=button + tabindex=0 + keydown 才被读屏与 Tab 认
-减少动态|@media (prefers-reduced-motion: reduce) 统一把 animation/transition 压到 .01ms、只播 1 次，保留终态不丢状态
-图标按钮|只含 ✓ × 符号的 button 必须有 aria-label，否则读屏只念符号
-构建|磁盘满时自更新拷贝会把 exe 截断成「MZ 头还在的半个文件」，要先看 F 盘 free 再重编恢复
+动画|AutoHotkey v2用GDI+制作2D图形动画库（bceenaeiklmr/GpGFX，⭐49）
+动画|快速切换显示设置的命令行工具，支持多种模式。（piot5/displayflow_cli，⭐21）
+动画|用两种方式画多个窗口，一个窗口像覆盖整个屏幕，一个窗口用OpenGL有动画。（avnomad/Multiple-Windows，⭐4）
+语音|我的壳AI的优质多语言语音合成库，支持英语、西班牙语、法语、中文、日语和韩语。（myshell-ai/MeloTTS，⭐7760）
+语音|中文语音合成引擎（hgneng/ekho，⭐1216）
+语音|Macropodus：全能中文NLP工具包（yongzhuo/Macropodus，⭐660）

@@ -5030,6 +5030,21 @@
       "复发次数": 0,
       "重复登记次数": 0,
       "键": "action-walkstride-mismatch"
+    },
+    {
+      "id": "Q-346",
+      "标题": "7号黑发少年站立立绘旧图低清锯齿白晕重（桌面 semi/opaque 0.271），与既有 3D 手办质感走路八帧画风断层",
+      "来源": "2026-12-31 形象优化轮",
+      "严重度": "P2",
+      "状态": "solved",
+      "发现时间": "2026-12-31 20:10",
+      "解决时间": "2026-12-31 20:31",
+      "解决说明": "v2.61 已换新 3D 手办质感立绘：image_edit 重绘 1672x2508 + MediaKit 人像抠图，预乘缩放重排桌面 face_7.png 154x529（内容 142x511，semi/opaque 0.271→0.073、四角 alpha=0）、手机 FACES[7] 280x420 WebP q95（内容 116x419，半透/实心 0.084，与桌面同源 MAE 0.65/255）；右手握剑手位按新掌心重标：桌面 0.8052/0.5255→0.7994/0.5316、手机 0.6357/0.5310→0.6358/0.5314；APP_VER/HTML_VER/manifest=261，重编 exe 46,350,848 B、全量重打 APK 63,119,988 B（验签 v1/v2/v3 true、包内 dao.html 与源一致）；三页发版 261 finished 且线上实抓 data-ver=261、新直链、data-bytes 一致；FACE7SYNC 7/7 PASS、FACE6SYNC 6/6、PAGEOPT 7/7、WALKCHK 7/7、IMG10 10/10、RELEASE_SELFCHECK hard_fail=0 PASS",
+      "scored": true,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "sp7_face_upgrade",
+      "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\7号立绘统一判据.py -> FACE7SYNC|7/7|PASS"
     }
   ]
 }

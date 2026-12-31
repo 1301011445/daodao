@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-31 | v2.58 六号蓝发少女立绘升级为 3D 手办质感（与走帧统一），桌面/手机同图
+# 程序版本：v1.1 | 2026-12-31 | C6 改为动态读版本号（不再写死 258），后续版本可回归
 r"""6 号蓝发少女立绘统一判据 v1.0（v2.58）
 
 背景：6 号站立立绘一直是旧 2D 平涂稿（face_6.png 旧版），而它的走路八帧早已换成 3D 手办质感；
@@ -126,19 +126,21 @@ uniq = len(set(hashlib.md5(sa[:, k * fw:(k + 1) * fw].tobytes()).hexdigest() for
 chk("C5 手机走路条图在位", st.size == (1536, 384) and all(c > 10000 for c in cells) and uniq >= 6,
     f"size={st.size} 八帧实体={cells} 不同帧={uniq}")
 
-# ---------- C6 版本与同步 ----------
+# ---------- C6 版本与同步（v1.1 动态：五处同号 + vn 由 vc 推出，不写死某一版） ----------
 hv = re.search(r"var\s+HTML_VER\s*=\s*['\"](\d+)['\"]", s)
 hv = hv.group(1) if hv else "?"
-av = re.search(r"APP_VER\s*=\s*(\d+)", open(PET, encoding="utf-8-sig").read())
+av_raw = open(PET, encoding="utf-8-sig").read()
+av = re.search(r"APP_VER\s*=\s*(\d+)", av_raw)
 av = av.group(1) if av else "?"
 man = open(MAN, encoding="utf-8-sig").read()
 vc = re.search(r'android:versionCode="(\d+)"', man)
 vn = re.search(r'android:versionName="([^"]+)"', man)
 vc = vc.group(1) if vc else "?"
 vn = vn.group(1) if vn else "?"
+expect_vn = "%d.%02d" % (int(vc) // 100, int(vc) % 100) if vc.isdigit() else "?"
 same = open(DAO, "rb").read() == open(DAO2, "rb").read()
-chk("C6 版本与同步", hv == "258" and av == "258" and vc == "258" and vn == "2.58" and same,
-    f"HTML_VER={hv} APP_VER={av} manifest={vc}/{vn} 随身版一致={same}")
+chk("C6 版本与同步", hv == av == vc and hv != "?" and vn == expect_vn and same,
+    f"HTML_VER={hv} APP_VER={av} manifest={vc}/{vn} 期望vn={expect_vn} 随身版一致={same}")
 
 ok = sum(1 for x in CANDS if x)
 print(f"FACE6SYNC|{ok}/{len(CANDS)}|{'PASS' if ok == len(CANDS) else 'FAIL'}")

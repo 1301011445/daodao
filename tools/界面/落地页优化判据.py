@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# 程序版本：v1.1 | 2026-12-31 | P4/P6 版本号改为按版本账本 current 动态生成（不再写死 2.60），后续发版可回归
 # 程序版本：v1.0 | 2026-12-31 | 落地页优化判据：首屏 CTA、更新记录折叠、hero 瘦身与懒加载、移动端排版、线上同步
 """落地页优化判据 v1.0（2026-12-31）
 
@@ -64,9 +65,13 @@ else:
     add("P1", False, "存在缺失源文件")
 
 # P2 版本账本一致
+CUR = ""
+CUR_V = ""
 try:
     led = json.load(io.open(LEDGER, encoding="utf-8"))
     cur = str(led.get("current", ""))
+    CUR = cur
+    CUR_V = "%d.%02d" % (int(cur) // 100, int(cur) % 100) if cur.isdigit() else ""
     hist = (led.get("历史") or [{}])[-1]
     links = hist.get("直链") or {}
     exe_link = links.get("exe") or ""
@@ -111,12 +116,17 @@ try:
     i_wall = s.index("十四个形象，都是手办那种质地")
     latest_seg = s[i_latest:i_dl]
     ch_seg = s[i_ch:i_wall]
+    want_prev = []
+    if CUR.isdigit():
+        for d in range(1, 6):
+            n = int(CUR) - d
+            want_prev.append("%d.%02d" % (n // 100, n % 100))
     ok4 = (i_hero < i_latest < i_dl < i_ch < i_wall
-           and '<span class="vbadge">2.60</span>' in latest_seg
-           and all(('<span class="vbadge">%s</span>' % v) in ch_seg for v in ("2.59", "2.58", "2.57", "2.56")))
-    add("P4", ok4, "顺序 hero<latest<dl<changelog<wall=%s 2.60/2.59-2.56=%s/%s" % (
+           and CUR_V != "" and ('<span class="vbadge">%s</span>' % CUR_V) in latest_seg
+           and all(('<span class="vbadge">%s</span>' % v) in ch_seg for v in want_prev))
+    add("P4", ok4, "顺序 hero<latest<dl<changelog<wall=%s 最新=%s 折叠含前5版=%s" % (
         i_hero < i_latest < i_dl < i_ch < i_wall,
-        "2.60" in latest_seg, all(v in ch_seg for v in ("2.59", "2.58", "2.57", "2.56"))))
+        CUR_V, all(v in ch_seg for v in want_prev)))
 except Exception as e:
     add("P4", False, "结构定位失败: %s" % e)
 
@@ -145,8 +155,8 @@ try:
         base = "https://4mf81m04wehh3.doubao.link/app/" + aid
         st, raw = fetch(base)
         t = raw.decode("utf-8", "ignore")
-        ok = (st == 200 and 'data-ver="260"' in t and 'class="meta-line latest"' in t
-              and '<span class="vbadge"' in t and ">2.60</span>" in t
+        ok = (st == 200 and CUR != "" and ('data-ver="%s"' % CUR) in t and 'class="meta-line latest"' in t
+              and '<span class="vbadge"' in t and (">%s</span>" % CUR_V) in t
               and 'class="changelog"' in t and 'assets/hero.webp' in t)
         ast, aw = fetch(base + "/assets/hero.webp", 100000)
         ok = ok and ast == 200 and aw[:4] == b"RIFF" and 20000 < len(aw) <= 80000

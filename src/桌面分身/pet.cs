@@ -3052,8 +3052,8 @@ static Bitmap weaponArtBmp = null;
 static string weaponCurId = "sword";
 static string weaponLoadedId = "";
 static readonly string[] WPN_NAMES = { "长剑|sword", "毛笔|brush", "折扇|fan", "戒尺|ruler", "鬼剪刀|scissors", "棺材钉|nail", "鲛肌|samehada", "斩首大刀|kubikiribocho", "缝针|nuibari", "兜割|kabutowari", "飞沫|shibuki", "平目鲽|hiramekarei", "雷刀·牙|kiba", "昊天锤|haotianchui", "楔丸|kusabimaru", "不死斩·拜泪|mortal_blade", "不死斩·开门|open_gate", "千机伞|qianjisan", "大师之剑|master_sword" };
-static readonly float[] WPN_AX = { 0.7326f, 0.3900f, 0.5500f, 0.7378f, 0.7651f, 0.7278f, 0.6217f, 0.8052f, 0.6900f, 0.7537f, 0.4600f, 0.8220f, 0.6614f, 0.6969f };
-static readonly float[] WPN_AY = { 0.5400f, 0.4400f, 0.3650f, 0.5255f, 0.4806f, 0.5242f, 0.5176f, 0.5255f, 0.5250f, 0.5157f, 0.4250f, 0.5257f, 0.5281f, 0.5483f };
+static readonly float[] WPN_AX = { 0.7326f, 0.3900f, 0.5500f, 0.7378f, 0.7651f, 0.7278f, 0.6217f, 0.7994f, 0.6900f, 0.7537f, 0.4600f, 0.8220f, 0.6614f, 0.6969f };
+static readonly float[] WPN_AY = { 0.5400f, 0.4400f, 0.3650f, 0.5255f, 0.4806f, 0.5242f, 0.5176f, 0.5316f, 0.5250f, 0.5157f, 0.4250f, 0.5257f, 0.5281f, 0.5483f };
 // 2026-12-18 武器姿势高标准版：按角色真实手位 + 每件武器握点/角度/单剑化（索引同 WPN_NAMES）
 static readonly float[] WPN_GX = { 0.79f, 0.245f, 0.375f, 0.20f, 0.50f, 0.53f, 0.20f, 0.208f, 0.742f, 0.77f, 0.75f, 0.50f, 0.66f, 0.706f, 0.70f, 0.24f, 0.16f, 0.84f, 0.1645f };
 static readonly float[] WPN_GY = { 0.19f, 0.176f, 0.65f, 0.28f, 0.75f, 0.55f, 0.25f, 0.676f, 0.219f, 0.24f, 0.20f, 0.90f, 0.88f, 0.626f, 0.27f, 0.76f, 0.29f, 0.18f, 0.786f };
@@ -14257,7 +14257,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 260;
+    public const int APP_VER = 261;
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
     static extern bool SetHandleInformation(IntPtr hObject, int dwMask, int dwFlags);
 

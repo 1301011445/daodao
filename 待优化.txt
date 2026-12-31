@@ -225,3 +225,5 @@
 3) 《少年模样》主歌前加 2 句 ≤8 字吟唱引子（3+4 短句、与主歌同辙），照《北京一夜》旦腔引子，不拉长乐句；拟判据 L22：主歌前有 ≤2 句吟唱引子、每句 ≤8 字且与主歌同辙。
 4) P1 第48类焦点判据查出 Q-332/Q-333：pet.cs 模态对话框缺 Esc 取消路径/ActiveControl，QuickInfo 与 bubbleForm 用 TopMost+Show() 会抢焦点；先加 NoActivateForm + CancelButton/ActiveControl，重编 exe 后复跑 焦点判据.py 期望 6/6。
 [已办][焦点/形象][2026-12-31 11:27 续修轮] Q-332/Q-333/Q-334 已关闭：pet.cs AskText(title,tip) 改 f.ActiveControl=tb；AskText(tip) 增加「算了」按钮并设 CancelButton+ActiveControl；MenuNotes 加 KeyPreview+Esc 关闭；新增 NoActivateForm（ShowWithoutActivation+WS_EX_NOACTIVATE）用于 QuickInfo 与 bubbleForm；删除 DrawFace 兜底分支腮红 FillEllipse。备份 _bak\pet.cs.bak_20261231_focus；焦点判据.py 升 v1.1（F5 识别 NoActivateForm）真跑 FOCUSCHK 6/6 PASS；重编 BUILD_OK size=46393856 proc=1 res=296，/ping OK，check_features 27/27；形象评审 A3 贴图表情残留 PASS 全清。未改 APP_VER/未发线上/未重打 APK。
+
+[Q-335][P2][2026-12-31 11:30 续修轮] 形象评审.py A8 SUMMARY 13/14：sp12 白裙少女 步幅 0.5px / 鞋摆 1.0px / 下摆摆 1.5px / 腿区帧差 652，三条道均未达迈步档。下一步：查 sp12 八帧走路素材并重烘带抬脚摆臂的 8 帧，复跑 A8 期望 14/14。

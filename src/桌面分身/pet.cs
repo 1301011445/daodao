@@ -14097,7 +14097,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 255;
+    public const int APP_VER = 256;
 
     public static void Start()
     {

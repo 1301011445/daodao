@@ -4891,6 +4891,21 @@
       "重复登记次数": 0,
       "键": "sp13_white_anchor",
       "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\sp13白底手位判据.py（期望 SP13WHITE|7/7|PASS）"
+    },
+    {
+      "id": "Q-337",
+      "标题": "sp11 机械少年手机动作图黑底方块且4/6/11号动作错配与武器手位偏手",
+      "来源": "2026-12-31 画面轮",
+      "严重度": "P2",
+      "状态": "solved",
+      "发现时间": "2026-12-31 12:14",
+      "解决时间": "2026-12-31 12:14",
+      "解决说明": "POSE_SETS 只保留7号POSES_7；删日期覆盖；4/6/11走FACES 3D立绘；手机/桌面重标4/6/7/11手位；APP_VER/HTML_VER/manifest=256，exe/APK重编，三页发版256 finished；sp11判据6/6 PASS且sp13判据7/7 PASS",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "sp11_black_pose_anchor",
+      "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\sp11黑底手位判据.py（期望 SP11POSE|6/6|PASS）"
     }
   ]
 }

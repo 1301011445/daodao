@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v0.7 | 2026-12-23 | 修Q-315：parse_ledger改按行解析认出35类(原16类)+R4锚点改为任一轮学习日；补第37-40类复现记录 R1-R4 0 FAIL
+# 程序版本：v0.9 | 2026-12-31 | v0.8 修误报：parse_ledger_dates 切掉下一轮/下轮/待学之后的候选类号，第48类+1天误报消除，复现日历 0 FAIL
 """学习复现日历：按 1/3/7/21 天把学过的类别排进复现日，并核对有没有真复现过
 
 数据来源：
@@ -33,7 +33,10 @@ def parse_ledger_dates():
         md = re.match(r"\s*[\[【]?(20\d\d-\d\d-\d\d)", ln)
         if not md:
             continue
-        m = re.search(r"第(\d+)类", ln)
+        # 2026-12-31（v0.8）：行尾「下一轮 第48类」只是候选/计划，不是已学；
+        # 先切掉规划段再取第一个「第N类」，否则复现日历会把候选类误报成已学（12-30 补做轮误报第48类 +1天）。
+        body = re.split(r"(?:下一轮|下轮|待学|下次|候选)[:：]?", ln, 1)[0]
+        m = re.search(r"第(\d+)类", body)
         if not m:
             continue
         d = datetime.date.fromisoformat(md.group(1))

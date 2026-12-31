@@ -6,10 +6,11 @@ V6_DIR = r"F:\Daodao\形象\少年v6_20261231"
 OUT = r"F:\Daodao\形象\少年v7_20261231"
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 TEST = "--test" in argv
-if TEST:
+TESTFACE = "--testface" in argv
+if TEST or TESTFACE:
     OUT = r"F:\Daodao\_tmp\v7_test"
 os.makedirs(OUT, exist_ok=True)
-if not TEST:
+if not (TEST or TESTFACE):
     src_tex = os.path.join(V6_DIR, "tex"); dst_tex = os.path.join(OUT, "tex")
     if os.path.isdir(src_tex) and not os.path.isdir(dst_tex):
         shutil.copytree(src_tex, dst_tex)
@@ -18,16 +19,16 @@ bpy.ops.wm.open_mainfile(filepath=os.path.join(V6_DIR, "白衫少年_v6.blend"))
 scene = bpy.context.scene
 
 SKIN_TARGET = {
-    "Pore scale": 1100.0,
+    "Pore scale": 1300.0,
     "Pore detail": 4.0,
-    "Pore distortion": 0.75,
-    "Pore strength": 0.60,
+    "Pore distortion": 0.70,
+    "Pore strength": 0.68,
     "Roughness": 0.55,
     "Clearcoat": 0.02,
     "Clearcoat Roughness": 0.45,
-    "Brightness": -0.035,
-    "Contrast": 0.18,
-    "colorMixInStrength": 0.065,
+    "Brightness": -0.020,
+    "Contrast": 0.10,
+    "colorMixInStrength": 0.052,
     "SSS strength": 0.30,
     "SSS radius scale": 0.12,
 }
@@ -52,6 +53,15 @@ for mname in ("DaoBoy_Body.body", "DaoBoy_Body.ears"):
         else:
             print("INPUT_MISS", mname, k)
 print("SKIN_APPLIED", json.dumps(PARAMS, ensure_ascii=False))
+# 皮肤节点组共用的 Bump 距离 0.001→0.0015（毛孔凹凸更可读；唇/指甲的 Pore strength 极低基本不受影响）
+gn_tree = bpy.data.node_groups.get("DaoBoy_Body.body")
+if gn_tree:
+    bn = next((n for n in gn_tree.nodes if n.type == 'BUMP'), None)
+    if bn:
+        old_d = round(float(bn.inputs["Distance"].default_value), 5)
+        bn.inputs["Distance"].default_value = 0.0015
+        PARAMS["bump_distance"] = {"v6": old_d, "v7": 0.0015}
+        print("BUMP_DISTANCE", old_d, "->", 0.0015)
 
 # 灯光保持 v6；仅肤色材质变化
 rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
@@ -100,7 +110,13 @@ VIEW_Z = TOP * 0.50; VIEW_CAM_Z = TOP * 0.54; FRONT_D = 4.75
 FACE_TZ = TOP - 0.145; FACE_CZ = TOP - 0.055
 t0 = time.time()
 
-if TEST:
+if TESTFACE:
+    scene.cycles.samples = 14
+    cam_data.lens = 115; look_from((0.42, -1.9, FACE_CZ), target=(0, 0, FACE_TZ), fstop=3.2)
+    scene.render.resolution_x = 960; scene.render.resolution_y = 960
+    scene.render.filepath = os.path.join(OUT, "q7_face960.png"); bpy.ops.render.render(write_still=True)
+    print("TESTFACE_DONE %.1fs" % (time.time() - t0))
+elif TEST:
     scene.cycles.samples = 10
     cam_data.lens = 115; look_from((0.42, -1.9, FACE_CZ), target=(0, 0, FACE_TZ), fstop=3.2)
     scene.render.resolution_x = 480; scene.render.resolution_y = 480

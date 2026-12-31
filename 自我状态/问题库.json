@@ -4906,6 +4906,21 @@
       "重复登记次数": 0,
       "键": "sp11_black_pose_anchor",
       "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\sp11黑底手位判据.py（期望 SP11POSE|6/6|PASS）"
+    },
+    {
+      "id": "Q-338",
+      "标题": "手机端走路动作错乱：6/8号走错人、四角色切条滑行、跑步冻帧、走路丢剑",
+      "来源": "优化动作",
+      "严重度": "P1",
+      "状态": "solved",
+      "发现时间": "2026-12-31 12:50",
+      "解决时间": "2026-12-31 12:50",
+      "解决说明": "v2.57 修复：dao.html 懒加载 walkSheetOf(sp) 读 walk8_<sp>.png（删旧 walk8.png/WALK_SP 与 WALKS_8 内嵌帧）；WALK_STRIDE 扩 0..13；walk/run 均 walkF=floor(p*8)%8；八帧分支前移并补持剑（run 11 / walk 7.2 摆动）；HTML_VER=257、随身版同步；三页发布 257、线上实抓新链新字节、发版自检 hard_fail=0 PASS。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "mobile_walk_action_v257",
+      "复现": "真跑：E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\手机走路动作判据.py → WALK257|7/7|PASS；形象评审 A8 14/14、sp11 6/6、sp13 7/7、焦点 6/6；_tmp\\v257_act_audit\\strip_all.png 等 8 帧实渲染"
     }
   ]
 }

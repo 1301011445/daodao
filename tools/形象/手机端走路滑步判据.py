@@ -1,28 +1,26 @@
 # -*- coding: utf-8 -*-
-"""手机端走路「脚打滑」判据 v1.0（2026-12-07，对应 2.12）
+# 程序版本：v1.1 | 2026-12-31 | 动作能力更新：从只查 6/8/10 旧图升级为 14 套当前 walk8_<sp>.png + WALK_STRIDE 全量核对；旧 6 号 walk8.png 不再使用
+"""手机端走路「脚打滑」判据 v1.1（2026-12-31，对应 2.60 素材）
+
 滑步率 = 一个 8 帧循环走过的位移 / 八帧素材里两脚迈开的总距离。
 比值 <0.8 是"脚在原地蹬"（循环走得比腿短），>1.25 是"贴地平移"（腿没走那么远身体却滑过去了）。
-电脑端早就用这条（走路判据 B3），手机端一直按固定 11 帧/秒换帧，所以必滑。
+v1.0（2026-12-07）只查 6/8/10 三张旧图（6 号用 walk8.png）；v2.57 起手机端统一按
+walk8_<sp>.png 懒加载，14 个形象都有 WALK_STRIDE 登记，本判据随之扩到 14 套。
 
-数据来源：
-  walk8.png（6 号）步幅占比 1.69%、walk8_8.png（8 号）9.11%、walk8_10.png（10 号）4.26%
-  （= 八帧脚底中心极差 / 素材高，tools\\形象\\_measure_stride.py 量的）
-走速 sp 取自 dao.html：行走 26 px/s、跑动 40 px/s（2.12 从 52 降到 40，让步给步频上限 3.2 循环/秒）。
-
-S1 每只形象都有步幅登记（不许用默认值蒙过去）
-S2 行走（26px/s）滑步率 0.8~1.25
-S3 跑动（52px/s）滑步率 0.8~1.25
-S4 步频落在 0.7~2.75 循环/秒（人走路的自然范围，太慢像放慢镜头、太快像抽筋）
-S5 步幅登记的数值与素材实测一致（防止改了表没量图）
+S1 14 个形象都有步幅登记（0..13）且 14 张 walk8_<sp>.png 齐全、宽可 8 等分
+S2 行走（26px/s）滑步率 0.8~1.25（14 个形象）
+S3 跑动（40px/s）滑步率 0.8~1.25（14 个形象）
+S4 步频落在 WALK_CYC_LO~HI 循环/秒（14 个形象走+跑）
+S5 步幅登记的数值与当前条图素材实测一致（容差 0.004；14 套逐一量）
 """
-import io, os, re, sys, math
+import io, os, re, sys
 import numpy as np
 from PIL import Image
 
 ROOT = r"F:\Daodao"
 SRC = os.path.join(ROOT, r"src\_apk\assets\dao.html")
 ASSETS = os.path.join(ROOT, r"src\_apk\assets")
-SHEETS = {6: "walk8.png", 8: "walk8_8.png", 10: "walk8_10.png"}
+SP_ALL = list(range(14))
 SPD_WALK, SPD_RUN = 26.0, 40.0
 
 txt = io.open(SRC, encoding="utf-8", errors="ignore").read()
@@ -54,7 +52,7 @@ m2 = re.search(r"var WALK_CYC_LO = ([0-9.]+), WALK_CYC_HI = ([0-9.]+);", txt)
 FPS_LO, FPS_HI = (float(m2.group(1)), float(m2.group(2))) if m2 else (0.0, 0.0)
 dist_driven = ("walkPhaseD" in txt) and ("walkCycPerSec(" in txt) and ("(t * 11 / 8)" not in txt)
 
-print("== 手机端走路滑步判据 · 走速 %.0f / 跑速 %.0f px/s ==" % (SPD_WALK, SPD_RUN))
+print("== 手机端走路滑步判据 v1.1 · 走速 %.0f / 跑速 %.0f px/s · 14 套 ==" % (SPD_WALK, SPD_RUN))
 rows = []
 
 
@@ -62,58 +60,59 @@ def add(code, name, ok, detail):
     rows.append((code, name, ok, detail))
 
 
-add("S1", "八帧形象都有步幅登记（6/8/10）", set(table) >= {6, 8, 10},
-    "登记 %s" % (table if table else "无（还没改）"))
-
-for sp, sheet in sorted(SHEETS.items()):
-    real = measure(sheet)
-    reg = table.get(sp)
-    ok_reg = reg is not None and abs(reg - real) <= 0.004
-    if sp == 8:
-        add("S5-8", "8 号步幅登记与素材一致（%.2f%%）" % (100 * real), ok_reg,
-            "登记 %s vs 实测 %.2f%%" % (reg, 100 * real))
-    else:
-        add("S5-%d" % sp, "%d 号步幅登记与素材一致（%.2f%%）" % (sp, 100 * real), ok_reg,
-            "登记 %s vs 实测 %.2f%%" % (reg, 100 * real))
-
-# ---- 滑步率：先按当前代码（固定 11 帧/秒）算，再按新口径（位移推）算 ----
-def ratio_fixed(spd, fps):
-    return (spd * 8.0 / fps) / (2.0 * measure(SHEETS[10]))  # 旧代码不分形象，统一 11fps
-
-
 def ratio_new(sp, spd):
     two = table.get(sp, 0.0) * 2.0 * 1.0          # 占身高比例（TARGET_H 约掉）
-    f = spd / (two * 144.0)                        # 以 144px 身高折算循环/秒
-    f = max(FPS_LO, min(FPS_HI, f))
-    per = spd / f
-    return per / (two * 144.0), f
+    f = spd / (two * 144.0) if two > 0 else 0.0   # 以 144px 身高折算循环/秒
+    fc = max(FPS_LO, min(FPS_HI, f))
+    per = spd / fc if fc > 0 else 0.0
+    return per / (two * 144.0) if two > 0 else 99.0, fc
 
+
+missing = [sp for sp in SP_ALL if not os.path.exists(os.path.join(ASSETS, "walk8_%d.png" % sp))]
+bad_dim = []
+for sp in SP_ALL:
+    p = os.path.join(ASSETS, "walk8_%d.png" % sp)
+    if os.path.exists(p):
+        im = Image.open(p)
+        if im.width != 1536 or im.height != 384:
+            bad_dim.append("%d:%dx%d" % (sp, im.width, im.height))
+add("S1", "14 个形象均有步幅登记且条图齐全", set(table) >= set(SP_ALL) and not missing and not bad_dim,
+    "登记=%d/14 缺图=%s 尺寸异=%s" % (len(set(table) & set(SP_ALL)), missing or "无", bad_dim or "无"))
 
 if not dist_driven:
-    add("S2", "行走滑步率（当前代码）", False, "固定 11 帧/秒，无位移推相位 → 必滑")
+    add("S2", "行走滑步率（当前代码）", False, "无 walkPhaseD/walkCycPerSec 或仍固定 11 帧/秒")
     add("S3", "跑动滑步率（当前代码）", False, "同上")
+    add("S4", "步频范围", False, "无 WALK_CYC_LO/HI")
 else:
-    bad = []
-    for sp in (8, 10):
-        r, f = ratio_new(sp, SPD_WALK)
-        if not (0.8 <= r <= 1.25):
-            bad.append("%d号 %.2f" % (sp, r))
-        r2, f2 = ratio_new(sp, SPD_RUN)
-        if not (0.8 <= r2 <= 1.25):
-            bad.append("%d号跑 %.2f" % (sp, r2))
-    add("S3", "跑动滑步率 0.8~1.25（8/10 号）", all(0.8 <= ratio_new(sp, SPD_RUN)[0] <= 1.25 for sp in (8, 10)),
-        "；".join("%d号 %.2f（%.2f 循环/秒）" % (sp, ratio_new(sp, SPD_RUN)[0], ratio_new(sp, SPD_RUN)[1]) for sp in (8, 10)))
-    cyc = [ratio_new(sp, SPD_WALK)[1] for sp in (8, 10)] + [ratio_new(sp, SPD_RUN)[1] for sp in (8, 10)]
-    add("S4", "步频落在 %.2f~%.2f 循环/秒" % (FPS_LO, FPS_HI), all(FPS_LO - 1e-6 <= c <= FPS_HI + 1e-6 for c in cyc),
-        "实测 %s" % ["%.2f" % c for c in cyc])
-    add("S2", "行走滑步率 0.8~1.25（8/10 号）", not bad,
-        "达标；%s" % ("；".join(
-            "%d号 %.2f（%.2f 循环/秒）" % (sp, ratio_new(sp, SPD_WALK)[0], ratio_new(sp, SPD_WALK)[1]) for sp in (8, 10))
-            if not bad else "超差：" + "；".join(bad)))
+    walk_bad, run_bad, cyc_bad = [], [], []
+    for sp in SP_ALL:
+        rw, fw = ratio_new(sp, SPD_WALK)
+        rr, fr = ratio_new(sp, SPD_RUN)
+        if not (0.8 <= rw <= 1.25):
+            walk_bad.append("%d号 %.2f" % (sp, rw))
+        if not (0.8 <= rr <= 1.25):
+            run_bad.append("%d号 %.2f" % (sp, rr))
+        for tag, f in (("走", fw), ("跑", fr)):
+            if not (FPS_LO - 1e-6 <= f <= FPS_HI + 1e-6):
+                cyc_bad.append("%d号%s %.2f" % (sp, tag, f))
+    add("S2", "行走滑步率 0.8~1.25（14 个形象）", not walk_bad,
+        "超标：" + "；".join(walk_bad) if walk_bad else "14/14 达标")
+    add("S3", "跑动滑步率 0.8~1.25（14 个形象）", not run_bad,
+        "超标：" + "；".join(run_bad) if run_bad else "14/14 达标")
+    add("S4", "步频落在 %.2f~%.2f 循环/秒（14 个形象走+跑）" % (FPS_LO, FPS_HI), not cyc_bad,
+        "越界：" + "；".join(cyc_bad) if cyc_bad else "28/28 达标")
 
-print("  6 号步幅 %.2f%%（八帧腿几乎不动，走路像原地蹬）" % (100 * measure("walk8.png")))
-print("  8 号步幅 %.2f%%" % (100 * measure("walk8_8.png")))
-print("  10 号步幅 %.2f%%" % (100 * measure("walk8_10.png")))
+# S5 素材实测 vs WALK_STRIDE 登记（当前 walk8_<sp>.png）
+matched, mism = [], []
+for sp in SP_ALL:
+    real = measure("walk8_%d.png" % sp) if sp not in missing else 0.0
+    reg = table.get(sp)
+    if reg is not None and abs(reg - real) <= 0.004:
+        matched.append(sp)
+    else:
+        mism.append("%d号 登记%s vs 实测%.2f%%" % (sp, reg, 100 * real))
+add("S5", "步幅登记与当前 14 套素材实测一致（±0.004）", not mism,
+    "一致 %d/14%s" % (len(matched), "" if not mism else "；不一致：" + "；".join(mism)))
 
 bad = 0
 for c, n, ok, d in rows:

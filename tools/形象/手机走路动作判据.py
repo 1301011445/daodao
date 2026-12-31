@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-31 | 手机端走路动作判据：全形象八帧条图真迈步、修 6/8 号错画风、跑步换帧、走路持剑
+# 程序版本：v1.1 | 2026-12-31 | 手机端走路动作判据：全形象八帧条图真迈步、修 6/8 号错画风、跑步换帧、走路持剑；S7 版本号改动态读当前号（修硬编码 257 随发版假 FAIL）
 r"""背景（2026-12-31 v2.57 动作轮）：
   v256 手机上只有 6 号和 10 号走路会换八帧整图，其余 12 个形象都走「26 条横切片左右晃」的假步态：
   ① 6 号的 walkSheet 实际挂的是 walk8.png（银发侧走少女），蓝发少女一走就变成别人；
@@ -17,9 +17,10 @@ r"""背景（2026-12-31 v2.57 动作轮）：
   S4 所有形象统一入口：walkSheetOf 懒加载 walk8_<sp>.png，八帧分支排在 pose 分支之前
   S5 走/跑帧号都跟位移相位：walk 的 walkF = floor(pW*8)%8、run 的 walkF = floor(pR*8)%8
   S6 WALK_STRIDE 覆盖 0..13，按 26/40 px/s 实算循环频都在 [0.7, 3.8]
-  S7 八帧分支持剑：wsheet 分支 return 前画了 wpnImg；版本号与随身版同号 257
+  S7 八帧分支持剑：wsheet 分支 return 前画了 wpnImg；版本号动态读当前号：
+     HTML_VER / APP_VER / versionCode / versionName 四处同号，且随身版与内置页 md5 一致（v1.1 不再写死 257）
 用法：E:\Python313\python.exe -X utf8 F:\Daodao\tools\形象\手机走路动作判据.py
-尾行：WALK257|s1..s7|PASS/FAIL
+尾行：WALKCHK|pass/total|PASS/FAIL|ver=当前版本号
 """
 import io, os, re, hashlib
 import numpy as np
@@ -31,7 +32,6 @@ PORT = os.path.join(ROOT, r"道-随身版.html")
 ASSETS = os.path.join(ROOT, r"src\_apk\assets")
 MAN = os.path.join(ROOT, r"src\_apk\AndroidManifest.xml")
 PET = os.path.join(ROOT, r"src\桌面分身\pet.cs")
-WANT_VER = "257"
 
 
 def read(p):
@@ -110,26 +110,36 @@ def main():
             ok6 = False; bad6.append("keys=%d" % len(d))
     res.append(("S6", ok6, "stride 0..13 ok" if ok6 else ",".join(bad6)))
 
-    # S7 八帧分支持剑 + 版本同号
+    # S7 八帧分支持剑 + 版本四处同号（v1.1：动态读当前版本，不再写死 257）
     call = s.find("var wsheet = walkSheetOf(species)")
     seg = s[call:call + 2600] if call > 0 else ""
     endi = seg.find("      ctx.restore();\n      ctx.restore();\n      return;")
     ok7a = endi > 0 and "ctx.drawImage(wpnImg" in seg[:endi]
-    ok7b = ("var HTML_VER='%s';" % WANT_VER) in s and \
-           ('versionCode="%s"' % WANT_VER) in read(MAN) and ("versionName=\"2.%s\"" % WANT_VER[1:]) in read(MAN) and \
-           ("APP_VER = %s" % WANT_VER) in read(PET)
+    man = read(MAN); pet = read(PET)
+    mh = re.search(r"var HTML_VER\s*=\s*['\"](\d+)['\"]", s)
+    mp = re.search(r"APP_VER\s*=\s*(\d+)", pet)
+    mv = re.search(r'versionCode="(\d+)"', man)
+    mn = re.search(r'versionName="(\d+)\.(\d+)"', man)
+    html_ver = mh.group(1) if mh else ""
+    app_ver = mp.group(1) if mp else ""
+    vc = mv.group(1) if mv else ""
+    vn_compact = ("%d%02d" % (int(mn.group(1)), int(mn.group(2)))) if mn else ""
+    ok7b = bool(html_ver) and html_ver == app_ver == vc == vn_compact
+    ver = html_ver or "?"
     try:
         ok7c = hashlib.md5(open(DAO, "rb").read()).hexdigest() == hashlib.md5(open(PORT, "rb").read()).hexdigest()
     except Exception:
         ok7c = False
     ok7 = ok7a and ok7b and ok7c
-    res.append(("S7", ok7, "weapon+ver=%s" % WANT_VER if ok7 else "weapon=%s ver=%s port=%s" % (ok7a, ok7b, ok7c)))
+    res.append(("S7", ok7, "weapon+ver=%s" % ver if ok7 else
+                "weapon=%s ver=%s(html=%s app=%s vc=%s vn=%s) port=%s" % (
+                    ok7a, ok7b, html_ver or "?", app_ver or "?", vc or "?", vn_compact or "?", ok7c)))
 
     for k, ok, note in res:
         print("%s|%s|%s" % (k, "PASS" if ok else "FAIL", note))
     n = sum(1 for _, ok, _ in res if ok)
     tail = "PASS" if n == len(res) else "FAIL"
-    print("WALK257|%d/%d|%s" % (n, len(res), tail))
+    print("WALKCHK|%d/%d|%s|ver=%s" % (n, len(res), tail, ver))
     return 0 if tail == "PASS" else 1
 
 

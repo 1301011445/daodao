@@ -97,3 +97,4 @@
 [2026-12-30 21:50] 补做轮（非新类别：Q-324 应用 + 复现 10 项 + 环境自愈）| 已完成 | A11YSTATE 4/4 PASS、READABILITY 6/6 PASS、复现日历 0 FAIL、归档 95 类缺口 0、纠错 0 FAIL、LOUD 4/4 PASS；VSPEECH V1 283ms FAIL、PROGVER FAIL、版本五处 252/252/252/252/247 | 文档 能力检查\2026-12-30.md | 下一轮：先复核语音 V1 首字节延迟（预热后 283ms）与 PROGVER 缺头或错版=2/未升版=3、查道进程再次退出原因；再排第48类（桌面端 WinForms 焦点判据）或第8类六轮（D2–D6/X3–X7 落 pet.cs）；歌词学习第16轮 3 首待补
 
 [2026-12-31 09:56] 第48类（桌面端 WinForms 焦点判据）| 已学 | 判据 tools\界面\焦点判据.py F1–F6 真跑 2/6 FAIL（F1/F6 PASS，F2 模态窗体 Esc 可关 1/3、F3 ActiveControl 0/2、F4 Focus() 违规 1、F5 TopMost+Show 违规 2）| 登记 Q-332/Q-333 | 文档 乐谱学习_第48类_桌面端WinForms焦点判据.md | 未改 pet.cs/exe/apk/线上 | 下一轮 先修 Q-332/Q-333（pet.cs 模态对话框 Esc/CancelButton/ActiveControl + NoActivateForm）重编 exe 复跑期望 6/6；再排第49类（WinForms 输入法与焦点可见性）或第8类六轮
+[2026-12-31 19:20] 第49类（判据变异自检与属性测试）| 已学并落地 | 判据 tools\学习\判据变异自检.py M1–M6 6/6 PASS | 应用 音色数判据.py v0.4 覆盖三首（Q-322 关闭）、语音体检.py v0.2 修 V4 缓存偶发 FAIL（Q-340 关闭）| 文档 乐谱学习_第49类_判据变异自检与属性测试.md | 下一轮 扩到歌词判据/结构判据 或 第50类

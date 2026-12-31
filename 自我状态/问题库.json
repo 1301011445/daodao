@@ -4921,6 +4921,21 @@
       "重复登记次数": 0,
       "键": "mobile_walk_action_v257",
       "复现": "真跑：E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\手机走路动作判据.py → WALK257|7/7|PASS；形象评审 A8 14/14、sp11 6/6、sp13 7/7、焦点 6/6；_tmp\\v257_act_audit\\strip_all.png 等 8 帧实渲染"
+    },
+    {
+      "id": "Q-339",
+      "标题": "6号蓝发少女站立立绘为旧2D平涂线稿、边缘半透明白晕重（半透/实心比0.307），与既有3D手办质感走路八帧画风断层",
+      "来源": "来源",
+      "严重度": "P2",
+      "状态": "solved",
+      "发现时间": "2026-12-31 13:16",
+      "解决时间": "2026-12-31 13:16",
+      "解决说明": "v2.58 已换新 3D 手办质感立绘：face_6.png 80,697 B（semi/opaque 0.307→0.097、opaque 32133），手机 FACES[6] 280×420 WebP（premulMAE 0.35/255），桌面 exe 内嵌与源 MD5 一致，APK assets/dao.html 与源一致；FACE6SYNC 6/6 PASS，形象评审 A8 14/14、A3 PASS；三页发版 258 均 finished，线上实抓 data-ver=258；发版自检 hard_fail=0 PASS",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "",
+      "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\6号立绘统一判据.py -> FACE6SYNC|6/6|PASS"
     }
   ]
 }

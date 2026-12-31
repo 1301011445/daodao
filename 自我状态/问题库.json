@@ -4876,6 +4876,21 @@
       "重复登记次数": 0,
       "键": "sp12_walk_a8_fail",
       "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\形象评审.py -> A8 SUMMARY 14/14"
+    },
+    {
+      "id": "Q-336",
+      "标题": "sp13 青衫少女手机立绘脚下白影且武器锚点偏 19.6px",
+      "来源": "2026-12-31 画面轮",
+      "严重度": "P2",
+      "状态": "solved",
+      "发现时间": "2026-12-31 11:51",
+      "解决时间": "2026-12-31 11:51",
+      "解决说明": "FACES[13] 换桌面 face_13 重制 280x420 webp（最宽亮白行 15px、透明 65.4%）；WPN_AX/AY[13] 手机 0.6959/0.5449、桌面 0.6969/0.5483；APP_VER/HTML_VER/manifest=255，重编 exe/APK 并三页发版 finished；sp13 判据 7/7 PASS",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "sp13_white_anchor",
+      "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\sp13白底手位判据.py（期望 SP13WHITE|7/7|PASS）"
     }
   ]
 }

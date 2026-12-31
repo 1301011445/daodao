@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-30 | sp12 白衫少年白底/手位判据：查手机内嵌立绘脚底白块、腿间白条、两端武器锚点是否落在右手掌心
+# 程序版本：v1.1 | 2026-12-31 | sp12 白衫少年白底/手位判据：查手机内嵌立绘脚底白块、腿间白条、两端武器锚点是否落在右手掌心（v1.1 手掌窗口改窄：手机 y215–245、桌面 y236–278，不再把前臂算进掌心）
 r"""背景（2026-12-30）：
   手机随身版 v253 里 sp12 白衫少年 ① 脚底有一大片白底残留（腿间还有一条白缝）、肩头有白角；
   ② 长剑挂在身侧没贴手。根因：dao.html 的 FACES[12] 用的是 11-22 旧 bundle face_12 缩图（v71 只换了
@@ -9,8 +9,8 @@ r"""背景（2026-12-30）：
   S1 手机 FACES[12] 脚底带（最下 15%）亮白中性像素 = 0           —— 查脚底白块
   S2 手机 FACES[12] 腿间竖条（x 0.46~0.56W, y 0.55~0.92H）亮白 = 0 —— 查腿间白缝
   S3 手机立绘对齐：头顶 y / 鞋底 y / 躯干中心 x 与 v253 基线偏差 <= 3px —— 换图不跑位
-  S4 手机 WPN_AX/AY[12] 落在右手掌心（肤色质心）<= 3 px
-  S5 桌面 bundle face_12 的 pet.cs WPN_AX/AY[12] 落在右手掌心 <= 3 px
+  S4 手机 WPN_AX/AY[12] 落在右手掌心（肤色质心，窗口 y215–245 @420 高）<= 3 px
+  S5 桌面 bundle face_12 的 pet.cs WPN_AX/AY[12] 落在右手掌心（窗口 y236–278 @481 高）<= 3 px
   S6 随身版 与 src\_apk\assets\dao.html 字节一致
   S7 APK 内 dao.html 与源码一致，且 HTML_VER == APK versionCode == pet.cs APP_VER（防“只换页面不重打包”）
 用法：E:\Python313\python.exe -X utf8 F:\Daodao\tools\形象\sp12白底手位判据.py
@@ -75,16 +75,19 @@ def white_mask(im):
     return (al > 20) & (mn >= 228) & ((mx - mn) <= 16)
 
 
-def hand_centroid(im, y0f, y1f, x0f):
+def hand_centroid(im, y0, y1, x0f, ref_h=420.0):
+    """右手掌心肤色质心。y0/y1 为「ref_h 高参考画布」上的像素行（手机 ref_h=420，桌面 bundle ref_h=481）。
+    v1.1：窗口只取手掌本身（手机 y215–245、桌面 y236–278），不再把前臂/手腕下段算进质心。"""
     a = np.asarray(im).astype(int)
     h, w = a.shape[:2]
     r, g, b, al = a[:, :, 0], a[:, :, 1], a[:, :, 2], a[:, :, 3]
     skin = (al > 200) & (r > 150) & (r > g + 15) & (g > b - 10) & (b < r - 25)
-    y0, y1, x0 = int(h * y0f), int(h * y1f), int(w * x0f)
-    m = skin[y0:y1, x0:]
+    py0, py1 = int(round(h * y0 / ref_h)), int(round(h * y1 / ref_h))
+    x0 = int(w * x0f)
+    m = skin[py0:py1, x0:]
     ys, xs = np.where(m)
     assert len(xs) > 50, "hand skin not found"
-    return xs.mean() + x0, ys.mean() + y0
+    return xs.mean() + x0, ys.mean() + py0
 
 
 def main():
@@ -118,7 +121,7 @@ def main():
     d3 = max(abs(top - 24), abs(shoe_bot - 404), abs(cx - 141.0))
     ok("S3 立绘对齐", d3 <= 3, "top=%d(24) shoe_bot=%d(404) cx=%.1f(141) maxd=%.1f" % (top, shoe_bot, cx, d3))
     # S4 手机锚点
-    hx, hy = hand_centroid(im12, 0.48, 0.62, 0.55)
+    hx, hy = hand_centroid(im12, 215, 245, 0.55, 420.0)
     ax, ay = num_arr(t, "WPN_AX"), num_arr(t, "WPN_AY")
     px, py = ax[12] * w, ay[12] * h
     d4 = max(abs(px - hx), abs(py - hy))
@@ -126,7 +129,7 @@ def main():
     # S5 桌面锚点
     bun = Image.open(BUN_FACE12).convert("RGBA")
     bw, bh = bun.size
-    bhx, bhy = hand_centroid(bun, 0.40, 0.60, 0.55)
+    bhx, bhy = hand_centroid(bun, 236, 278, 0.55, 481.0)
     pet = read(PET)
     pos = pet.find("static readonly float[] WPN_AX")
     m1 = re.search(r"WPN_AX\s*=\s*\{([^}]+)\}", pet[pos:])

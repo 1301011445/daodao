@@ -1,4 +1,4 @@
-﻿# 程序版本：v0.6 | 2026-12-01 | 崩溃日志只算当天行，旧记录不再报新内容
+﻿# 程序版本：v0.8 | 2026-12-31 | v0.7 Q-328 兜底：自愈前查 道.exe 大小，<1MB 判「exe 疑似截断」并跳过启动残包；实跑不回归
 # check_and_feed.ps1 — 定期检查「道」的状态，并把一行结论写进 F:\Daodao\反馈.txt
 # 2026-11-16 新增（用户要求：要有定期检查更新的程序，要及时反馈）
 # 用法：powershell -ExecutionPolicy Bypass -File check_and_feed.ps1
@@ -34,7 +34,18 @@ if ($procs.Count -eq 0 -and (Test-Path -LiteralPath $exePath)) {
     if (Test-Path -LiteralPath $healStamp) {
         try { $last = [datetime]::Parse((Get-Content -LiteralPath $healStamp -Raw).Trim()) } catch { $last = $null }
     }
-    if ($last -and ((Get-Date) - $last).TotalMinutes -lt 10) {
+    $exeSize = -1
+    try { $exeSize = (Get-Item -LiteralPath $exePath).Length } catch { $exeSize = -1 }
+    if ($exeSize -ge 0 -and $exeSize -lt 1048576) {
+        # Q-328 兜底（2026-12-31）：12-30 磁盘写满时 道.exe 被截成 917,504 B，自愈拿残包重启两次都失败只写「重启失败」。
+        # 现在直接点名「exe 疑似截断」，并跳过启动残包，免得白等 16 次、还把问题藏起来。
+        $healInfo = "跳过：exe 疑似截断（仅 $exeSize 字节 < 1MB）"
+        [void]$issues.Add("巡检自愈：道.exe 疑似截断（仅 $exeSize 字节，正常约 46MB），未重启，需重编")
+        $healLine = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') 自愈 $healInfo"
+        Add-Content -LiteralPath $healLog -Value $healLine -Encoding UTF8
+        Add-Content -LiteralPath (Join-Path $root '同步日志.txt') -Value $healLine -Encoding UTF8
+    }
+    elseif ($last -and ((Get-Date) - $last).TotalMinutes -lt 10) {
         $healInfo = '冷却中（上次 ' + $last.ToString('HH:mm') + '）'
         [void]$issues.Add('自愈冷却中（10 分钟内已试过），本轮不重启')
     }
@@ -47,7 +58,11 @@ if ($procs.Count -eq 0 -and (Test-Path -LiteralPath $exePath)) {
             if (@(Get-Process -Name '道').Count -gt 0) { $ok = $true; break }
         }
         if ($ok) { $healInfo = '重启成功'; [void]$issues.Add('巡检自愈：道没在跑，已自动重启') }
-        else { $healInfo = '重启失败'; [void]$issues.Add('巡检自愈：道没在跑，自动重启失败') }
+        else {
+            if ($exeSize -lt 1048576) { $healInfo = "重启失败（exe 疑似截断，仅 $exeSize 字节）" }
+            else { $healInfo = "重启失败（exe $exeSize 字节）" }
+            [void]$issues.Add("巡检自愈：道没在跑，自动重启失败（$healInfo）")
+        }
         $healLine = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') 自愈 $healInfo"
         Add-Content -LiteralPath $healLog -Value $healLine -Encoding UTF8
         Add-Content -LiteralPath (Join-Path $root '同步日志.txt') -Value $healLine -Encoding UTF8

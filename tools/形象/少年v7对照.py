@@ -69,7 +69,7 @@ def main():
         f_big = f_mid = f_small = ImageFont.load_default()
     d.text((28, 16), "道·少年 皮肤材质写实升级：v6（默认） → v7（毛孔/粗糙度/清漆/对比/血色/SSS）", font=f_big, fill=(238, 238, 238))
     d.text((24, 78), "v6 皮肤（Pore 0.20 · Rough 0.45 · Clearcoat 0.10）", font=f_mid, fill=(255, 210, 150))
-    d.text((816, 78), "v7 皮肤（Pore 0.85 · Rough 0.55 · Clearcoat 0.015 · 次表面 0.30）", font=f_mid, fill=(150, 225, 255))
+    d.text((816, 78), "v7 皮肤（Pore 0.68 · Rough 0.55 · 清漆 0.02 · SSS 0.30）", font=f_mid, fill=(150, 225, 255))
     fa = Image.open(os.path.join(V6, "v6_face.png")).convert("RGB").resize((760, 760), Image.LANCZOS)
     fb = Image.open(os.path.join(V7, "v7_face.png")).convert("RGB").resize((760, 760), Image.LANCZOS)
     canvas.paste(fa, (24, 122)); canvas.paste(fb, (816, 122))

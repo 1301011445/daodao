@@ -1,0 +1,45 @@
+{
+  "materials": {
+    "DaoBoy_Body.body": {
+      "colorMixInStrength": 0.052,
+      "Roughness": 0.55,
+      "Brightness": -0.02,
+      "Contrast": 0.1,
+      "Clearcoat": 0.02,
+      "Clearcoat Roughness": 0.45,
+      "Pore scale": 1300.0,
+      "Pore detail": 4.0,
+      "Pore distortion": 0.7,
+      "Pore strength": 0.68,
+      "SSS strength": 0.3,
+      "SSS radius scale": 0.12,
+      "SSS radius R": 1.0,
+      "SSS radius G": 0.2,
+      "SSS radius B": 0.1
+    },
+    "DaoBoy_Body.ears": {
+      "colorMixInStrength": 0.052,
+      "Roughness": 0.55,
+      "Brightness": -0.02,
+      "Contrast": 0.1,
+      "Clearcoat": 0.02,
+      "Clearcoat Roughness": 0.45,
+      "Pore scale": 1300.0,
+      "Pore detail": 4.0,
+      "Pore distortion": 0.7,
+      "Pore strength": 0.68,
+      "SSS strength": 0.3,
+      "SSS radius scale": 0.12,
+      "SSS radius R": 1.0,
+      "SSS radius G": 0.2,
+      "SSS radius B": 0.1
+    }
+  },
+  "bump_distance": 0.0015,
+  "image_size": [
+    2048,
+    2048
+  ],
+  "mesh_verts": 35952,
+  "nan": 0
+}

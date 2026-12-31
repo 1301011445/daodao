@@ -1,0 +1,71 @@
+{
+  "top": 1.8072973489761353,
+  "params": {
+    "v6": {
+      "DaoBoy_Body.body": {
+        "Pore scale": 2500.0,
+        "Pore detail": 2.0,
+        "Pore distortion": 1.0,
+        "Pore strength": 0.2,
+        "Roughness": 0.45,
+        "Clearcoat": 0.1,
+        "Clearcoat Roughness": 0.3,
+        "Brightness": 0.0,
+        "Contrast": 0.0,
+        "colorMixInStrength": 0.05,
+        "SSS strength": 0.2,
+        "SSS radius scale": 0.1
+      },
+      "DaoBoy_Body.ears": {
+        "Pore scale": 2500.0,
+        "Pore detail": 2.0,
+        "Pore distortion": 1.0,
+        "Pore strength": 0.2,
+        "Roughness": 0.45,
+        "Clearcoat": 0.1,
+        "Clearcoat Roughness": 0.3,
+        "Brightness": 0.0,
+        "Contrast": 0.0,
+        "colorMixInStrength": 0.05,
+        "SSS strength": 0.2,
+        "SSS radius scale": 0.1
+      }
+    },
+    "v7": {
+      "DaoBoy_Body.body": {
+        "Pore scale": 1300.0,
+        "Pore detail": 4.0,
+        "Pore distortion": 0.7,
+        "Pore strength": 0.68,
+        "Roughness": 0.55,
+        "Clearcoat": 0.02,
+        "Clearcoat Roughness": 0.45,
+        "Brightness": -0.02,
+        "Contrast": 0.1,
+        "colorMixInStrength": 0.052,
+        "SSS strength": 0.3,
+        "SSS radius scale": 0.12
+      },
+      "DaoBoy_Body.ears": {
+        "Pore scale": 1300.0,
+        "Pore detail": 4.0,
+        "Pore distortion": 0.7,
+        "Pore strength": 0.68,
+        "Roughness": 0.55,
+        "Clearcoat": 0.02,
+        "Clearcoat Roughness": 0.45,
+        "Brightness": -0.02,
+        "Contrast": 0.1,
+        "colorMixInStrength": 0.052,
+        "SSS strength": 0.3,
+        "SSS radius scale": 0.12
+      }
+    },
+    "note": "皮肤材质组节点参数：毛孔更清晰、降低塑料清漆高光、略降亮度并加对比与血色、增强次表面散射",
+    "bump_distance": {
+      "v6": 0.001,
+      "v7": 0.0015
+    }
+  },
+  "time": "2026-12-31 14:43:42"
+}

@@ -5822,26 +5822,38 @@ public static string TtsWavFast(string text, string voice)
             string dir = Path.Combine(Path.GetTempPath(), "daovoice");
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             string pyf = Path.Combine(dir, "sayd.py");
-            if (!File.Exists(pyf))
-            {
-                File.WriteAllText(pyf,
-                    "# -*- coding: utf-8 -*-\n" +
-                    "import sys,asyncio,json\n" +
-                    "from edge_tts import Communicate\n" +
-                    "def run(l):\n" +
-                    "    t=open(l['txt'],'r',encoding='utf-8').read()\n" +
-                    "    asyncio.run(Communicate(t,l['voice'],rate=l.get('rate','+0%'),pitch=l.get('pitch','+0Hz')).save(l['out']))\n" +
-                    "    return 'DLG|'+str(l['id'])\n" +
-                    "for line in sys.stdin:\n" +
-                    "    line=line.strip()\n" +
-                    "    if not line: continue\n" +
-                    "    try:\n" +
-                    "        l=json.loads(line)\n" +
-                    "        print(run(l),flush=True)\n" +
-                    "    except Exception as e:\n" +
-                    "        print('DLG|ERR|'+str(e).replace(chr(10),' '),flush=True)\n",
-                    new System.Text.UTF8Encoding(false));
-            }
+            // 2026-12-31 v2.60（Q-202）：edge-tts 偶发 No audio was received 时由常驻合成器自动重试 1 次（隔 1 秒），
+            // 仍失败才回 DLG|ERR 交上层降级；同时每次启动比对内容，旧临时脚本也会自动换成带重试的新版。
+            string daemonCode =
+                "# -*- coding: utf-8 -*-\n" +
+                "import sys,asyncio,json,time,os\n" +
+                "from edge_tts import Communicate\n" +
+                "def run(l):\n" +
+                "    for attempt in range(2):\n" +
+                "        try:\n" +
+                "            t=open(l['txt'],'r',encoding='utf-8').read()\n" +
+                "            asyncio.run(Communicate(t,l['voice'],rate=l.get('rate','+0%'),pitch=l.get('pitch','+0Hz')).save(l['out']))\n" +
+                "            return ('DLG|RETRY|' if attempt else 'DLG|')+str(l['id'])\n" +
+                "        except Exception as e:\n" +
+                "            if attempt==0 and 'no audio was received' in str(e).lower():\n" +
+                "                try:\n" +
+                "                    if os.path.exists(l['out']): os.remove(l['out'])\n" +
+                "                except Exception: pass\n" +
+                "                time.sleep(1.0)\n" +
+                "                continue\n" +
+                "            raise\n" +
+                "for line in sys.stdin:\n" +
+                "    line=line.strip()\n" +
+                "    if not line: continue\n" +
+                "    try:\n" +
+                "        l=json.loads(line)\n" +
+                "        print(run(l),flush=True)\n" +
+                "    except Exception as e:\n" +
+                "        print('DLG|ERR|'+str(e).replace(chr(10),' '),flush=True)\n";
+            string oldDaemon = "";
+            try { if (File.Exists(pyf)) oldDaemon = File.ReadAllText(pyf, System.Text.Encoding.UTF8); } catch { }
+            if (oldDaemon.Replace("\r\n", "\n").TrimEnd() != daemonCode.TrimEnd())
+                File.WriteAllText(pyf, daemonCode, new System.Text.UTF8Encoding(false));
             ProcessStartInfo pi = new ProcessStartInfo();
             pi.FileName = PyExe();
             pi.Arguments = "-X utf8 -u \"" + pyf + "\"";
@@ -5881,6 +5893,12 @@ public static string TtsWavFast(string text, string voice)
                 ttsdIn.Flush();
                 string ln = ttsdOut.ReadLine();
                 if (ln == null) { try { ttsDaemon.Kill(); } catch { } ttsDaemon = null; return false; }
+                if (ln == "DLG|RETRY|" + id)
+                {
+                    bool okRetry = File.Exists(mp3) && new FileInfo(mp3).Length > 2048;
+                    if (okRetry) LogTtsDegrade("No audio was received，已自动重试 1 次成功");
+                    return okRetry;
+                }
                 if (ln.StartsWith("DLG|ERR"))
                 {
                     // 2026-12-16：edge-tts 源端的网络/无音频失败不算程序崩溃——上层本来就会回退 SAPI，
@@ -14239,7 +14257,7 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 259;
+    public const int APP_VER = 260;
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
     static extern bool SetHandleInformation(IntPtr hObject, int dwMask, int dwFlags);
 

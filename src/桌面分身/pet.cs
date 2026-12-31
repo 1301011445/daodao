@@ -300,6 +300,7 @@ public class DesktopPet : Form
                "|gc=" + g0 + "/" + g1 + "/" + g2 + "|gc0perK=" + g0pk.ToString("F2") +
                "|hop=" + hopCmdCount + "/" + hopAutoCount +
                "|ai=" + aiCalls + "/" + aiHits + "/" + aiFails +
+               "|note=" + noteBgRuns + "/" + noteBgLastMs + "/" + noteBgTid + "/" + uiTid +
                "|ver=" + SyncServer.APP_VER;
     }
     // Q-271 第一步：内存只读数不动绘制。
@@ -1572,16 +1573,23 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     // ===== 记事本：主人说一声就登记，到点自己开口提醒 =====
     // 文件格式：每行 id \t 时间(yyyy-MM-dd HH:mm) \t 完成(0/1) \t 已预告(0/1) \t 内容
     static string NoteFile() { try { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "记事本.txt"); } catch { return "记事本.txt"; } }
+    // 2026-12-31 v2.59 程序优化（Q-200）：记事本检查搬到后台线程，文件读写与锁屏/记事本 API 共用同一把锁
+    static readonly object noteIoLock = new object();
+    static int noteBusy = 0;
+    static int noteBgRuns = 0, noteBgLastMs = 0, noteBgTid = 0, uiTid = 0;
 
     static string[] NoteLines()
     {
-        try
+        lock (noteIoLock)
         {
-            string p = NoteFile();
-            if (!File.Exists(p)) return new string[0];
-            return File.ReadAllLines(p, Encoding.UTF8);
+            try
+            {
+                string p = NoteFile();
+                if (!File.Exists(p)) return new string[0];
+                return File.ReadAllLines(p, Encoding.UTF8);
+            }
+            catch { return new string[0]; }
         }
-        catch { return new string[0]; }
     }
 
     static Dictionary<string, string> ParseQuery(string query)
@@ -1825,6 +1833,15 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
     }
 
     public static string NoteApi(string query)
+    {
+        // 2026-12-31 v2.59：后台 CheckNotes 与本 API 读写同一份 记事本.txt，统一用 noteIoLock 串行化
+        Dictionary<string, string> qq = ParseQuery(query);
+        string op0 = qq.ContainsKey("op") ? qq["op"] : "list";
+        if (op0 == "mailtest") return NoteApiCore(query);   // 发测试邮件耗时，不占记事本文件锁
+        lock (noteIoLock) { return NoteApiCore(query); }
+    }
+
+    static string NoteApiCore(string query)
     {
         Dictionary<string, string> q = ParseQuery(query);
         string op = q.ContainsKey("op") ? q["op"] : "list";
@@ -2132,16 +2149,48 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             "to=\n";
     }
 
+    // 2026-12-31 v2.59（Q-200 根治）：60 秒定时器只负责投递后台任务，文件读/到点计算/发信重试都不再压 UI 线程
+    void QueueNoteCheck()
+    {
+        if (System.Threading.Interlocked.CompareExchange(ref noteBusy, 1, 0) != 0) return;
+        try
+        {
+            System.Threading.Thread nt = new System.Threading.Thread(delegate()
+            {
+                System.Diagnostics.Stopwatch nsw = System.Diagnostics.Stopwatch.StartNew();
+                try { CheckNotes(); }
+                catch (Exception ex) { LogCrash("CheckNotes", ex); }
+                finally
+                {
+                    nsw.Stop();
+                    noteBgLastMs = (int)nsw.ElapsedMilliseconds;
+                    noteBgTid = System.Threading.Thread.CurrentThread.ManagedThreadId;
+                    System.Threading.Interlocked.Increment(ref noteBgRuns);
+                    System.Threading.Interlocked.Exchange(ref noteBusy, 0);
+                }
+            });
+            nt.IsBackground = true;
+            nt.Name = "DaoNoteCheck";
+            nt.Start();
+        }
+        catch
+        {
+            System.Threading.Interlocked.Exchange(ref noteBusy, 0);
+        }
+    }
+
     // 到点提醒：提前十分钟预告一次，到点播报一次（不自动标完成，条目留在待办里等主人自己划掉）
     void CheckNotes()
     {
         PumpMailRetry();
+        List<string> soon = new List<string>();
+        List<string> due = new List<string>();
+        lock (noteIoLock)
+        {
         string[] lines = NoteLines();
         if (lines.Length == 0) return;
         DateTime now = DateTime.Now;
         List<string> outp = new List<string>();
-        List<string> soon = new List<string>();
-        List<string> due = new List<string>();
         bool changed = false;
         for (int i = 0; i < lines.Length; i++)
         {
@@ -2192,6 +2241,7 @@ string[] exprKeys = new string[] { "happy", "sad", "angry", "sleep" };
             outp.Add(f[0] + "\t" + f[1] + "\t" + f[2] + "\t" + f[3] + "\t" + f[4] + (rep.Length > 0 ? "\t" + rep : ""));
         }
         if (changed) { try { File.WriteAllLines(NoteFile(), outp.ToArray(), new UTF8Encoding(false)); } catch { } }
+        }
         for (int i = 0; i < soon.Count; i++) Push("提醒你，十分钟后要" + soon[i]);
         for (int i = 0; i < due.Count; i++)
         {
@@ -3325,7 +3375,7 @@ public static string WeaponCmd(string path)
     {
         DesktopPet me = Self;
         if (me == null) return "NULL";
-        me.CheckUpdate(true);
+        me.QueueUpdateCheck(true);
         return "UPD|asked";
     }
 
@@ -3607,7 +3657,7 @@ public static string WeaponCmd(string path)
             {
                 ut.Stop();
                 ut.Dispose();
-                CheckUpdate(false);
+                QueueUpdateCheck(false);
             };
             ut.Start();
         }
@@ -3617,11 +3667,9 @@ public static string WeaponCmd(string path)
         try
         {
             noteTimer = new System.Windows.Forms.Timer();
-            // 2026-12-01 帧调度：/diag 实测每 20 秒固定出现一次 48.9ms 长帧（其余时段 max≈22ms），
-            // 与 noteTimer 同步，说明提醒检查里的文件读/邮件重试压在 UI 线程。先拉长到 60 秒减少停顿次数，
-            // 根治（搬到后台线程）记 Q-200。提醒最迟晚 1 分钟，可接受。
+            // 2026-12-31 v2.59：定时器只投后台任务，CheckNotes 已含 25s 邮件重试，不能再卡 UI（Q-200）
             noteTimer.Interval = 60000;
-            noteTimer.Tick += delegate(object nt, EventArgs ne) { CheckNotes(); };
+            noteTimer.Tick += delegate(object nt, EventArgs ne) { QueueNoteCheck(); };
             noteTimer.Start();
         StartModeWatch();
         }
@@ -3697,7 +3745,7 @@ public static string WeaponCmd(string path)
             aut.Interval = 4 * 60 * 60 * 1000;
             aut.Tick += delegate(object us3, EventArgs ue3)
             {
-                CheckUpdate(false);
+                QueueUpdateCheck(false);
             };
             aut.Start();
         }
@@ -7123,7 +7171,7 @@ public static string TtsWavFast(string text, string voice)
         else if (t.Contains("简报") || t.Contains("报告"))
             MenuBrief(null, null);
         else if (t.Contains("更新") || t.Contains("新版本"))
-            CheckUpdate(true);
+            QueueUpdateCheck(true);
         else if (t.Contains("备份") || t.Contains("保存自己"))
             MenuBackup(null, null);
         else if (t.Contains("换模样") || t.Contains("换个样子") || t.Contains("换个形象") || t.Contains("变个样"))
@@ -7196,12 +7244,30 @@ public static string TtsWavFast(string text, string voice)
 
     void MenuSelfUpdate(object s, EventArgs e)
     {
-        CheckUpdate(true);
+        QueueUpdateCheck(true);
     }
 
     // ===== 自我更新 =====
     // 约定：把新版本放到「程序目录\updates\道.exe」，道下次启动或点菜单时自己换上
     string UpdateDir() { return Path.Combine(AppDir(), "updates"); }
+    // 2026-12-31 v2.59：更新至少 8MB 且带 MZ 头，残包不换；更新检查/下载移到后台线程，避免启动 5 秒后冻 UI
+    const long MIN_UPDATE_BYTES = 8L * 1024 * 1024;
+    static int updateBusy = 0;
+
+    static bool ValidExe(string p)
+    {
+        try
+        {
+            FileInfo fi = new FileInfo(p);
+            if (!fi.Exists || fi.Length < MIN_UPDATE_BYTES) return false;
+            using (FileStream fs = File.OpenRead(p))
+            {
+                int a = fs.ReadByte(), b = fs.ReadByte();
+                return a == 'M' && b == 'Z';
+            }
+        }
+        catch { return false; }
+    }
 
     bool HasNewerExe(out string newExe)
     {
@@ -7211,7 +7277,7 @@ public static string TtsWavFast(string text, string voice)
             if (!File.Exists(newExe)) return false;
             FileInfo ni = new FileInfo(newExe);
             FileInfo cu = new FileInfo(Application.ExecutablePath);
-            if (ni.Length < 200000) return false;       // 明显不完整，不换
+            if (!ValidExe(newExe)) return false;       // 残包/坏包不换
             return ni.LastWriteTime > cu.LastWriteTime;
         }
         catch { return false; }
@@ -7256,7 +7322,7 @@ public static string TtsWavFast(string text, string voice)
             using (Stream s = resp.GetResponseStream())
             using (FileStream f = File.Create(dst))
                 s.CopyTo(f);
-            return new FileInfo(dst).Length > 200000;
+            return ValidExe(dst);
         }
         catch
         {
@@ -7266,7 +7332,8 @@ public static string TtsWavFast(string text, string voice)
     }
 
     // 从公网捞版本号，比我现在新就把包下到 updates 里，交给 ApplyUpdate 换身子
-    string TryPublicUpdate(bool talk)
+    // 2026-12-31 v2.59：纯后台取包，不碰 UI（提示由调用方 Push）
+    string TryPublicUpdate()
     {
         string page = NetText(PUB_VER_PAGE, 12000);
         if (page == null || page.Length < 200) page = NetText(PUB_PAGE, 20000);
@@ -7278,33 +7345,71 @@ public static string TtsWavFast(string text, string voice)
         if (!int.TryParse(mv.Groups[1].Value, out pv)) return null;
         if (pv <= SyncServer.APP_VER) return null;            // 网上那个还没我新
         string dst = Path.Combine(UpdateDir(), "道.exe");
-        if (talk) Say("网上有个新的我，我下回来。");
-        Application.DoEvents();
+        try { Directory.CreateDirectory(UpdateDir()); } catch { return null; }
         if (!NetFile(mu.Groups[1].Value, dst, 90000)) return null;
-        return dst;                    // 版本号已经确认更新，文件也过了大小关，直接换
+        return dst;                    // 版本号已经确认更新，文件也过了大小+PE头校验，直接换
     }
 
+    void QueueUpdateCheck(bool interactive)
+    {
+        if (System.Threading.Interlocked.CompareExchange(ref updateBusy, 1, 0) != 0)
+        {
+            if (interactive) Push("正在检查新版本，稍等一下。");
+            return;
+        }
+        try
+        {
+            System.Threading.Thread ut = new System.Threading.Thread(delegate()
+            {
+                try { CheckUpdate(interactive); }
+                catch (Exception ex) { LogCrash("Update", ex); }
+                finally { System.Threading.Interlocked.Exchange(ref updateBusy, 0); }
+            });
+            ut.IsBackground = true;
+            ut.Name = "DaoUpdateCheck";
+            ut.Start();
+        }
+        catch
+        {
+            System.Threading.Interlocked.Exchange(ref updateBusy, 0);
+        }
+    }
+
+    void BeginApplyUpdateOnUi(string newExe)
+    {
+        try
+        {
+            DesktopPet me = Self;
+            if (me != null && me.IsHandleCreated)
+            {
+                me.BeginInvoke(new MethodInvoker(delegate() { ApplyUpdate(newExe); }));
+                return;
+            }
+        }
+        catch { }
+        ApplyUpdate(newExe);
+    }
+
+    // 全程在后台检查/下载；换身子必须回到 UI 线程（ApplyUpdate 会退出消息循环）
     void CheckUpdate(bool interactive)
     {
         string ne;
         if (HasNewerExe(out ne))
         {
-            Say("有新的我了，我换个新身子就回来。");
-            Application.DoEvents();
+            Push("有新的我了，我换个新身子就回来。");
             System.Threading.Thread.Sleep(700);
-            ApplyUpdate(ne);
+            BeginApplyUpdateOnUi(ne);
             return;
         }
-        string online = TryPublicUpdate(interactive);
+        string online = TryPublicUpdate();
         if (online != null)
         {
-            Say("网上那个我比我现在新，我换好身子就回来。");
-            Application.DoEvents();
+            Push("网上那个我比我现在新，我换好身子就回来。");
             System.Threading.Thread.Sleep(700);
-            ApplyUpdate(online);
+            BeginApplyUpdateOnUi(online);
             return;
         }
-        if (interactive) Say("我现在就是最新的，网上也没找到更新的自己。");
+        if (interactive) Push("我现在就是最新的，网上也没找到更新的自己。");
     }
 
     void ApplyUpdate(string newExe)
@@ -7313,19 +7418,54 @@ public static string TtsWavFast(string text, string voice)
         string dir = Path.GetDirectoryName(self);
         try
         {
-            // 走 cmd 内联一长串命令，引号和中文路径容易被解释坏，拉起后端口不通。
-            // 改成落一个批处理，命令都写在文件里，cd 到程序目录再拉起
+            if (!ValidExe(newExe))
+            {
+                Say("新版本包不完整，这次不换。");
+                return;
+            }
+            // 2026-12-31 v2.59：旧批处理在旧进程还占 exe/互斥锁时就 explorer 拉起新进程，
+            // 新进程被单实例锁挡回、旧进程随后退出，就会出现「道没了」（Q-328 主线）。
+            // 现在批处理重试 move 直到成功（必要时 taskkill 旧 PID），成功后再等 2 秒释放互斥锁才 start。
             string bat = Path.Combine(dir, "_upd.bat");
+            int oldPid = Process.GetCurrentProcess().Id;
             string body =
                 "@echo off\r\n" +
                 "cd /d \"" + dir + "\"\r\n" +
-                "ping 127.0.0.1 -n 4 >nul\r\n" +
-                "move /y \"" + newExe + "\" \"" + self + "\" >nul\r\n" +
+                "set \"SRC=" + newExe + "\"\r\n" +
+                "set \"DST=" + self + "\"\r\n" +
+                "set /a tries=0\r\n" +
+                "set /a waits=0\r\n" +
+                ":retry\r\n" +
+                "move /y \"%SRC%\" \"%DST%\" >nul 2>&1\r\n" +
+                "if not errorlevel 1 goto ok\r\n" +
+                "set /a tries+=1\r\n" +
+                "if %tries% EQU 15 taskkill /PID " + oldPid + " /F >nul 2>&1\r\n" +
+                "if %tries% GEQ 40 goto fail\r\n" +
+                "ping 127.0.0.1 -n 2 >nul\r\n" +
+                "goto retry\r\n" +
+                ":ok\r\n" +
                 "ping 127.0.0.1 -n 3 >nul\r\n" +
-                "explorer.exe \"" + self + "\"\r\n" +
-                "del \"%~f0\"\r\n";
+                ":waitold\r\n" +
+                "tasklist /FI \"PID eq " + oldPid + "\" /NH 2>nul | find \"" + oldPid + "\" >nul\r\n" +
+                "if errorlevel 1 goto launch\r\n" +
+                "set /a waits+=1\r\n" +
+                "if %waits% EQU 8 taskkill /PID " + oldPid + " /F >nul 2>&1\r\n" +
+                "if %waits% GEQ 16 goto launch\r\n" +
+                "ping 127.0.0.1 -n 2 >nul\r\n" +
+                "goto waitold\r\n" +
+                ":launch\r\n" +
+                "start \"\" \"%DST%\"\r\n" +
+                "del \"%~f0\"\r\n" +
+                "exit /b 0\r\n" +
+                ":fail\r\n" +
+                "if exist \"%DST%\" start \"\" \"%DST%\"\r\n" +
+                "del \"%~f0\"\r\n" +
+                "exit /b 1\r\n";
             File.WriteAllText(bat, body, System.Text.Encoding.Default);
-            ProcessStartInfo psi = new ProcessStartInfo(bat);
+            ProcessStartInfo psi = new ProcessStartInfo();
+            string win = Environment.GetEnvironmentVariable("SystemRoot");
+            psi.FileName = Path.Combine(win, @"System32\cmd.exe");
+            psi.Arguments = "/c \"" + bat + "\"";
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             psi.WindowStyle = ProcessWindowStyle.Hidden;
@@ -8990,7 +9130,7 @@ public static string TtsWavFast(string text, string voice)
         }
         else if (t.IndexOf("壁纸") >= 0) { MenuWallpaper(null, null); }
         else if (t.IndexOf("电脑") >= 0 || t.IndexOf("状态") >= 0 || t.IndexOf("内存") >= 0 || t.IndexOf("空间") >= 0) { MenuBrief(null, null); }
-        else if (t.IndexOf("更新") >= 0) { CheckUpdate(true); }
+        else if (t.IndexOf("更新") >= 0) { QueueUpdateCheck(true); }
         else if (t.IndexOf("回收站") >= 0) { MenuRecycle(null, null); }
         else if (t.IndexOf("换") >= 0) { MenuChange(null, null); }
         else
@@ -13344,6 +13484,7 @@ if (weaponCurId.Length > 0)
     {
         try { timeEndPeriod(1); } catch { }
         try { if (pump != null) pump.Dispose(); } catch { }
+        try { wakeOn = false; StopWakeProc(); } catch { }
         SavePos();
         base.OnFormClosing(e);
     }
@@ -13824,6 +13965,7 @@ if (weaponCurId.Length > 0)
         {
             // 必须在创建任何窗口之前调用，否则窗口会被系统按 DPI 缩小，下半身被裁掉
             SetProcessDPIAware();
+            uiTid = System.Threading.Thread.CurrentThread.ManagedThreadId;
 
             // 闪退第一嫌疑人：点了两次图标，两个道叠在一个位置上互相挤。
             // 已经有一个在跑就安静退出，不再开第二个
@@ -14097,7 +14239,16 @@ static class SyncServer
 {
     const int HTTP_PORT = 8848;
     const int UDP_PORT = 8849;
-    public const int APP_VER = 258;
+    public const int APP_VER = 259;
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetHandleInformation(IntPtr hObject, int dwMask, int dwFlags);
+
+    // 2026-12-31 v2.59：TcpListener 的监听句柄默认可继承，子进程（voice.py wake / tts）会顺手继承 8848 监听口；
+    // 道退出/自更新后子进程还活着，就会留下僵尸 LISTEN 套住端口，新道再绑同端口时连接被分到僵尸口上→/ping 超时（Q-328 真因之一）。
+    static void NoInherit(System.Net.Sockets.TcpListener l)
+    {
+        try { SetHandleInformation(l.Server.Handle, 1 /*HANDLE_FLAG_INHERIT*/, 0); } catch { }
+    }
 
     public static void Start()
     {
@@ -14183,6 +14334,7 @@ static class SyncServer
                 System.Net.Sockets.TcpListener nl = new System.Net.Sockets.TcpListener(IPAddress.Any, HTTP_PORT);
                 nl.Server.SetSocketOption(System.Net.Sockets.SocketOptionLevel.Socket,
                                           System.Net.Sockets.SocketOptionName.ReuseAddress, true);
+                NoInherit(nl);
                 nl.Start();
                 l = nl;
             }
@@ -14216,6 +14368,7 @@ static class SyncServer
                     System.Net.Sockets.TcpListener wl = new System.Net.Sockets.TcpListener(IPAddress.Any, HTTP_PORT);
                     wl.Server.SetSocketOption(System.Net.Sockets.SocketOptionLevel.Socket,
                                               System.Net.Sockets.SocketOptionName.ReuseAddress, true);
+                    NoInherit(wl);
                     wl.Start();
                     l = wl;
                     try

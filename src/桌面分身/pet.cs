@@ -6931,7 +6931,7 @@ public static string TtsWavFast(string text, string voice)
         f.Controls.Add(cancel);
         f.AcceptButton = ok;
         f.CancelButton = cancel;
-        tb.Focus();
+        f.ActiveControl = tb;
         if (f.ShowDialog() == DialogResult.OK) return tb.Text;
         return null;
     }
@@ -7920,6 +7920,11 @@ public static string TtsWavFast(string text, string voice)
         };
 
         f.FormClosed += new FormClosedEventHandler(delegate(object o2, FormClosedEventArgs e2) { NoteRendererHook = null; });
+        f.KeyPreview = true;
+        f.KeyDown += delegate(object ks, KeyEventArgs ke)
+        {
+            if (ke.KeyCode == Keys.Escape) { f.DialogResult = DialogResult.Cancel; f.Close(); }
+        };
         render();
         f.ShowDialog();
         f.Dispose();
@@ -8181,7 +8186,7 @@ public static string TtsWavFast(string text, string voice)
     {
         try
         {
-            Form f = new Form();
+            NoActivateForm f = new NoActivateForm();
             f.FormBorderStyle = FormBorderStyle.None;
             f.StartPosition = FormStartPosition.Manual;
             f.BackColor = Color.FromArgb(28, 30, 38);
@@ -8256,7 +8261,15 @@ public static string TtsWavFast(string text, string voice)
         ok.Width = 76;
         ok.DialogResult = DialogResult.OK;
         f.Controls.Add(ok);
+        Button cancel = new Button();
+        cancel.Text = "算了";
+        cancel.Location = new Point(252, 86);
+        cancel.Width = 76;
+        cancel.DialogResult = DialogResult.Cancel;
+        f.Controls.Add(cancel);
         f.AcceptButton = ok;
+        f.CancelButton = cancel;
+        f.ActiveControl = tb;
         string ret = null;
         if (f.ShowDialog() == DialogResult.OK) ret = tb.Text.Trim();
         f.Dispose();
@@ -13160,6 +13173,21 @@ if (weaponCurId.Length > 0)
         }
     }
 
+    // 提示窗/气泡用：ShowWithoutActivation + WS_EX_NOACTIVATE，显示和点击都不抢当前应用焦点
+    class NoActivateForm : Form
+    {
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x08000000; // WS_EX_NOACTIVATE
+                return cp;
+            }
+        }
+    }
+
     void DrawFace(Graphics g, float cx, float cy, float ry, Color dark)
     {
         bool blink = blinkFrames > 0;
@@ -13187,18 +13215,12 @@ if (weaponCurId.Length > 0)
                 g.DrawArc(mp, cx - 7, cy + 4, 14, 10, 10, 160);
             }
         }
-        // 腮红
-        using (SolidBrush bl = new SolidBrush(Color.FromArgb(60, 240, 140, 140)))
-        {
-            g.FillEllipse(bl, cx - 30, cy + 2, 12, 8);
-            g.FillEllipse(bl, cx + 18, cy + 2, 12, 8);
-        }
     }
 
     // 说话气泡原来画在窗口里(顶端 y=5)，而窗口只有 205 高、人 188 高，
     // 头顶就在 y≈17，白框必然糊在脸上。改成独立浮层窗口：贴在道的头顶上方，
     // 上面放不下就翻到脚下，跟着人物走，说完自动隐藏。
-    Form bubbleForm;
+    NoActivateForm bubbleForm;
     Label bubbleLabel;
     void SyncBubbleWindow()
     {
@@ -13209,7 +13231,7 @@ if (weaponCurId.Length > 0)
         }
         if (bubbleForm == null)
         {
-            bubbleForm = new Form();
+            bubbleForm = new NoActivateForm();
             bubbleForm.FormBorderStyle = FormBorderStyle.None;
             bubbleForm.ShowInTaskbar = false;
             bubbleForm.TopMost = true;

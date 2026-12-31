@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 程序版本：v1.0 | 2026-12-31 | 第48类：桌面端 WinForms 焦点判据 F1-F6（模态按钮/初始焦点/不抢焦点）
+# 程序版本：v1.1 | 2026-12-31 | F5 识别 NoActivateForm（ShowWithoutActivation+WS_EX_NOACTIVATE）不抢焦点
 """第48类 桌面端 WinForms 焦点判据（静态核对 pet.cs，可独立跑）
 
 判据（来源：Microsoft Learn WinForms 官方 API 文档 + Win32 Activation and Focus）：
@@ -83,10 +83,12 @@ def main():
     f4 = not focus_pre
 
     # F5 TopMost + Show() 的顶层非模态提示窗不得抢焦点
+    noact_ready = ("class NoActivateForm" in text) and ("ShowWithoutActivation" in text) and ("0x08000000" in text)
     popups = []
     for n, s, t in methods:
         if ".Show()" in t and "TopMost = true" in t:
-            if ("ShowWithoutActivation" not in t) and ("SW_SHOWNOACTIVATE" not in t):
+            uses_noact = noact_ready and ("new NoActivateForm()" in t)
+            if ("ShowWithoutActivation" not in t) and ("SW_SHOWNOACTIVATE" not in t) and not uses_noact:
                 popups.append(n)
     f5 = not popups
 

@@ -5045,6 +5045,48 @@
       "重复登记次数": 0,
       "键": "sp7_face_upgrade",
       "复现": "E:\\Python313\\python.exe -X utf8 F:\\Daodao\\tools\\形象\\7号立绘统一判据.py -> FACE7SYNC|7/7|PASS"
+    },
+    {
+      "id": "Q-347",
+      "标题": "pet.cs Forms.Timer 关闭路径不释放：4 个在用字段未停未释、5 个循环局部计时器够不着、tclose 停而未释（TIMERCHK D2/D4/D5）",
+      "来源": "2026-12-31 第52类学习",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-31 20:43",
+      "解决时间": "",
+      "解决说明": "第52类 定时器释放判据.py 真跑 TIMERCHK 1/6 FAIL：D2 closed=0/4（anim/noteTimer/modeWatch/slideTimer 未在 OnFormClosing Stop/Dispose）；D5 循环局部 5 个（hg:L3711/aut:L3744/wk:L3758/st2:L3797/sv:L3814）挂局部变量关闭路径够不着；D4 tclose:L8378 Tick 内只 Stop 未 Dispose。D1 pump.Dispose()+PumpTick 双守卫 PASS。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 1,
+      "键": "timer_release_close_path"
+    },
+    {
+      "id": "Q-348",
+      "标题": "pet.cs 声明未用 Timer 死字段 3 个（memTimer/briefTimer/learnTimer）（TIMERCHK D3）",
+      "来源": "2026-12-31 第52类学习",
+      "严重度": "P3",
+      "状态": "open",
+      "发现时间": "2026-12-31 20:43",
+      "解决时间": "",
+      "解决说明": "第52类 定时器释放判据.py D3 dead=3：System.Windows.Forms.Timer memTimer(L349)/briefTimer(L350)/learnTimer(L351) 仅声明 refs=1，从未 new 也未使用。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "timer_dead_fields"
+    },
+    {
+      "id": "Q-349",
+      "标题": "Tick 回调无整段异常包裹：17 处订阅仅 1 处整体包了 try/catch，16 处裸奔",
+      "来源": "2026-12-31 第52类学习",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-31 20:44",
+      "解决时间": "",
+      "解决说明": "第52类 定时器释放判据.py D6：ticks=17 unwrapped=16（仅 wk:L3760 内层 try 包裹）；Tick 抛异常算 untrapped，走 Application.ThreadException，官方称此时应用可能处于未知状态。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "timer_tick_unwrapped"
     }
   ]
 }

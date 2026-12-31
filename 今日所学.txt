@@ -10,4 +10,4 @@
 2026-12-31 09:56 第48类：桌面端 WinForms 焦点判据（6 来源 Microsoft Learn；焦点判据.py FOCUSCHK 2/6 FAIL，登记 Q-332/Q-333；修学习复现日历 v0.8 误报；补第24类+21天复现 PASS；归档 96 类缺口 0）
 [2026-12-31 19:20] 第49类：判据变异自检与属性测试（4 来源；MUTCHK 6/6 PASS；音色数判据 v0.4 覆盖 3/3 首并关闭 Q-322；语音体检 v0.2 修 V4 flaky 关闭 Q-340；归档 97 类缺口 0）
 
-[2026-12-31 19:25] 第50类：WinForms 输入对话框 IME 与高 DPI 判据（7 来源 Microsoft Learn；输入法判据.py IMECHK 5/6 FAIL，I1–I5 输入框/提交安全 PASS，I6 缺 PerMonitorV2 登记 Q-341；归档 98 类缺口 0）
+[2026-12-31 19:25] 第50类：WinForms 输入对话框 IME 与高 DPI 判据（7 来源 Microsoft Learn；输入法判据.py IMECHK 5/6 FAIL，I1–I5 输入框/提交安全 PASS，I6 缺 PerMonitorV2 登记 Q-341；归档 98 类缺口 0）[2026-12-31 19:35] 第51类：WinForms 跨线程更新 UI 与窗体关闭竞态判据（6 来源 Microsoft Learn；跨线程判据.py THREADCHK 2/6 FAIL，T1 无同步 Invoke PASS/T2 后台直写 UI 20 行/T3 unguarded 2/T4 cbGuard 0/37/T5 localCatch 0/37/T6 关闭路径 PASS；登记 Q-342/Q-343；归档 99 类缺口 0；--selftest PASS；未改 pet.cs/exe/apk/线上）

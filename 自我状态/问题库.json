@@ -4972,6 +4972,35 @@
       "复发次数": 0,
       "重复登记次数": 0,
       "键": ""
+    },
+    {
+      "id": "Q-342",
+      "标题": "HTTP/后台线程直接写桌面宠物 UI 状态：PoseCmd/SetSpecies/MusicPlay 共 20 行未封送",
+      "来源": "2026-12-31 第51类学习·跨线程判据 T2",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-31 19:30",
+      "解决时间": "",
+      "解决说明": "tools\\界面\\跨线程判据.py T2 真跑 bgWriteLines=20：PoseCmd 12 行（L2419/2420/2422/2424-2431/2433）、SetSpecies 3 行（L2393-2395）、MusicPlay 5 行（L3330-3333/3354，含 ThreadPool 回调 m2.actHold）。HTTP Handler 线程直接调用这些入口并直接改 lieHold/moodKind/actKind/actHold/species 与 Invalidate/ApplyPose，违反 WinForms 仅 UI 创建线程可访问控件的规则，存在撕裂状态与关闭竞态。可执行第一步：抽一个 UiPost(Action) 帮助函数（入口先查 IsDisposed/!IsHandleCreated，再 BeginInvoke）；把 PoseCmd 状态赋值分支、SetSpecies、MusicPlay 的 UI 写入整体包进 BeginInvoke 委托，MusicPlay 后台回调的 m2.actHold 也改走 BeginInvoke；下一产品轮落 pet.cs 后复跑 T2 期望 0 行。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "thread-T2"
+    },
+    {
+      "id": "Q-343",
+      "标题": "BeginInvoke 关闭竞态与异常三层缺守卫：37 处回调入口未查 IsDisposed、无本地 try/catch，LearnCmd/StoryCmd 2 处调用点无 try/句柄检查",
+      "来源": "2026-12-31 第51类学习·跨线程判据 T3/T4",
+      "严重度": "P2",
+      "状态": "open",
+      "发现时间": "2026-12-31 19:30",
+      "解决时间": "",
+      "解决说明": "tools\\界面\\跨线程判据.py 真跑 T3 unguarded=2（LearnCmd:L2452、StoryCmd:L2460，无 try/catch 也无 IsHandleCreated/IsDisposed 守卫）；T4 cbGuard=0/37（全部 BeginInvoke 委托体内无 IsDisposed/Disposing/IsHandleCreated 入口检查）。官方文档：BeginInvoke 找不到窗口句柄抛 InvalidOperationException，委托内异常算 untrapped 送全局处理器；窗体关闭后排队回调可能碰已释放状态。当前有 Application.ThreadException+LogCrash 兜底（T5 PASS）且 OnFormClosing 会 Dispose pump/置 wakeOn=false（T6 PASS），所以不是必崩，但属竞态缺口。可执行第一步：新增 UiPost 帮助函数统一入口守卫（IsDisposed/Disposing/!IsHandleCreated 返回；BeginInvoke 外 try/catch），把 37 处 BeginInvoke 替换成 UiPost 统一处理，或至少给 LearnCmd/StoryCmd 补 try/catch，并在委托入口加 if (IsDisposed || Disposing) return；下一产品轮落 pet.cs 后复跑 T3/T4 期望 0/37。",
+      "scored": false,
+      "复发次数": 0,
+      "重复登记次数": 0,
+      "键": "thread-T3T4",
+      "说明": "；T5 真跑 localCatch=0/37（全部委托体未整体包 try/catch，官方指出委托内异常为 untrapped，挂 ThreadException 会使程序处于未知状态，应优先结构化异常处理）；全局兜底 globalHandler=1 仅作安全网。"
     }
   ]
 }
